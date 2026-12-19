@@ -784,6 +784,7 @@ object VerifiedTweaksCatalog {
             key = "assistant",
             optimizedValue = "",
             defaultValue = "com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService",
+            resetsOnReboot = true,
             warningNote = "Desactiva: Asistente de Google/Gemini por gesto lateral o botón (~800 MB RAM libres)",
             includeInMasterProfile = false
         ),
@@ -845,14 +846,15 @@ object VerifiedTweaksCatalog {
             id = "screensaver_off",
             title = "Apagar Salvapantallas al Cargar",
             shortDesc = "Apaga el demonio de salvapantallas al cargar.",
-            detailedInfo = "Pone secure.screensaver_enabled=0.",
+            detailedInfo = "Pone secure.screensaver_enabled=0 y secure.screensaver_activate_on_dock=0 (HyperOS reactiva screensaver_activate_on_dock al reiniciar).",
             impactNote = "Protege el panel AMOLED y evita procesos al conectar el cargador.",
             revertNote = "Activar nuevamente (valor 1).",
             category = TweakCategory.DISPLAY_UX,
             backend = TweakBackend.SETTINGS_SECURE,
             key = "screensaver_enabled",
             optimizedValue = "0",
-            defaultValue = "1"
+            defaultValue = "1",
+            resetsOnReboot = true
         ),
         TweakItem(
             id = "smart_illuminate",
@@ -1016,14 +1018,14 @@ object VerifiedTweaksCatalog {
             title = "Purga Bloatware de Lista Sistema Doze",
             shortDesc = "Saca Facebook Services, Link to Windows, Ambient Streaming y PowerInsight de sys-whitelist.",
             detailedInfo = "Ejecuta cmd deviceidle sys-whitelist -com.facebook.services -com.microsoft.appmanager -com.google.ambient.streaming -com.miui.powerinsight. Comprobado en vivo en HyperOS 4 que sí remueve exenciones 'system,'.",
-            impactNote = "Impide que estos servicios conserven exención de red/alarmas en Doze profundo. Se re-aplica en Post-Reinicio.",
+            impactNote = "Impide que estos servicios conserven exención de red/alarmas en Doze profundo. Verificado persistente tras reiniciar en HyperOS 4.",
             revertNote = "Desactivar los vuelve a añadir con cmd deviceidle sys-whitelist +.",
             category = TweakCategory.ANDROID_ENGINE,
             backend = TweakBackend.SHELL_ACTION,
             key = "doze_sys_whitelist_bloat",
             optimizedValue = "cleaned",
             defaultValue = "default",
-            resetsOnReboot = true
+            resetsOnReboot = false
         ),
         TweakItem(
             id = "app_hibernation_pre_s",

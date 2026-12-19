@@ -36,6 +36,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.megabyte11.hypersuck.core.i18n.LocalStrings
+import com.megabyte11.hypersuck.core.i18n.tr
 import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
 import com.megabyte11.hypersuck.domain.model.AppContainmentItem
 import com.megabyte11.hypersuck.domain.model.ContainmentLevel
@@ -56,6 +58,7 @@ fun ContainmentScreen(
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val context = LocalContext.current
+    val s = LocalStrings.current
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
     var filter by remember { mutableStateOf("TARGET") }
     var searchQuery by remember { mutableStateOf("") }
@@ -97,12 +100,12 @@ fun ContainmentScreen(
         item {
             SectionHeader(
                 icon = Icons.Rounded.AcUnit,
-                title = "Control de Apps",
-                subtitle = "Duerme apps en 2.º plano sin dejar Shizuku activo",
+                title = tr("apps_title"),
+                subtitle = tr("apps_sub"),
                 accent = ObsidianColors.CyanNeon,
                 trailing = {
                     IconButton(onClick = onLoadApps, enabled = connected && !state.isBusy) {
-                        Icon(Icons.Rounded.Refresh, contentDescription = "Recargar", tint = ObsidianColors.CyanNeon)
+                        Icon(Icons.Rounded.Refresh, contentDescription = tr("reload"), tint = ObsidianColors.CyanNeon)
                     }
                 }
             )
@@ -118,9 +121,9 @@ fun ContainmentScreen(
                     LeadingIconBadge(icon = Icons.Rounded.Bolt, accent = ObsidianColors.CyanNeon, size = 38.dp)
                     Spacer(Modifier.width(10.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Contención en 1 Toque", style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
+                        Text(tr("apps_master_title"), style = MaterialTheme.typography.titleMedium, fontSize = 15.5.sp)
                         Text(
-                            "Persiste aunque apagues Shizuku después",
+                            tr("apps_master_sub"),
                             style = MaterialTheme.typography.bodySmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -129,10 +132,10 @@ fun ContainmentScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Cómo funcionan los 4 niveles",
-                                whatItDoes = "• Libre: la app puede abrirse sola y usar red en segundo plano.\n• Dormida: no corre en segundo plano ni despierta el CPU hasta que la abras.\n• Congelada: restricción Android 17 + Auto-Inicio Xiaomi 10008 OFF + cortafuegos kernel netpolicy.\n• Hibernar: además de congelarla, activa App Hibernation (revoca permisos temporales y libera caché/artefactos; Android la deshiberna sola al abrirla).",
-                                whatItAffects = "Persiste aunque apagues Shizuku. Protege automáticamente WhatsApp, Telegram, bancos, BatteryGuru, Grabador de pantalla nativo y utilidades Xiaomi.",
-                                howToRevert = "Toca 'Libre' en cualquier app cuando quieras (restaura permisos, 10008, red y deshiberna)."
+                                title = s.str("apps_master_info_title"),
+                                whatItDoes = s.str("apps_master_info_body"),
+                                whatItAffects = s.str("apps_master_info_affects"),
+                                howToRevert = s.str("apps_master_info_revert")
                             )
                         )
                     })
@@ -151,7 +154,7 @@ fun ContainmentScreen(
                     ) {
                         Icon(Icons.Rounded.AcUnit, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text("Optimizar Todas", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("apps_btn_optimize_all"), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                     OutlinedButton(
                         onClick = onDisconnectShizuku,
@@ -162,7 +165,7 @@ fun ContainmentScreen(
                     ) {
                         Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text("Apagar Shizuku", fontSize = 12.sp)
+                        Text(tr("apps_btn_stop_shizuku"), fontSize = 12.sp, maxLines = 1)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
@@ -176,7 +179,7 @@ fun ContainmentScreen(
                 ) {
                     Icon(Icons.Rounded.LockOpen, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Limpiar Candados RAM", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("apps_btn_clean_locks"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 }
             }
         }
@@ -185,9 +188,9 @@ fun ContainmentScreen(
         item {
             ObsidianSegmentedBar(
                 options = listOf(
-                    SegmentOption("TARGET", "Optimizables", Icons.Rounded.Tune, ObsidianColors.CyanNeon, targetCount),
-                    SegmentOption("STRICT", "Drenadoras", Icons.Rounded.LocalFireDepartment, ObsidianColors.AmberWarn, strictCount),
-                    SegmentOption("PROTECTED", "Protegidas", Icons.Rounded.VerifiedUser, ObsidianColors.EmeraldCool, protectedCount)
+                    SegmentOption("TARGET", tr("apps_filter_target"), Icons.Rounded.Tune, ObsidianColors.CyanNeon, targetCount),
+                    SegmentOption("STRICT", tr("apps_filter_strict"), Icons.Rounded.LocalFireDepartment, ObsidianColors.AmberWarn, strictCount),
+                    SegmentOption("PROTECTED", tr("apps_filter_protected"), Icons.Rounded.VerifiedUser, ObsidianColors.EmeraldCool, protectedCount)
                 ),
                 selected = filter,
                 onSelect = { filter = it }
@@ -198,7 +201,7 @@ fun ContainmentScreen(
             ObsidianSearchField(
                 query = searchQuery,
                 onQueryChange = { searchQuery = it },
-                placeholder = "Buscar app instalada (nombre o paquete)...",
+                placeholder = tr("apps_search"),
                 accent = ObsidianColors.CyanNeon
             )
         }
@@ -223,7 +226,7 @@ fun ContainmentScreen(
                     Icon(Icons.Rounded.HelpOutline, contentDescription = null, tint = ObsidianColors.CyanNeon, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "¿Diferencia entre Dormida, Congelar e Hibernar?",
+                        text = tr("apps_guide_title"),
                         fontSize = 12.5.sp,
                         fontWeight = FontWeight.SemiBold,
                         color = ObsidianColors.TextPrimary,
@@ -245,13 +248,13 @@ fun ContainmentScreen(
                         modifier = Modifier.padding(top = 10.dp),
                         verticalArrangement = Arrangement.spacedBy(5.dp)
                     ) {
-                        Text("• Libre: funciona normal y puede abrirse sola en segundo plano.", fontSize = 11.5.sp, color = ObsidianColors.TextSecondary)
-                        Text("• Dormida: se pausa al cerrarla. Ideal para apps de uso frecuente sin avisos urgentes.", fontSize = 11.5.sp, color = ObsidianColors.CobaltElectric)
-                        Text("• Congelar: bloqueo fuerte (Sin auto-inicio + Sin red en fondo). Conserva caché y permisos.", fontSize = 11.5.sp, color = ObsidianColors.CyanNeon)
-                        Text("• Hibernar: igual que Congelar, pero Android además vacía su caché y revoca permisos temporales hasta que vuelvas a abrirla.", fontSize = 11.5.sp, color = ObsidianColors.VioletCyber)
+                        Text(tr("apps_guide_free"), fontSize = 11.5.sp, color = ObsidianColors.TextSecondary)
+                        Text(tr("apps_guide_sleep"), fontSize = 11.5.sp, color = ObsidianColors.CobaltElectric)
+                        Text(tr("apps_guide_freeze"), fontSize = 11.5.sp, color = ObsidianColors.CyanNeon)
+                        Text(tr("apps_guide_hib"), fontSize = 11.5.sp, color = ObsidianColors.VioletCyber)
                         HorizontalDivider(color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f), modifier = Modifier.padding(vertical = 3.dp))
-                        Text("• Sin auto-inicio (MIUIOP 10008): apaga el Inicio Automático de HyperOS para que no arranque al encender el teléfono.", fontSize = 11.sp, color = ObsidianColors.TextMuted)
-                        Text("• Sin red (netpolicy): corta su internet en segundo plano a nivel de kernel mientras está cerrada.", fontSize = 11.sp, color = ObsidianColors.CoralDanger)
+                        Text(tr("apps_guide_10008"), fontSize = 11.sp, color = ObsidianColors.TextMuted)
+                        Text(tr("apps_guide_net"), fontSize = 11.sp, color = ObsidianColors.CoralDanger)
                     }
                 }
             }
@@ -271,11 +274,11 @@ fun ContainmentScreen(
 
                 // Human-readable semantic status
                 val (statusLabel, statusIcon, statusColor) = when {
-                    item.isProtectedCritical -> Triple("Protegida", Icons.Rounded.VerifiedUser, ObsidianColors.EmeraldCool)
-                    currentLevel == ContainmentLevel.HIBERNATED -> Triple("Hibernada", Icons.Rounded.NightsStay, ObsidianColors.VioletCyber)
-                    currentLevel == ContainmentLevel.STRICT_RESTRICTED -> Triple("Congelada", Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
-                    currentLevel == ContainmentLevel.ON_DEMAND_RARE -> Triple("Dormida", Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric)
-                    else -> Triple("Libre", Icons.Rounded.Bolt, ObsidianColors.AmberWarn)
+                    item.isProtectedCritical -> Triple(tr("apps_status_protected"), Icons.Rounded.VerifiedUser, ObsidianColors.EmeraldCool)
+                    currentLevel == ContainmentLevel.HIBERNATED -> Triple(tr("apps_status_hibernated"), Icons.Rounded.NightsStay, ObsidianColors.VioletCyber)
+                    currentLevel == ContainmentLevel.STRICT_RESTRICTED -> Triple(tr("apps_status_frozen"), Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
+                    currentLevel == ContainmentLevel.ON_DEMAND_RARE -> Triple(tr("apps_status_sleeping"), Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric)
+                    else -> Triple(tr("apps_status_free"), Icons.Rounded.Bolt, ObsidianColors.AmberWarn)
                 }
 
                 ObsidianGlassCard(
@@ -328,12 +331,19 @@ fun ContainmentScreen(
                                     onShowInfo(
                                         InfoDialogContent(
                                             title = item.label,
-                                            whatItDoes = "Estado actual: $statusLabel.\nPaquete: ${item.packageName}\nTécnico: 2.º plano=${item.currentBgMode} · Auto-Inicio Xiaomi(10008)=${if (item.isAutoStartBlocked) "ignore" else "allow"} · WakeLock=${item.currentWakeLockMode} · Standby=${item.currentBucket} · Cortafuegos=${if (item.isNetBlocked) "Bloqueado" else "Libre"} · Hibernada=${item.isHibernated}.",
-                                            whatItAffects = if (item.isGame)
-                                                "Al ser juego, HyperSuck mantiene WakeLock activo para que la pantalla no se apague jugando."
-                                            else
-                                                "En 'Congelada' / 'Hibernar', bloquea Auto-Inicio 10008 + tráfico de red de fondo en kernel (cmd netpolicy). En Hibernar además limpia su caché hasta que la abras.",
-                                            howToRevert = "Toca 'Libre' en la barra inferior de esta tarjeta."
+                                            whatItDoes = s.str(
+                                                "apps_info_body",
+                                                statusLabel,
+                                                item.packageName,
+                                                item.currentBgMode,
+                                                if (item.isAutoStartBlocked) "ignore" else "allow",
+                                                item.currentWakeLockMode,
+                                                item.currentBucket,
+                                                if (item.isNetBlocked) s.str("apps_info_blocked") else s.str("apps_info_free"),
+                                                item.isHibernated
+                                            ),
+                                            whatItAffects = if (item.isGame) s.str("apps_info_game_affects") else s.str("apps_info_app_affects"),
+                                            howToRevert = s.str("apps_info_revert")
                                         )
                                     )
                                 })
@@ -348,7 +358,7 @@ fun ContainmentScreen(
                                 ) {
                                     Icon(
                                         imageVector = if (item.isProtectedCritical) Icons.Rounded.VerifiedUser else Icons.Rounded.Shield,
-                                        contentDescription = if (item.isProtectedCritical) "Quitar de Protegidas" else "Proteger app",
+                                        contentDescription = if (item.isProtectedCritical) tr("apps_protect_remove") else tr("apps_protect_add"),
                                         tint = shieldTint,
                                         modifier = Modifier
                                             .graphicsLayer {
@@ -370,7 +380,7 @@ fun ContainmentScreen(
                                 ) {
                                     Icon(
                                         Icons.Rounded.BatterySaver,
-                                        contentDescription = "Batería Xiaomi",
+                                        contentDescription = tr("apps_xiaomi_battery"),
                                         tint = ObsidianColors.AmberWarn,
                                         modifier = Modifier.size(18.dp)
                                     )
@@ -391,21 +401,21 @@ fun ContainmentScreen(
                                         MicroIconBadge(
                                             icon = Icons.Rounded.SportsEsports,
                                             accent = ObsidianColors.VioletCyber,
-                                            contentDescription = "Juego"
+                                            contentDescription = tr("apps_game_badge")
                                         )
                                     }
                                     if (item.isAutoStartBlocked) {
                                         MicroIconBadge(
                                             icon = Icons.Rounded.Block,
                                             accent = ObsidianColors.VioletCyber,
-                                            contentDescription = "Sin auto-inicio 10008"
+                                            contentDescription = tr("apps_autostart_badge")
                                         )
                                     }
                                     if (item.isNetBlocked) {
                                         MicroIconBadge(
                                             icon = Icons.Rounded.WifiOff,
                                             accent = ObsidianColors.CoralDanger,
-                                            contentDescription = "Sin red en fondo"
+                                            contentDescription = tr("apps_net_badge")
                                         )
                                     }
                                 }
@@ -446,7 +456,7 @@ fun ContainmentScreen(
                                         )
                                         Spacer(Modifier.width(4.dp))
                                         Text(
-                                            text = if (hibernated) "Hibernada" else "Hibernar",
+                                            text = if (hibernated) tr("apps_chip_hibernated") else tr("apps_chip_hibernate"),
                                             fontSize = 11.sp,
                                             fontWeight = if (hibernated) FontWeight.Bold else FontWeight.Medium,
                                             color = if (hibernated) ObsidianColors.VioletCyber
@@ -464,9 +474,9 @@ fun ContainmentScreen(
                         Spacer(Modifier.height(10.dp))
                         ObsidianSegmentedBar(
                             options = listOf(
-                                SegmentOption(ContainmentLevel.FREE, "Libre", Icons.Rounded.Bolt, ObsidianColors.AmberWarn),
-                                SegmentOption(ContainmentLevel.ON_DEMAND_RARE, "Dormida", Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric),
-                                SegmentOption(ContainmentLevel.STRICT_RESTRICTED, "Congelar", Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
+                                SegmentOption(ContainmentLevel.FREE, tr("apps_seg_free"), Icons.Rounded.Bolt, ObsidianColors.AmberWarn),
+                                SegmentOption(ContainmentLevel.ON_DEMAND_RARE, tr("apps_seg_sleep"), Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric),
+                                SegmentOption(ContainmentLevel.STRICT_RESTRICTED, tr("apps_seg_freeze"), Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
                             ),
                             selected = currentLevel,
                             enabled = canAct,

@@ -29,6 +29,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.megabyte11.hypersuck.core.i18n.LocalStrings
+import com.megabyte11.hypersuck.core.i18n.tr
 import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
 import com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog
 import com.megabyte11.hypersuck.domain.model.InfoDialogContent
@@ -49,6 +51,7 @@ fun TweaksScreen(
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
+    val s = LocalStrings.current
     var selectedCategory by remember { mutableStateOf<TweakCategory?>(null) }
 
     val itemsToShow = remember(selectedCategory) {
@@ -66,8 +69,8 @@ fun TweaksScreen(
         item {
             SectionHeader(
                 icon = Icons.Rounded.Tune,
-                title = "Ajustes del Sistema",
-                subtitle = "${VerifiedTweaksCatalog.allTweaks.size} controles reales verificados en HyperOS 4",
+                title = tr("tweaks_title"),
+                subtitle = tr("tweaks_sub", VerifiedTweaksCatalog.allTweaks.size),
                 accent = ObsidianColors.CobaltElectric
             )
         }
@@ -82,7 +85,7 @@ fun TweaksScreen(
             ) {
                 item {
                     CategoryIconPill(
-                        label = "Todos",
+                        label = tr("tweaks_cat_all"),
                         icon = Icons.Rounded.GridView,
                         accent = ObsidianColors.CyanNeon,
                         selected = selectedCategory == null,
@@ -93,10 +96,10 @@ fun TweaksScreen(
                     )
                 }
                 items(TweakCategory.entries) { cat ->
-                    val (catIcon, shortLabel, catColor) = categoryVisuals(cat)
+                    val (catIcon, labelKey, catColor) = categoryVisuals(cat)
                     val targetIdx = TweakCategory.entries.indexOf(cat) + 1
                     CategoryIconPill(
-                        label = shortLabel,
+                        label = tr(labelKey),
                         icon = catIcon,
                         accent = catColor,
                         selected = selectedCategory == cat,
@@ -125,7 +128,7 @@ fun TweaksScreen(
                     LeadingIconBadge(icon = Icons.Rounded.Dns, accent = ObsidianColors.CyanNeon, size = 36.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "DNS Privado",
+                        text = tr("tweaks_dns_title"),
                         style = MaterialTheme.typography.titleMedium,
                         fontSize = 15.5.sp,
                         modifier = Modifier.weight(1f)
@@ -133,10 +136,10 @@ fun TweaksScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "DNS Privado (AdGuard / Cloudflare)",
-                                whatItDoes = "Filtra anuncios y rastreadores dentro de apps y navegador por DNS cifrado sin gastar batería en una VPN local.",
-                                whatItAffects = "Si un Wi-Fi público tiene portal de inicio (hotel/aeropuerto), ponlo en 'Off' 1 minuto y luego vuelve a AdGuard.",
-                                howToRevert = "Toca 'Off' aquí mismo."
+                                title = s.str("tweaks_dns_info_title"),
+                                whatItDoes = s.str("tweaks_dns_info_body"),
+                                whatItAffects = s.str("tweaks_dns_info_affects"),
+                                howToRevert = s.str("tweaks_dns_info_revert")
                             )
                         )
                     })
@@ -146,7 +149,7 @@ fun TweaksScreen(
                     options = listOf(
                         SegmentOption("adguard", "AdGuard", Icons.Rounded.Shield, ObsidianColors.EmeraldCool),
                         SegmentOption("cf", "Cloudflare", Icons.Rounded.Bolt, ObsidianColors.CyanNeon),
-                        SegmentOption("off", "Off", Icons.Rounded.PowerSettingsNew, ObsidianColors.TextSecondary)
+                        SegmentOption("off", tr("tweaks_dns_off"), Icons.Rounded.PowerSettingsNew, ObsidianColors.TextSecondary)
                     ),
                     selected = dnsCurrent,
                     enabled = connected && !state.isBusy,
@@ -171,7 +174,7 @@ fun TweaksScreen(
                     LeadingIconBadge(icon = Icons.Rounded.ScreenLockPortrait, accent = ObsidianColors.VioletCyber, size = 36.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Apagado de Pantalla",
+                        text = tr("tweaks_timeout_title"),
                         style = MaterialTheme.typography.titleMedium,
                         fontSize = 15.5.sp,
                         modifier = Modifier.weight(1f)
@@ -206,7 +209,7 @@ fun TweaksScreen(
                     LeadingIconBadge(icon = Icons.Rounded.Speed, accent = ObsidianColors.EmeraldCool, size = 36.dp)
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Tasa de Refresco (Hz)",
+                        text = tr("tweaks_hz_title"),
                         style = MaterialTheme.typography.titleMedium,
                         fontSize = 15.5.sp,
                         modifier = Modifier.weight(1f)
@@ -214,10 +217,10 @@ fun TweaksScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Selector Nativo de Hz (incluye 90 Hz)",
-                                whatItDoes = "Permite elegir entre Adaptativo 60–120 Hz, 90 Hz Nativo oculto o 60 Hz máximo ahorro.",
-                                whatItAffects = "Requiere panel que soporte 90 Hz nativos (verificado en POCO X7 Pro: [120, 90, 60, 30]).",
-                                howToRevert = "Toca 'Adaptativo' aquí mismo."
+                                title = s.str("tweaks_hz_info_title"),
+                                whatItDoes = s.str("tweaks_hz_info_body"),
+                                whatItAffects = s.str("tweaks_hz_info_affects"),
+                                howToRevert = s.str("tweaks_hz_info_revert")
                             )
                         )
                     })
@@ -225,7 +228,7 @@ fun TweaksScreen(
                 Spacer(Modifier.height(8.dp))
                 ObsidianSegmentedBar(
                     options = listOf(
-                        SegmentOption("adaptive", "Adaptativo", Icons.Rounded.AutoAwesome, ObsidianColors.EmeraldCool),
+                        SegmentOption("adaptive", tr("tweaks_hz_adaptive"), Icons.Rounded.AutoAwesome, ObsidianColors.EmeraldCool),
                         SegmentOption("90hz", "90 Hz", Icons.Rounded.Speed, ObsidianColors.CyanNeon),
                         SegmentOption("60hz", "60 Hz", Icons.Rounded.BatterySaver, ObsidianColors.AmberWarn)
                     ),
@@ -239,6 +242,7 @@ fun TweaksScreen(
 
         // Symmetrical Tweak Cards with Icon Anchoring + Minimal Cognitive Load
         items(itemsToShow, key = { it.id }) { tweak ->
+            val tText = s.tweak(tweak)
             val isOn = state.tweakStates[tweak.id] == true
             val (catIcon, _, catColor) = categoryVisuals(tweak.category)
 
@@ -259,7 +263,7 @@ fun TweaksScreen(
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = tweak.title,
+                            text = tText.title,
                             style = MaterialTheme.typography.titleMedium,
                             fontSize = 15.sp,
                             maxLines = 1,
@@ -267,7 +271,7 @@ fun TweaksScreen(
                         )
                         Spacer(Modifier.height(2.dp))
                         Text(
-                            text = tweak.shortDesc,
+                            text = tText.shortDesc,
                             style = MaterialTheme.typography.bodySmall,
                             color = ObsidianColors.TextSecondary,
                             maxLines = 2,
@@ -276,20 +280,20 @@ fun TweaksScreen(
                         Spacer(Modifier.height(5.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             StatusPill(
-                                label = if (isOn) "Optimizado" else "Stock",
+                                label = if (isOn) tr("tweaks_status_opt") else tr("tweaks_status_stock"),
                                 accent = if (isOn) catColor else ObsidianColors.TextMuted,
                                 icon = if (isOn) Icons.Rounded.CheckCircle else Icons.Rounded.RadioButtonUnchecked
                             )
                             if (tweak.resetsOnReboot) {
                                 StatusPill(
-                                    label = "Post-reinicio",
+                                    label = tr("tweaks_badge_reboot"),
                                     accent = ObsidianColors.AmberWarn,
                                     icon = Icons.Rounded.RestartAlt
                                 )
                             }
                             if (!tweak.includeInMasterProfile) {
                                 StatusPill(
-                                    label = "Opcional",
+                                    label = tr("optional"),
                                     accent = ObsidianColors.VioletCyber,
                                     icon = Icons.Rounded.Tune
                                 )
@@ -303,23 +307,24 @@ fun TweaksScreen(
                             TweakBackend.SETTINGS_SYSTEM -> "settings system"
                             TweakBackend.DEVICE_CONFIG -> "device_config"
                             TweakBackend.DEVICE_CONFIG_OVERRIDE -> "device_config override"
-                            TweakBackend.SYSPROP -> "propiedad sistema"
+                            TweakBackend.SYSPROP -> "sysprop"
                             TweakBackend.DOZE_REMOVE -> "deviceidle whitelist"
                             TweakBackend.APPOPS_CONTAIN -> "appops + netpolicy"
-                            TweakBackend.SHELL_ACTION -> "comando shell"
+                            TweakBackend.SHELL_ACTION -> "shell"
                         }
                         val nsPrefix = if (tweak.namespace.isNotBlank()) "${tweak.namespace}/" else ""
-                        val valLabel = tweak.optimizedValue.ifBlank { "(vacío)" }
+                        val valLabel = tweak.optimizedValue.ifBlank { "(empty)" }
+                        val rebootNote = if (tweak.resetsOnReboot) s.str("tweaks_info_reboot_note") else ""
                         onShowInfo(
                             InfoDialogContent(
-                                title = tweak.title,
-                                whatItDoes = "${tweak.detailedInfo}\n\nParámetro técnico: $backendLabel · $nsPrefix${tweak.key} → $valLabel",
-                                whatItAffects = if (tweak.warningNote.isNotBlank()) {
-                                    "${tweak.warningNote}\n\n${tweak.impactNote}"
+                                title = tText.title,
+                                whatItDoes = "${tText.detailedInfo}$rebootNote\n\n$backendLabel · $nsPrefix${tweak.key} → $valLabel",
+                                whatItAffects = if (tText.warningNote.isNotBlank()) {
+                                    "${tText.warningNote}\n\n${tText.impactNote}"
                                 } else {
-                                    tweak.impactNote
+                                    tText.impactNote
                                 },
-                                howToRevert = tweak.revertNote
+                                howToRevert = tText.revertNote
                             )
                         )
                     })
@@ -331,7 +336,7 @@ fun TweaksScreen(
                         onCheckedChange = { enable -> onToggleTweak(tweak, enable) }
                     )
                 }
-                if (tweak.warningNote.isNotBlank()) {
+                if (tText.warningNote.isNotBlank()) {
                     Spacer(Modifier.height(8.dp))
                     Row(
                         modifier = Modifier
@@ -354,7 +359,7 @@ fun TweaksScreen(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = tweak.warningNote,
+                            text = tText.warningNote,
                             fontSize = 11.sp,
                             color = ObsidianColors.AmberWarn,
                             lineHeight = 14.sp
@@ -439,9 +444,9 @@ private fun CategoryIconPill(
 }
 
 private fun categoryVisuals(cat: TweakCategory): Triple<ImageVector, String, Color> = when (cat) {
-    TweakCategory.BLE_ECOSYSTEM -> Triple(Icons.Rounded.BluetoothDisabled, "BLE", ObsidianColors.CyanNeon)
-    TweakCategory.NETWORK_DNS -> Triple(Icons.Rounded.Wifi, "Red y 5G", ObsidianColors.CobaltElectric)
-    TweakCategory.TELEMETRY_AI -> Triple(Icons.Rounded.PrivacyTip, "Privacidad", ObsidianColors.EmeraldCool)
-    TweakCategory.DISPLAY_UX -> Triple(Icons.Rounded.Speed, "Fluidez", ObsidianColors.VioletCyber)
-    TweakCategory.ANDROID_ENGINE -> Triple(Icons.Rounded.BatteryChargingFull, "Motor", ObsidianColors.AmberWarn)
+    TweakCategory.BLE_ECOSYSTEM -> Triple(Icons.Rounded.BluetoothDisabled, "tweaks_cat_ble", ObsidianColors.CyanNeon)
+    TweakCategory.NETWORK_DNS -> Triple(Icons.Rounded.Wifi, "tweaks_cat_net", ObsidianColors.CobaltElectric)
+    TweakCategory.TELEMETRY_AI -> Triple(Icons.Rounded.PrivacyTip, "tweaks_cat_tel", ObsidianColors.EmeraldCool)
+    TweakCategory.DISPLAY_UX -> Triple(Icons.Rounded.Speed, "tweaks_cat_ux", ObsidianColors.VioletCyber)
+    TweakCategory.ANDROID_ENGINE -> Triple(Icons.Rounded.BatteryChargingFull, "tweaks_cat_eng", ObsidianColors.AmberWarn)
 }

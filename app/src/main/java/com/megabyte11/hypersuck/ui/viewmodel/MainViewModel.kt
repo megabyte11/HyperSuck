@@ -155,7 +155,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
 
     fun disconnectShizuku() {
         app.shizukuClient.unbindUserService()
-        _snackbar.tryEmit("Shizuku desconectado de HyperSuck (0 procesos activos en segundo plano).")
+        _snackbar.tryEmit(app.languageManager.currentStrings.value.str("vm_shizuku_off"))
     }
 
     fun showInfo(info: InfoDialogContent) {
@@ -174,7 +174,10 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         _state.update { it.copy(activeProfilePreview = null) }
     }
 
-    fun refreshDashboardAndTweaks() = runBusy("Leyendo telemetría real del dispositivo...") {
+    private fun s(key: String, vararg args: Any): String =
+        app.languageManager.currentStrings.value.str(key, *args)
+
+    fun refreshDashboardAndTweaks() = runBusy(s("vm_auditing_device")) {
         val telemetry = app.telemetryRepository.readTelemetry()
         val tweaks = app.optimizationRepository.readAllTweakStates()
         val sample = TelemetrySample(
@@ -195,105 +198,115 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         }
     }
 
-    fun loadDebloat() = runBusy("Auditando paquetes de sistema...") {
+    fun loadDebloat() = runBusy(s("vm_loading_debloat")) {
         val list = app.debloatRepository.loadCatalogStatus()
         _state.update { it.copy(debloatList = list) }
     }
 
-    fun loadContainmentApps() = runBusy("Inspeccionando apps y buckets en segundo plano...") {
+    fun loadContainmentApps() = runBusy(s("vm_loading_apps")) {
         val list = app.containmentRepository.loadUserAppsContainment()
         _state.update { it.copy(containmentApps = list) }
     }
 
-    fun loadGamingLab() = runBusy("Consultando driver gráfico y Joyose en vivo...") {
+    fun loadGamingLab() = runBusy(s("vm_loading_gaming")) {
         val games = app.gamingStorageRepository.loadGames()
         val joyose = app.telemetryRepository.readJoyoseLiveInfo()
         val telemetry = app.telemetryRepository.readTelemetry()
         _state.update { it.copy(gamesList = games, joyoseInfo = joyose, telemetry = telemetry) }
     }
 
-    fun runBackgroundAudit() = runBusy("Auditando wakeups, syncs y jobs...") {
+    fun runBackgroundAudit() = runBusy(s("vm_auditing_bg")) {
         val report = app.telemetryRepository.readBackgroundAuditReport()
         _state.update { it.copy(backgroundAudit = report) }
     }
 
-    fun loadCompiledApps() = runBusy("Consultando compilación ART (arm64)...") {
+    fun loadCompiledApps() = runBusy(s("vm_loading_art")) {
         val apps = app.gamingStorageRepository.loadCompiledAppsStatus()
         _state.update { it.copy(compiledApps = apps) }
     }
 
-    fun toggleTweak(item: TweakItem, enableOptimized: Boolean) = runBusy("Aplicando ${item.title}...", celebrate = true) {
-        val tel = _state.value.telemetry
-        app.optimizationRepository.ensureOriginalSnapshot(tel.deviceModel, tel.osVersion)
-        app.optimizationRepository.applyTweak(item, enableOptimized)
-        val states = app.optimizationRepository.readAllTweakStates()
-        _state.update {
-            it.copy(
-                tweakStates = states,
-                hasBackup = app.optimizationRepository.hasBackup(),
-                backupDate = app.optimizationRepository.backupDate()
+    fun toggleTweak(item: TweakItem, enableOptimized: Boolean) {
+        val title = app.languageManager.currentStrings.value.tweak(item).title
+        runBusy(if (enableOptimized) s("vm_applying", title) else s("vm_reverting", title), celebrate = true) {
+            val tel = _state.value.telemetry
+            app.optimizationRepository.ensureOriginalSnapshot(tel.deviceModel, tel.osVersion)
+            app.optimizationRepository.applyTweak(item, enableOptimized)
+            val states = app.optimizationRepository.readAllTweakStates()
+            _state.update {
+                it.copy(
+                    tweakStates = states,
+                    hasBackup = app.optimizationRepository.hasBackup(),
+                    backupDate = app.optimizationRepository.backupDate()
+                )
+            }
+            silentRefreshTelemetryOnly()
+            val verified = states[item.id] == enableOptimized
+            _snackbar.tryEmit(
+                if (verified) s("vm_verified_tweak", title) else s("vm_applied_unverified")
             )
         }
-        silentRefreshTelemetryOnly()
-        val verified = states[item.id] == enableOptimized
-        _snackbar.tryEmit(
-            if (verified) "Verificado: ${item.title}" else "Aplicado (verifica si HyperOS lo protege en tu build)."
-        )
     }
 
-    fun applyQuickProfile(profile: QuickProfile) = runBusy("Ejecutando ${profile.name}...", celebrate = true) {
-        _state.update { it.copy(activeProfilePreview = null) }
-        val tel = _state.value.telemetry
-        app.optimizationRepository.ensureOriginalSnapshot(tel.deviceModel, tel.osVersion)
+    fun applyQuickProfile(profile: QuickProfile) {
+        val pName = app.languageManager.currentStrings.value.profile(
+            profile,
+            com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog.postRebootResetIds.size,
+            com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog.masterProfileIds.size
+        ).name
+        runBusy(s("vm_exec_profile", pName), celebrate = true) {
+            _state.update { it.copy(activeProfilePreview = null) }
+            val tel = _state.value.telemetry
+            app.optimizationRepository.ensureOriginalSnapshot(tel.deviceModel, tel.osVersion)
 
-        val (ok, total) = app.optimizationRepository.applyTweakBatch(profile.tweakIds, true)
-        var extraMsg = ""
+            val (ok, total) = app.optimizationRepository.applyTweakBatch(profile.tweakIds, true)
+            var extraMsg = ""
 
-        if (profile.runStrictContainment) {
-            val apps = app.containmentRepository.loadUserAppsContainment()
-            val count = app.containmentRepository.applyRecommendedBatch(apps)
-            extraMsg += " · $count apps/demonios congelados"
-        } else if (profile.runPostRebootCleanup) {
-            val count = app.containmentRepository.coldStopSystemDaemonsOnly()
-            extraMsg += " · $count demonios en stay_stopped"
+            if (profile.runStrictContainment) {
+                val apps = app.containmentRepository.loadUserAppsContainment()
+                val count = app.containmentRepository.applyRecommendedBatch(apps)
+                extraMsg += s("vm_profile_extra_apps", count)
+            } else if (profile.runPostRebootCleanup) {
+                val count = app.containmentRepository.coldStopSystemDaemonsOnly()
+                extraMsg += s("vm_profile_extra_daemons", count)
+            }
+
+            if (profile.runStorageTrim) {
+                app.gamingStorageRepository.runFstrimAndArtCleanup()
+                extraMsg += s("vm_profile_extra_trim")
+            }
+
+            refreshDashboardInternal()
+            _snackbar.tryEmit(s("vm_profile_done", pName, ok, total, extraMsg))
         }
-
-        if (profile.runStorageTrim) {
-            app.gamingStorageRepository.runFstrimAndArtCleanup()
-            extraMsg += " · TRIM + ART limpio"
-        }
-
-        refreshDashboardInternal()
-        _snackbar.tryEmit("${profile.name}: $ok/$total claves verificadas$extraMsg")
     }
 
-    fun setPrivateDns(mode: String, host: String) = runBusy("Configurando DNS Privado...", celebrate = true) {
+    fun setPrivateDns(mode: String, host: String) = runBusy(s("vm_dns_busy"), celebrate = true) {
         app.optimizationRepository.setPrivateDns(mode, host)
         refreshDashboardInternal()
-        _snackbar.tryEmit(if (mode == "hostname") "DNS Privado activo: $host" else "DNS Privado cambiado a $mode")
+        _snackbar.tryEmit(if (mode == "hostname") s("vm_dns_host", host) else s("vm_dns_mode", mode))
     }
 
-    fun setScreenTimeout(timeoutMs: Int) = runBusy("Actualizando tiempo de pantalla...", celebrate = true) {
+    fun setScreenTimeout(timeoutMs: Int) = runBusy(s("vm_timeout_busy"), celebrate = true) {
         app.optimizationRepository.setScreenTimeout(timeoutMs)
         refreshDashboardInternal()
-        _snackbar.tryEmit("Tiempo de espera ajustado a ${timeoutMs / 60000} min.")
+        _snackbar.tryEmit(s("vm_timeout_done", timeoutMs / 60000))
     }
 
-    fun setRefreshRatePreset(preset: String) = runBusy("Ajustando tasa de refresco...", celebrate = true) {
+    fun setRefreshRatePreset(preset: String) = runBusy(s("vm_hz_busy"), celebrate = true) {
         val tel = _state.value.telemetry
         app.optimizationRepository.ensureOriginalSnapshot(tel.deviceModel, tel.osVersion)
         app.optimizationRepository.setRefreshRatePreset(preset)
         refreshDashboardInternal()
         val label = when (preset) {
-            "90hz" -> "90 Hz Nativo"
-            "60hz" -> "60 Hz Ahorro"
-            else -> "Adaptativo (60–120 Hz)"
+            "90hz" -> s("vm_hz_label_90")
+            "60hz" -> s("vm_hz_label_60")
+            else -> s("vm_hz_label_adaptive")
         }
-        _snackbar.tryEmit("Tasa de refresco cambiada a $label.")
+        _snackbar.tryEmit(s("vm_hz_done", label))
     }
 
     fun toggleGamingRestrictBackground(enable: Boolean) = runBusy(
-        if (enable) "Activando Silencio de Red en Fondo..." else "Restaurando red en segundo plano...",
+        if (enable) s("vm_net_on_busy") else s("vm_net_off_busy"),
         celebrate = true
     ) {
         val tel = _state.value.telemetry
@@ -301,23 +314,23 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         val ok = app.optimizationRepository.setRestrictBackground(enable)
         refreshDashboardInternal()
         _snackbar.tryEmit(
-            if (ok && enable) "Silencio de red activo (persiste sin Shizuku)."
-            else if (ok) "Red en segundo plano restaurada."
-            else "No se pudo cambiar netpolicy restrict-background."
+            if (ok && enable) s("vm_net_on_ok")
+            else if (ok) s("vm_net_off_ok")
+            else s("vm_net_fail")
         )
     }
 
-    fun restoreOriginalBackup() = runBusy("Restaurando Backup original...", celebrate = true) {
+    fun restoreOriginalBackup() = runBusy(s("vm_restore_busy"), celebrate = true) {
         val result = app.optimizationRepository.restoreFromBackup()
         refreshDashboardInternal()
         result.onSuccess { count ->
-            _snackbar.tryEmit("Restaurados $count ajustes originales desde tu Backup JSON.")
+            _snackbar.tryEmit(s("vm_restore_ok", count))
         }.onFailure { err ->
-            _snackbar.tryEmit(err.message ?: "No se pudo restaurar el backup.")
+            _snackbar.tryEmit(err.message ?: s("vm_restore_fail"))
         }
     }
 
-    fun restoreFullSystemAndApps() = runBusy("Restaurando sistema + todas las apps...", celebrate = true) {
+    fun restoreFullSystemAndApps() = runBusy(s("vm_restore_full_busy"), celebrate = true) {
         val resSettings = app.optimizationRepository.restoreFromBackup()
         val currentApps = _state.value.containmentApps.ifEmpty {
             app.containmentRepository.loadUserAppsContainment()
@@ -327,11 +340,11 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         _state.update { it.copy(containmentApps = refreshedApps) }
         refreshDashboardInternal()
         val settingsCount = resSettings.getOrDefault(0)
-        _snackbar.tryEmit("Restauración completa: $settingsCount ajustes + $restoredAppsCount apps devueltas a Libre.")
+        _snackbar.tryEmit(s("vm_restore_full_ok", settingsCount, restoredAppsCount))
     }
 
     fun removeOrNeutralizeDebloat(entry: DebloatEntry, allowProtectedOverride: Boolean = false) =
-        runBusy("Procesando ${entry.name}...", celebrate = true) {
+        runBusy(s("vm_processing", entry.name), celebrate = true) {
             val res = app.debloatRepository.removeOrNeutralize(entry, allowProtectedOverride)
             val updated = app.debloatRepository.loadCatalogStatus()
             _state.update { it.copy(debloatList = updated) }
@@ -339,7 +352,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             _snackbar.tryEmit(res.message)
         }
 
-    fun restoreDebloat(entry: DebloatEntry) = runBusy("Restaurando ${entry.name}...", celebrate = true) {
+    fun restoreDebloat(entry: DebloatEntry) = runBusy(s("vm_restoring_pkg", entry.name), celebrate = true) {
         val (_, msg) = app.debloatRepository.restorePackage(entry.packageName)
         val updated = app.debloatRepository.loadCatalogStatus()
         _state.update { it.copy(debloatList = updated) }
@@ -364,15 +377,15 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             )
         }
         _snackbar.tryEmit(
-            if (nowProtected) "${item.label} añadida a Protegidas"
-            else "${item.label} quitada de Protegidas: ya puedes optimizarla o hibernarla"
+            if (nowProtected) s("vm_protected_added", item.label)
+            else s("vm_protected_removed", item.label)
         )
     }
 
     fun setAppContainment(item: AppContainmentItem, level: ContainmentLevel) =
-        runBusy("Aplicando ${level.label} a ${item.label}...", celebrate = true) {
+        runBusy(s("vm_setting_level", level.label, item.label), celebrate = true) {
             if (item.isGame && level == ContainmentLevel.HIBERNATED) {
-                _snackbar.tryEmit("Los juegos no se hibernan para evitar borrar cachés y shaders.")
+                _snackbar.tryEmit(s("vm_hib_game_block", item.label))
                 return@runBusy
             }
             val updatedItem = app.containmentRepository.applyContainment(item, level)
@@ -384,10 +397,10 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
                 )
             }
             silentRefreshTelemetryOnly()
-            _snackbar.tryEmit("${item.label} → ${level.label}")
+            _snackbar.tryEmit(s("vm_level_done", item.label, level.label))
         }
 
-    fun applyAllRecommendedContainment() = runBusy("Aplicando contención estricta + stay_stopped...", celebrate = true) {
+    fun applyAllRecommendedContainment() = runBusy(s("vm_opt_apps_busy"), celebrate = true) {
         val current = _state.value.containmentApps.ifEmpty {
             app.containmentRepository.loadUserAppsContainment()
         }
@@ -395,32 +408,32 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         val updated = app.containmentRepository.loadUserAppsContainment()
         _state.update { it.copy(containmentApps = updated) }
         refreshDashboardInternal()
-        _snackbar.tryEmit("$count apps y demonios congelados. Ya puedes desconectar Shizuku.")
+        _snackbar.tryEmit(s("vm_opt_apps_done", count))
     }
 
-    fun cleanLockedAppsKeepBatteryGuru() = runBusy("Limpiando candados de RAM (locked_apps)...", celebrate = true) {
+    fun cleanLockedAppsKeepBatteryGuru() = runBusy(s("vm_clean_locks_busy"), celebrate = true) {
         app.containmentRepository.cleanLockedAppsKeepingOnly(listOf("com.paget96.batteryguru"))
         refreshDashboardInternal()
-        _snackbar.tryEmit("Candados de RAM limpiados (conservando solo BatteryGuru).")
+        _snackbar.tryEmit(s("vm_clean_locks_done"))
     }
 
-    fun toggleMtkDriver(game: GameEntry, enable: Boolean) = runBusy("Actualizando MediaTek Game Driver...", celebrate = true) {
+    fun toggleMtkDriver(game: GameEntry, enable: Boolean) = runBusy(s("vm_gaming_toggle_busy"), celebrate = true) {
         app.gamingStorageRepository.toggleMtkGameDriver(game.packageName, enable)
         val updated = app.gamingStorageRepository.loadGames()
         _state.update { it.copy(gamesList = updated) }
-        _snackbar.tryEmit("${game.label}: Driver MediaTek ${if (enable) "activado" else "desactivado"}.")
+        _snackbar.tryEmit(s("vm_gaming_toggle_done", game.label, if (enable) s("active") else s("inactive")))
     }
 
-    fun enableMtkDriverAllGames() = runBusy("Sincronizando perf_proc y limpiando TurboSched...", celebrate = true) {
+    fun enableMtkDriverAllGames() = runBusy(s("vm_gaming_all_busy"), celebrate = true) {
         val games = _state.value.gamesList.ifEmpty { app.gamingStorageRepository.loadGames() }
         app.gamingStorageRepository.enableMtkGameDriverForAll(games.map { it.packageName })
         val updated = app.gamingStorageRepository.loadGames()
         _state.update { it.copy(gamesList = updated) }
-        _snackbar.tryEmit("Protección en RAM y limpieza TurboSched sincronizadas en ${updated.size} títulos.")
+        _snackbar.tryEmit(s("vm_gaming_all_done", updated.size))
     }
 
     fun toggleFixedPerformanceMode(enable: Boolean) = runBusy(
-        if (enable) "Activando Modo Rendimiento Fijo..." else "Desactivando Modo Rendimiento Fijo...",
+        if (enable) s("vm_fixed_on_busy") else s("vm_fixed_off_busy"),
         celebrate = true
     ) {
         val ok = app.gamingStorageRepository.toggleFixedPerformanceMode(enable)
@@ -428,61 +441,61 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             _state.update { it.copy(fixedPerformanceMode = enable) }
         }
         _snackbar.tryEmit(
-            if (ok && enable) "Rendimiento Fijo activo (recomendado solo con cooler)."
-            else if (ok) "Rendimiento Fijo desactivado."
-            else "No se pudo cambiar Fixed Performance Mode en este build."
+            if (ok && enable) s("vm_fixed_on_ok")
+            else if (ok) s("vm_fixed_off_ok")
+            else s("vm_fixed_fail")
         )
     }
 
-    fun compileGameSpeed(game: GameEntry) = runBusy("Compilando ${game.label} (AOT speed)...", celebrate = true) {
+    fun compileGameSpeed(game: GameEntry) = runBusy(s("vm_game_aot_busy", game.label), celebrate = true) {
         val (ok, msg) = app.gamingStorageRepository.compilePackage(game.packageName, "speed")
         val updated = app.gamingStorageRepository.loadGames()
         _state.update { it.copy(gamesList = updated) }
-        _snackbar.tryEmit(if (ok) "${game.label}: compilado en modo Speed." else "${game.label}: $msg")
+        _snackbar.tryEmit(if (ok) s("vm_game_aot_ok", game.label) else "${game.label}: $msg")
     }
 
-    fun openHiddenPowerModeMenu() = runBusy("Abriendo Menú Oculto de Energía...") {
+    fun openHiddenPowerModeMenu() = runBusy(s("vm_power_menu_busy")) {
         val ok = app.gamingStorageRepository.openHiddenPowerModeMenu()
         if (!ok) {
-            _snackbar.tryEmit("Tu versión de HyperOS no expone PowerModeSettings.")
+            _snackbar.tryEmit(s("vm_power_menu_fail"))
         }
     }
 
-    fun toggleAngle(game: GameEntry, enable: Boolean) = runBusy("Actualizando Google ANGLE...", celebrate = true) {
+    fun toggleAngle(game: GameEntry, enable: Boolean) = runBusy(s("vm_angle_busy"), celebrate = true) {
         app.gamingStorageRepository.toggleAngleForPackage(game.packageName, enable)
         val updated = app.gamingStorageRepository.loadGames()
         _state.update { it.copy(gamesList = updated) }
-        _snackbar.tryEmit("${game.label}: ANGLE ${if (enable) "activado" else "restaurado"}.")
+        _snackbar.tryEmit(if (enable) s("vm_angle_on", game.label) else s("vm_angle_off", game.label))
     }
 
     fun setCmdGameProfile(game: GameEntry, downscale: String, fps: Int) =
-        runBusy("Aplicando perfil cmd game a ${game.label}...", celebrate = true) {
+        runBusy(s("vm_cmdgame_busy", game.label), celebrate = true) {
             val (_, msg) = app.gamingStorageRepository.applyCmdGameProfile(game.packageName, downscale, fps)
             val updated = app.gamingStorageRepository.loadGames()
             _state.update { it.copy(gamesList = updated) }
             _snackbar.tryEmit("${game.label}: $msg")
         }
 
-    fun runFstrimAndArtCleanup() = runBusy("Ejecutando pm art cleanup + fstrim...", celebrate = true) {
+    fun runFstrimAndArtCleanup() = runBusy(s("vm_trim_busy"), celebrate = true) {
         val summary = app.gamingStorageRepository.runFstrimAndArtCleanup()
         refreshDashboardInternal()
         _snackbar.tryEmit(summary)
     }
 
-    fun disableMemoryExtension() = runBusy("Desactivando Extensión de Memoria UFS...", celebrate = true) {
+    fun disableMemoryExtension() = runBusy(s("vm_memext_busy"), celebrate = true) {
         app.gamingStorageRepository.disableMemoryExtension()
         refreshDashboardInternal()
-        _snackbar.tryEmit("Extensión de Memoria desactivada (isExternalRamOn=0).")
+        _snackbar.tryEmit(s("vm_memext_done"))
     }
 
-    fun removeGhostUser999() = runBusy("Eliminando usuario fantasma 999...", celebrate = true) {
+    fun removeGhostUser999() = runBusy(s("vm_ghost_busy"), celebrate = true) {
         val (_, msg) = app.gamingStorageRepository.removeGhostUser999()
         refreshDashboardInternal()
         _snackbar.tryEmit(msg)
     }
 
     fun compileApp(pkg: String, label: String, mode: String) =
-        runBusy("Compilando $label ($mode)...", celebrate = true) {
+        runBusy(s("vm_compile_busy", label, mode), celebrate = true) {
             val (_, msg) = app.gamingStorageRepository.compilePackage(pkg, mode)
             val updated = app.gamingStorageRepository.loadCompiledAppsStatus()
             _state.update { it.copy(compiledApps = updated) }
@@ -490,7 +503,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         }
 
     fun compileAllApps(mode: String) =
-        runBusy("Preparando aceleración ART ($mode)...", celebrate = true) {
+        runBusy(s("vm_bulk_prep", mode), celebrate = true) {
             val allApps = _state.value.compiledApps.ifEmpty {
                 app.gamingStorageRepository.loadCompiledAppsStatus()
             }
@@ -501,22 +514,22 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             }
             if (targets.isEmpty()) {
                 _state.update { it.copy(compiledApps = allApps) }
-                _snackbar.tryEmit("Todas las apps (${allApps.size}) ya están optimizadas en $mode o superior.")
+                _snackbar.tryEmit(s("vm_bulk_none", allApps.size, mode))
                 return@runBusy
             }
             var okCount = 0
             targets.forEachIndexed { idx, appInfo ->
                 _state.update {
-                    it.copy(busyMessage = "Compilando ${idx + 1}/${targets.size} · ${appInfo.label} ($mode)...")
+                    it.copy(busyMessage = s("vm_bulk_progress", idx + 1, targets.size, appInfo.label, mode))
                 }
                 val (ok, _) = app.gamingStorageRepository.compilePackage(appInfo.packageName, mode)
                 if (ok) okCount++
             }
-            _state.update { it.copy(busyMessage = "Actualizando estados ART...") }
+            _state.update { it.copy(busyMessage = s("vm_bulk_refresh")) }
             val updated = app.gamingStorageRepository.loadCompiledAppsStatus()
             _state.update { it.copy(compiledApps = updated) }
             val skipped = allApps.size - targets.size
-            _snackbar.tryEmit("Aceleradas $okCount/${targets.size} apps en $mode ($skipped omitidas ya optimizadas).")
+            _snackbar.tryEmit(s("vm_bulk_done", okCount, targets.size, mode, skipped))
         }
 
     private suspend fun refreshDashboardInternal() {
@@ -550,7 +563,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
 
     private fun runBusy(message: String, celebrate: Boolean = false, block: suspend () -> Unit) {
         if (_state.value.shizukuStatus != ShizukuStatus.CONNECTED) {
-            _snackbar.tryEmit("Conecta Shizuku primero para ejecutar esta acción.")
+            _snackbar.tryEmit(s("connect_shizuku_first"))
             return
         }
         viewModelScope.launch {
@@ -560,7 +573,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
                 block()
                 succeeded = true
             } catch (t: Throwable) {
-                _snackbar.tryEmit("Error: ${t.message}")
+                _snackbar.tryEmit(s("error_prefix", t.message.orEmpty()))
             } finally {
                 _state.update { it.copy(isBusy = false, busyMessage = "") }
                 if (succeeded && celebrate && _state.value.shizukuStatus == ShizukuStatus.CONNECTED) {

@@ -4,114 +4,114 @@
 
 <br /><br />
 
-[![Descargar Última Versión](https://img.shields.io/badge/DESCARGAR_APK-RELEASES-00C896?style=for-the-badge&logo=android&logoColor=white)](https://github.com/megabyte11/HyperSuck/releases/latest)
-[![Requiere Shizuku](https://img.shields.io/badge/SIN_ROOT-SHIZUKU-3B82F6?style=for-the-badge&logo=shield&logoColor=white)](https://shizuku.rikka.app/)
-[![GitHub Release](https://img.shields.io/github/v/release/megabyte11/HyperSuck?include_prereleases&style=for-the-badge&label=VERSI%C3%93N&color=7C4DFF)](https://github.com/megabyte11/HyperSuck/releases)
-[![Compilación CI](https://img.shields.io/github/actions/workflow/status/megabyte11/HyperSuck/build-apk.yml?style=for-the-badge&label=BUILD&logo=githubactions&logoColor=white)](https://github.com/megabyte11/HyperSuck/actions)
+[![Download Latest Release](https://img.shields.io/badge/DOWNLOAD_APK-RELEASES-00C896?style=for-the-badge&logo=android&logoColor=white)](https://github.com/megabyte11/HyperSuck/releases/latest)
+[![Requires Shizuku](https://img.shields.io/badge/NO_ROOT-SHIZUKU-3B82F6?style=for-the-badge&logo=shield&logoColor=white)](https://shizuku.rikka.app/)
+[![GitHub Release](https://img.shields.io/github/v/release/megabyte11/HyperSuck?include_prereleases&style=for-the-badge&label=VERSION&color=7C4DFF)](https://github.com/megabyte11/HyperSuck/releases)
+[![CI Build](https://img.shields.io/github/actions/workflow/status/megabyte11/HyperSuck/build-apk.yml?style=for-the-badge&label=BUILD&logo=githubactions&logoColor=white)](https://github.com/megabyte11/HyperSuck/actions)
 
 <br />
 
-![Probado en POCO X7 Pro 12GB](https://img.shields.io/badge/Probado_en-POCO_X7_Pro_(12_GB_RAM)-10B981?style=flat-square&logo=xiaomi&logoColor=white)
+![Tested on POCO X7 Pro 12GB](https://img.shields.io/badge/Tested_on-POCO_X7_Pro_(12_GB_RAM)-10B981?style=flat-square&logo=xiaomi&logoColor=white)
 ![HyperOS 4](https://img.shields.io/badge/HyperOS-4.0_%7C_Android_17-0EA5E9?style=flat-square)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
-![Peso APK](https://img.shields.io/badge/APK_Release-~3_MB-F59E0B?style=flat-square)
+![APK Size](https://img.shields.io/badge/Release_APK-~3.7_MB-F59E0B?style=flat-square)
+![Languages](https://img.shields.io/badge/i18n-ES_%7C_EN_%7C_PT--BR-00C896?style=flat-square)
 
 <br />
 
-**Optimiza batería, fluidez, privacidad y juegos en HyperOS sin Root, sin placebos y sin procesos consumiendo batería en segundo plano.**
+**Optimize battery life, smoothness, privacy, and gaming thermals on HyperOS — no root, zero placebos, and 0% background drain.**
 
-[✨ Qué hace](#-qué-hace-hypersuck) •
-[🧩 Módulos](#-módulos-de-la-aplicación) •
-[📱 Dispositivo probado](#-probado-en-hardware-real) •
-[🚀 Instalación](#-guía-de-instalación-rápida) •
-[❓ FAQ](#-preguntas-frecuentes)
+[✨ Why HyperSuck](#-why-hypersuck) •
+[🧩 Modules](#-application-modules) •
+[📱 Hardware Tested](#-tested-on-real-hardware) •
+[🚀 Quick Setup](#-quick-installation) •
+[🌐 Translations](#-contributing-translations-langjson) •
+[❓ FAQ](#-faq)
 
 </div>
 
 ---
 
-## ✨ ¿Qué hace HyperSuck?
+## ✨ Why HyperSuck?
 
-HyperOS viene cargado de escaneos BLE pasivos, telemetría en segundo plano, apps preinstaladas que se despiertan solas y funciones ocultas que desperdician batería y RAM. **HyperSuck** te da control real sobre todo eso desde una interfaz oscura limpia, transparente y pensada para usarse en pocos toques:
+HyperOS ships with aggressive passive BLE scans, background telemetry, self-waking preinstalled apps, and hidden system flags that waste RAM and battery. **HyperSuck** puts real, hardware-verified controls inside a fast Liquid/Obsidian Glass interface with full transparency:
 
-| Característica | Qué significa para ti |
+| Feature | What it means for you |
 | :--- | :--- |
-| 🔓 **Sin Root ni desbloquear Bootloader** | Funciona 100% mediante **Shizuku** (depuración inalámbrica), manteniendo tu garantía y tus apps bancarias intactas. |
-| 🔋 **0% en segundo plano** | Aplicas tus ajustes bajo demanda y puedes **apagar Shizuku inmediatamente después**. HyperSuck no deja servicios ocultos drenando batería. |
-| 🧪 **Cero placebos** | Solo incluye ajustes verificados directamente en HyperOS 4 / Android 17. Nada de parámetros inventados o obsoletos de Android 9. |
-| 🛡️ **Escudo Anti-Bootloop y Apps Críticas** | Bloquea la eliminación de paquetes vitales (`Joyose`, `PowerKeeper`, `SecurityCenter`, `FindDevice`) y protege automáticamente tus apps de mensajería, bancos y alarmas. |
-| ↩️ **100% Reversible (Backup JSON)** | Antes de tu primera optimización crea una copia automática de tus valores originales para revertir todo en 1 toque. |
-| ℹ️ **Transparencia total** | Cada perfil rápido tiene botón **"Ver qué cambia"** y cada ajuste incluye su botón **`(i)`** explicando qué hace y cómo afecta al teléfono. |
+| 🔓 **No Root & No Unlocked Bootloader** | Runs 100% through **Shizuku** (`uid=2000` / wireless or USB debugging), keeping your warranty and banking apps intact. |
+| 🔋 **0% Background Footprint** | Apply tweaks on demand and **disconnect Shizuku immediately**. HyperSuck leaves zero hidden services running. |
+| 🧪 **Zero Placebos** | Every single toggle is verified live on HyperOS 4 / Android 17 by confirming real subsystem reads — never legacy dead flags. |
+| 🛡️ **Anti-Bootloop & Critical App Shield** | Locks core packages (`Joyose`, `PowerKeeper`, `SecurityCenter`, `FindDevice`) and automatically shields messaging, banking, VPN, and alarm apps. |
+| ↩️ **100% Reversible (JSON Backup)** | Automatically captures your original values before your first change so you can revert everything in one tap. |
+| ℹ️ **Full Transparency** | Every quick profile has a **"Preview"** sheet, and every tweak includes an **`(i)`** button detailing what it does, its impact, and how to revert it. |
 
 ---
 
-## 📱 Probado en hardware real
+## 📱 Tested on Real Hardware
 
 > [!TIP]
-> **Dispositivo principal de pruebas:** **POCO X7 Pro — 12 GB RAM** (`rodin` · MediaTek Dimensity 8400-Ultra · HyperOS 4.0.2.0 / Android 17).
+> **Primary test device:** **POCO X7 Pro — 12 GB RAM** (`rodin` · MediaTek Dimensity 8400-Ultra · HyperOS 4.0.2.0 / Android 17).
 >
-> Compatible con otros teléfonos **Xiaomi, Redmi y POCO** con **HyperOS** (Android 10–17). Los módulos específicos de hardware (como el driver dedicado de MediaTek en *Gaming Lab*) se detectan automáticamente según tu dispositivo.
+> Compatible with other **Xiaomi, Redmi, and POCO** devices running **HyperOS** (Android 10–17). Hardware-specific features (such as GPU driver detection in *Gaming Lab*) adapt automatically to your device.
 
 ---
 
-## 🧩 Módulos de la aplicación
+## 🧩 Application Modules
 
 <table>
   <tr>
     <td width="50%" valign="top">
-      <h3>📊 1. Inicio y Auditor en Vivo</h3>
+      <h3>📊 1. Home & Live Auditor</h3>
       <ul>
-        <li>Lectura dinámica de hardware (SoC, GPU, almacenamiento flash), temperatura (Batería / CPU), <strong>Margen Térmico Predictivo (30 s)</strong>, RAM física + ZRAM y servicios activos.</li>
-        <li><strong>Auditor de Wakeups, Syncs y Jobs</strong> para identificar al instante qué apps despiertan más el CPU desde el arranque.</li>
-        <li><strong>Perfiles Rápidos:</strong> <em>Post-Reinicio</em> (incluye profilers y <code>logcat -G 64K</code>), <em>Plan Maestro Batería + Fluidez</em> y <em>Solo Privacidad</em>.</li>
-        <li>Respaldo automático, <strong>Restauración Total en 1 toque</strong> (Ajustes + Apps a Libre) y aviso ligero de actualizaciones desde GitHub Releases (0% segundo plano).</li>
+        <li>Live hardware telemetry (SoC, GPU, flash type), Battery/CPU temperature, <strong>Predictive Thermal Headroom (30 s)</strong>, physical RAM + ZRAM, and active <code>ServiceRecord</code> count.</li>
+        <li><strong>Wakeups, Syncs & Jobs Auditor</strong> to pinpoint which apps wake your CPU most often since boot.</li>
+        <li><strong>Quick Profiles:</strong> manual <em>Re-apply after reboot</em> (15 verified tweaks HyperOS 4 resets on boot), <em>Master Plan Battery + Smoothness</em>, and <em>Privacy & Zero Scans Only</em>.</li>
+        <li>Automatic JSON backup, <strong>1-tap Full Restore</strong> (tweaks + apps back to Free), and lightweight GitHub Releases update checker (0% background).</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>🧹 2. Debloat Inteligente (Semáforo — +140 paquetes)</h3>
+      <h3>🧹 2. Smart Debloat (143 Packages)</h3>
       <ul>
-        <li>🟢 <strong>Verde (Seguro):</strong> +55 módulos de telemetría, publicidad del sistema y bloatware sin efectos secundarios.</li>
-        <li>🟡 <strong>Amarillo (Ecosistema):</strong> +70 paquetes opcionales marcados con advertencia exacta antes de quitarlos.</li>
-        <li>🔴 <strong>Rojo (Protegido + Desbloqueo Experto):</strong> candado anti-bootloop para paquetes críticos con diálogo rojo de confirmación experta si decides quitar alguno.</li>
-        <li>🗑️ <strong>Papelera de 1 toque</strong> + buscador rápido para filtrar y restaurar cualquier app al instante (incluyendo módulos protegidos).</li>
-      </ul>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <h3>⚡ 3. Ajustes (73 Controles Reales + Advertencias)</h3>
-      <ul>
-        <li>Apagado sticky de <strong>Android 17 AdServices / Privacy Sandbox</strong> (12 overrides), <strong>Phantom Processes</strong>, profilers internos (<code>jank_monitor</code>, <code>latency_tracker</code>, <code>lock_profiling</code>, <code>looper/binder stats</code>), telemetría de zona horaria/Autofill y búfer <code>logcat -G 64K</code>.</li>
-        <li>Contención sin desinstalar de <code>PowerInsight</code> (#2 wakeups), 7 demonios ocultos de HyperOS y <code>xmsf</code> (opcional), más <strong>19 controles BLE/HFP</strong>, GPS en 2.º plano (30 min), Wi-Fi suspend, selector nativo de Hz (incluye <strong>90 Hz</strong>) y Bluetooth AOT.</li>
-        <li>Cada switch indica claramente su estado (<code>Optimizado</code> / <code>Stock</code>) y los ajustes con efectos secundarios muestran una advertencia visible directa.</li>
-      </ul>
-    </td>
-    <td width="50%" valign="top">
-      <h3>❄️ 4. Contención de Apps + Hibernación</h3>
-      <ul>
-        <li>4 niveles claros: <strong>Libre</strong>, <strong>Dormida</strong>, <strong>Congelada</strong> (<code>appops</code> + <strong>Auto-Inicio Xiaomi <code>10008</code></strong> + <strong>cortafuegos kernel <code>cmd netpolicy</code></strong>) e <strong>Hibernar</strong> (<code>cmd app_hibernation</code>).</li>
-        <li>Buscador instantáneo, detección automática de teclado/SMS activos y <strong>escudo editable por app (+270 apps reconocidas)</strong> para proteger o desproteger bancos, mensajería, VPN, juegos y apps clave en 1 toque.</li>
-        <li>Limpiador de candados de RAM (<code>locked_apps</code>) y acceso directo a la pantalla nativa de Batería de Xiaomi.</li>
-        <li>Botón directo para <strong>desconectar Shizuku</strong> al terminar.</li>
+        <li>🟢 <strong>Safe:</strong> telemetry, system ads, and preinstalled stubs with zero side effects.</li>
+        <li>🟡 <strong>Ecosystem:</strong> optional Xiaomi/Google features labeled with exact impact warnings.</li>
+        <li>🔴 <strong>Protected (+ Expert Override):</strong> anti-bootloop lock for critical modules with a confirmation dialog if you explicitly override it.</li>
+        <li>🗑️ <strong>1-tap Trash</strong> + instant search to filter and restore any package immediately.</li>
       </ul>
     </td>
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>🎮 5. Gaming Lab (Sin Game Launcher)</h3>
+      <h3>⚡ 3. System Tweaks (79 Verified Controls)</h3>
       <ul>
-        <li>Detección automática de <code>ro.gfx.driver.0</code> + inyección única en <strong>Driver gráfico + <code>perf_proc_game_List</code> + <code>turbo_sched_core_app_list</code></strong> (limpiando bloatware preinstalado).</li>
-        <li>Selector de <strong>Google ANGLE</strong> (OpenGL → Vulkan), presets nativos <code>Nativo·60</code> / <code>Nativo·90</code> + downscale opcional y compilación AOT <code>speed</code> por juego.</li>
-        <li>Toggle opcional <strong>Modo Rendimiento Fijo</strong> solo con cooler e inspector en vivo de <strong>Joyose / FPSGO / MAGT / TurboSched v2</strong>.</li>
+        <li>Sticky overrides for <strong>Android 17 AdServices / Privacy Sandbox</strong> (12 flags), <strong>Phantom Processes</strong>, internal profilers (<code>jank_monitor</code>, <code>latency_tracker</code>, <code>lock_profiling</code>, <code>looper/binder stats</code>), timezone/Autofill telemetry, <code>content_capture</code> 3-lock unbind, and <code>logcat -G 64K</code>.</li>
+        <li>Non-destructive containment for <code>PowerInsight</code>, 7 hidden HyperOS daemons, and optional <code>xmsf</code>, plus <strong>19 BLE/HFP controls</strong>, 30 min background GPS throttle, DHCP Rapid Commit, native <strong>90 Hz / 60 Hz / Adaptive</strong> selector, and Bluetooth AOT.</li>
+        <li>Clear <code>Optimized</code> / <code>Stock</code> pills, explicit <strong>After reboot</strong> tags, and visible warning banners whenever a toggle has trade-offs.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>💾 6. Disco (UFS 4.0, ART y Mantenimiento)</h3>
+      <h3>❄️ 4. App Control + Hibernation</h3>
       <ul>
-        <li>Limpieza profunda post-actualización: <code>pm art cleanup</code> + <code>fstrim</code> real para almacenamiento UFS.</li>
-        <li>Compilador ART selectivo (<code>speed-profile</code> / <code>speed</code>) para acelerar el arranque de tus apps favoritas.</li>
-        <li>Verificación de <strong>Extensión de Memoria</strong> (evita desgaste innecesario del UFS) y detección de usuario fantasma <code>999</code>.</li>
-        <li>Sección integrada de <strong>Política Cero Mitos</strong>.</li>
+        <li>Clean 3-state selector (<strong>Free | Sleep | Freeze</strong>) plus a dedicated <strong>Hibernate</strong> chip automatically hidden for games to protect shaders/cache.</li>
+        <li>Freeze applies Android 17 background restrictions + <strong>Xiaomi Auto-Start <code>10008</code> OFF</strong> + <strong>kernel <code>cmd netpolicy</code> firewall</strong>; Hibernate adds <code>cmd app_hibernation</code>.</li>
+        <li>Instant search, automatic keyboard/SMS detection, editable per-app shield (+270 recognized apps), RAM lock cleaner (<code>locked_apps</code>), and direct Xiaomi Battery settings shortcut.</li>
+      </ul>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <h3>🎮 5. Gaming Lab (No Game Launcher)</h3>
+      <ul>
+        <li><strong>Gaming Efficiency (&lt; 44 °C):</strong> <code>cmd game set --mode 4</code> presets (<code>Eco 45·0.90</code>, <code>45·0.85</code>, <code>60·0.85</code>), real panel Hz sync (<code>secure.miui_refresh_rate</code>), optional background net silence, and foreground thermal traffic light (<code>headroom 30</code>).</li>
+        <li>Single-active Resolution/FPS profile guarantee across both rows, discreet ART row when already compiled to <code>speed</code>, and one-time <code>perf_proc_game_List</code> + <code>turbo_sched_core_app_list</code> cleanup.</li>
+        <li>Optional <strong>Google ANGLE</strong> (OpenGL → Vulkan), cooler-only <strong>Fixed Performance Mode</strong>, and live <strong>Joyose / FPSGO / MAGT / TurboSched v2</strong> inspector.</li>
+      </ul>
+    </td>
+    <td width="50%" valign="top">
+      <h3>💾 6. Disk, ART & Zero Myths</h3>
+      <ul>
+        <li>Post-OTA maintenance: <code>pm art cleanup</code> + real <code>fstrim</code> for UFS storage.</li>
+        <li><strong>Bulk ART Accelerator:</strong> boost all pending apps at once in <code>speed-profile</code> or <code>speed</code> with live per-app progress, plus state-synced per-app controls.</li>
+        <li><strong>Memory Extension</strong> status check, Ghost User <code>999</code> cleanup, and the built-in <strong>Zero Myths Policy</strong> (20 debunked tweaks).</li>
       </ul>
     </td>
   </tr>
@@ -119,57 +119,95 @@ HyperOS viene cargado de escaneos BLE pasivos, telemetría en segundo plano, app
 
 ---
 
-## 🚀 Guía de instalación rápida
+## ✨ Liquid Glass UI & Multi-Language Support
+
+- Floating **Liquid Glass / Obsidian Glass** bottom navigation bar with real interactive backdrop blur (`Haze` / hardware `RenderEffect` on Android 12+, smooth fallback on Android 10–11, 120 FPS spring physics).
+- Integrated language switcher button (`ES` / `EN` / `PT`) in the bottom bar for **instant hot-swapping** with zero app restart and automatic system locale detection.
+
+---
+
+## 🚀 Quick Installation
 
 > [!NOTE]
-> Todo el proceso tarda menos de **3 minutos** y no requiere PC ni cable USB.
+> Takes under **3 minutes** — no PC or USB cable required.
 
-1. **Instala [Shizuku](https://shizuku.rikka.app/download/)** en tu teléfono (desde Play Store o su GitHub oficial).
-2. **Inicia Shizuku por Depuración Inalámbrica:**
-   - Activa *Opciones de desarrollador* → *Depuración inalámbrica* y sigue los 2 pasos dentro de la app Shizuku hasta que muestre **"Shizuku está en ejecución"**.
-   - *(En Xiaomi/POCO activa también **"Depuración USB (Ajustes de seguridad)"** si el sistema lo solicita).*
-3. **Descarga e instala HyperSuck:**
-   - Ve a la pestaña [**Releases**](https://github.com/megabyte11/HyperSuck/releases/latest) y descarga **`HyperSuck-vX.X.X.apk`** (~3 MB).
-4. **Conecta, optimiza y cierra Shizuku:**
-   - Abre HyperSuck, toca **Conectar Shizuku**, concede el permiso, revisa los cambios que quieras aplicar y listo. Si lo prefieres, puedes desconectar Shizuku al terminar.
-
----
-
-## ❓ Preguntas frecuentes
-
-<details>
-<summary><strong>¿Necesito Root o desbloquear el Bootloader?</strong></summary>
-<br />
-No. HyperSuck funciona 100% sin root usando permisos temporales de shell mediante Shizuku. No modifica la partición del sistema ni rompe Play Integrity / apps bancarias.
-</details>
-
-<details>
-<summary><strong>¿Puedo causar un bootloop o dañar mi teléfono?</strong></summary>
-<br />
-HyperSuck bloquea por diseño la desinstalación de paquetes críticos de HyperOS (<code>Joyose</code>, <code>PowerKeeper</code>, <code>PowerInsight</code>, <code>SecurityCenter</code>, <code>GuardProvider</code>, <code>FindDevice</code>) y separa claramente los elementos del ecosistema Xiaomi en amarillo. Además, no manipula límites térmicos de seguridad del procesador.
-</details>
-
-<details>
-<summary><strong>¿Tengo que dejar Shizuku abierto en segundo plano todo el día?</strong></summary>
-<br />
-No. Los ajustes del sistema, el debloat y la contención de apps persisten sin necesidad de mantener Shizuku corriendo. Puedes desconectarlo en cuanto termines de optimizar.
-</details>
-
-<details>
-<summary><strong>¿Cómo revierto los cambios si algo no me convence?</strong></summary>
-<br />
-Antes de aplicar tu primer ajuste, HyperSuck guarda automáticamente tus valores originales en un <strong>Backup JSON</strong>. Desde la pestaña <strong>Inicio</strong> puedes tocar <em>Revertir</em> en cualquier momento, y en <strong>Debloat</strong> tienes una papelera para restaurar apps con 1 toque.
-</details>
-
-<details>
-<summary><strong>¿Cómo actualizo a una nueva versión sin perder mi respaldo?</strong></summary>
-<br />
-Todos los lanzamientos oficiales en <a href="https://github.com/megabyte11/HyperSuck/releases">Releases</a> llevan firma permanente: simplemente descarga el nuevo APK e instálalo encima de tu versión actual.
-</details>
+1. **Install [Shizuku](https://shizuku.rikka.app/download/)** (from Play Store or official GitHub).
+2. **Start Shizuku via Wireless Debugging:**
+   - Enable *Developer options* → *Wireless debugging* and follow the pairing steps inside Shizuku until it says **"Shizuku is running"**.
+   - *(On Xiaomi/POCO, also enable **"USB debugging (Security settings)"** if prompted).*
+3. **Download & install HyperSuck:**
+   - Grab **`HyperSuck-vX.X.X.apk`** (~3.7 MB) from [**Releases**](https://github.com/megabyte11/HyperSuck/releases/latest).
+4. **Connect, optimize, and disconnect:**
+   - Open HyperSuck, tap **Connect Shizuku**, grant permission, review any changes, and disconnect Shizuku when done.
 
 ---
 
-## 🛠️ Compilar desde el código fuente
+## 🌐 Contributing Translations (`lang/*.json`)
+
+HyperSuck ships an open, zero-code localization system. Every JSON file inside the root [`lang/`](lang/) folder is automatically packaged by Gradle and dynamically discovered at runtime.
+
+| File | Language | Short Code |
+| :--- | :--- | :--- |
+| `lang/es.json` | Español | `ES` |
+| `lang/en.json` | English | `EN` |
+| `lang/pt-BR.json` | Português (Brasil) | `PT` |
+
+### How to add a new language
+1. Copy `lang/en.json` to `lang/<bcp47-code>.json` (for example `lang/fr.json`, `lang/de.json`, or `lang/id.json`).
+2. Update the metadata fields at the top:
+   ```json
+   {
+     "code": "fr",
+     "name": "Français",
+     "shortCode": "FR",
+     "flag": "🇫🇷",
+     "strings": { ... },
+     "tweaks": { ... },
+     "profiles": { ... },
+     "myths": { ... },
+     "debloat": { ... }
+   }
+   ```
+3. Keep all placeholders (`{0}`, `{1}`, `{post_count}`, `{master_count}`) intact and keep bottom-bar tab labels short (≤ 8 characters) so they never clip on 390–412 dp screens.
+4. Open a Pull Request — no Kotlin code changes needed!
+
+---
+
+## ❓ FAQ
+
+<details>
+<summary><strong>Do I need Root or an unlocked Bootloader?</strong></summary>
+<br />
+No. HyperSuck works 100% without root using temporary shell permissions through Shizuku. It never modifies system partitions or breaks Play Integrity / banking apps.
+</details>
+
+<details>
+<summary><strong>Can this cause a bootloop or damage my phone?</strong></summary>
+<br />
+HyperSuck locks critical HyperOS packages (<code>Joyose</code>, <code>PowerKeeper</code>, <code>PowerInsight</code>, <code>SecurityCenter</code>, <code>GuardProvider</code>, <code>FindDevice</code>) and separates ecosystem features clearly in yellow. Safety thermal limits are never bypassed.
+</details>
+
+<details>
+<summary><strong>Does Shizuku need to stay running in the background?</strong></summary>
+<br />
+No. System tweaks, debloat, and app containment persist without Shizuku. After rebooting your phone, simply open HyperSuck and tap the manual <strong>Re-apply after reboot</strong> button on Home to restore the 15 settings that HyperOS 4 resets at boot.
+</details>
+
+<details>
+<summary><strong>How do I revert everything?</strong></summary>
+<br />
+Before your first tweak, HyperSuck saves your original values in a <strong>JSON Backup</strong>. Tap <em>Revert</em> or <em>Restore All</em> on Home anytime, and use the <strong>Trash</strong> tab in Debloat to reinstall packages in 1 tap.
+</details>
+
+<details>
+<summary><strong>How do I update without losing my backup?</strong></summary>
+<br />
+All official builds on <a href="https://github.com/megabyte11/HyperSuck/releases">Releases</a> share the same signing key — just install the new APK right over your existing one.
+</details>
+
+---
+
+## 🛠️ Build from Source
 
 ```bash
 git clone https://github.com/megabyte11/HyperSuck.git
@@ -181,6 +219,6 @@ gradle :app:assembleRelease
 
 <div align="center">
 
-<sub>Hecho con Kotlin &amp; Jetpack Compose · Probado en <strong>POCO X7 Pro (12 GB RAM)</strong></sub>
+<sub>Built with Kotlin &amp; Jetpack Compose · Tested on <strong>POCO X7 Pro (12 GB RAM)</strong></sub>
 
 </div>

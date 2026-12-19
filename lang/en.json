@@ -1,0 +1,1923 @@
+{
+  "code": "en",
+  "name": "English",
+  "shortCode": "EN",
+  "flag": "🇺🇸",
+  "strings": {
+    "tab_home": "Home",
+    "tab_debloat": "Debloat",
+    "tab_tweaks": "Tweaks",
+    "tab_apps": "Apps",
+    "tab_gaming": "Gaming",
+    "tab_disk": "Disk",
+    "lang_picker_title": "Interface Language",
+    "lang_picker_subtitle": "Instant switch without restart · Open lang/*.json packs",
+    "lang_picker_hint": "Contribute a new language by dropping a .json file inside lang/ on GitHub.",
+    "lang_active": "Active",
+    "close": "Close",
+    "cancel": "Cancel",
+    "understood": "Got it",
+    "reload": "Refresh",
+    "processing": "Processing...",
+    "optimizing": "Optimizing",
+    "clear_search": "Clear search",
+    "active": "Active",
+    "inactive": "Inactive",
+    "stock": "Stock",
+    "optimized": "Optimized",
+    "optional": "Optional",
+    "reboot_manual_badge": "After reboot",
+    "connect_shizuku_first": "Connect Shizuku first to run this action.",
+    "error_prefix": "Error: {0}",
+    "info_what_it_does": "What it does",
+    "info_what_it_affects": "Impact",
+    "info_how_to_revert": "How to revert",
+    "upd_new_release": "New Release {0}",
+    "upd_available": "HyperSuck {0} available",
+    "upd_default_teaser": "Tap 'What's new' to review changes before updating.",
+    "upd_whats_new": "What's new",
+    "upd_download": "Download",
+    "upd_hide": "Dismiss",
+    "upd_sheet_title": "What's new in HyperSuck {0}",
+    "upd_default_notes": "Performance, battery, stability improvements, and verified HyperOS optimizations.",
+    "upd_release_badge": "Release {0}",
+    "upd_mascot_label": "New update",
+    "upd_sheet_mascot": "Release notes {0}",
+    "dash_tagline": "Real HyperOS Optimizer (No Root)",
+    "dash_mascot": "HyperSuck Mascot",
+    "dash_shizuku_connected": "Shizuku · {0}",
+    "dash_shizuku_connecting": "Connecting...",
+    "dash_shizuku_perm": "Permission needed",
+    "dash_shizuku_stopped": "Shizuku stopped",
+    "dash_shizuku_missing": "Install Shizuku",
+    "dash_connect_btn": "Connect Shizuku",
+    "dash_audit_btn": "Audit now",
+    "dash_disconnect_btn": "Disconnect",
+    "dash_verified_line": "Verified active tweaks: {0} / {1} · DNS: {2}",
+    "tile_temp_title": "Battery / CPU Thermals",
+    "tile_temp_bat": "Bat {0}%",
+    "tile_temp_cpu": "CPU {0}°",
+    "tile_temp_margin": "Headroom {0}%",
+    "tile_temp_info_title": "Real Temperature + Thermal Headroom",
+    "tile_temp_info_body": "Reads real sensors from dumpsys battery and thermalservice. Green <38 °C (cool), Amber 38–42 °C (moderate load), Red >42 °C (near Joyose's 44 °C cap).",
+    "tile_temp_headroom": "\n\nPredictive thermal headroom (30 s): {0}% available before severe throttling (cmd thermalservice headroom 30).",
+    "tile_temp_info_affects": "Read-only live telemetry; does not alter clocks or thermal limits.",
+    "tile_temp_info_revert": "N/A (read-only indicator).",
+    "tile_ram_title": "Free Physical RAM",
+    "tile_ram_sub": "Free ZRAM {0} GB",
+    "tile_ram_info_title": "Physical RAM + ZRAM (/proc/meminfo)",
+    "tile_ram_info_body": "Shows real available physical RAM ({0}) and free compressed ZRAM excluding storage Memory Extension.",
+    "tile_ram_total_detected": "{0} GB total",
+    "tile_ram_total_fallback": "detected total",
+    "tile_ram_info_affects": "Combined with tweaks and background containment, frees significant active RAM without delaying notifications.",
+    "tile_ram_info_revert": "N/A (direct kernel read).",
+    "tile_services_title": "Active Services",
+    "tile_services_sub": "ServiceRecord processes",
+    "tile_services_info_title": "Live Background Services",
+    "tile_services_info_body": "Counts the exact number of active system services (ServiceRecord) running right now.",
+    "tile_services_info_affects": "Stock HyperOS 4 runs around 210–240 services. HyperSuck typically trims this to ~125–140 without breaking notifications.",
+    "tile_services_info_revert": "N/A (live audit).",
+    "tile_latency_title": "{0} Latency",
+    "tile_latency_free": "{0}% free",
+    "tile_latency_fallback": "Storage",
+    "tile_latency_info_title": "{0} Write Latency",
+    "tile_latency_info_body": "Reads the real 512 B test in dumpsys diskstats. 1–2 ms is optimal performance on {0} flash.",
+    "tile_latency_info_affects": "If latency rises above 4 ms, run TRIM + pm art cleanup in the Disk tab.",
+    "tile_latency_info_revert": "N/A.",
+    "chart_title": "Live Session Monitor",
+    "chart_sub_on": "Y-axis: {0} · X-axis: time (every 8 s)",
+    "chart_sub_off": "Auto-audit paused",
+    "chart_chip_on": "8s ON",
+    "chart_chip_off": "Paused",
+    "chart_metric_ram": "Free RAM",
+    "chart_metric_temp": "Battery",
+    "chart_metric_services": "Services",
+    "chart_waiting": "Current: {0} · Waiting for 2nd reading (8 s)...",
+    "chart_delta": "Current: {0} · Session delta: {1}",
+    "chart_readings": "{0} samples",
+    "chart_info_title": "Live Session Monitor",
+    "chart_info_body": "Plots real-time evolution of the selected metric (free RAM in GB, battery temperature in °C, or active services) with exact timestamps and net change since the first reading.",
+    "chart_info_affects": "Refreshes quietly every 8 s and after each optimization, ONLY while HyperSuck is open (0% background).",
+    "chart_info_revert": "Tap '8s ON' to pause automatic polling.",
+    "profiles_title": "Quick Profiles",
+    "profiles_sub": "One-tap presets so you don't have to toggle tweaks manually",
+    "profiles_preview_btn": "Preview",
+    "profiles_apply_btn": "Apply",
+    "profile_modal_will_do": "What it will do",
+    "profile_modal_not_touch": "What it will NOT touch",
+    "profile_modal_confirm": "Apply now",
+    "audit_title": "Wakeups, Syncs & Jobs Auditor",
+    "audit_sub_done": "Active periodic syncs: {0}",
+    "audit_sub_idle": "Find out which app wakes your phone the most",
+    "audit_btn": "Audit",
+    "audit_top_wakeups": "TOP 5 WAKEUPS SINCE BOOT:",
+    "audit_no_wakeups": "No significant wakeups recorded.",
+    "audit_wakes_fmt": "{0} wakes ({1})",
+    "audit_top_jobs": "TOP PENDING JOBS:",
+    "audit_jobs_fmt": "{0} jobs",
+    "backup_title": "Original Backup (JSON)",
+    "backup_sub_exists": "Auto-saved ({0}). Revert in one tap anytime.",
+    "backup_sub_empty": "Created automatically before your first optimization.",
+    "backup_revert_btn": "Revert",
+    "backup_full_btn": "Restore All (Tweaks + Apps to Free)",
+    "backup_confirm_title": "Restore Everything to Stock",
+    "backup_confirm_body": "Restores your JSON backup of system settings and returns all contained apps (and daemons) to Free.",
+    "backup_confirm_note": "Does not reinstall packages removed in Debloat (still available in Trash). You can re-optimize anytime.",
+    "backup_confirm_btn": "Restore All",
+    "dbg_title": "Diagnostics & Logs",
+    "dbg_export_btn": "Export .txt",
+    "dbg_copy_btn": "Copy",
+    "dbg_copied": "Copied ✓",
+    "dbg_saved_in": "Saved to {0}",
+    "dbg_export_err": "Export failed: {0}",
+    "dbg_force_direct": "Force Direct",
+    "dbg_test_id": "Test id",
+    "dbg_clear": "Clear",
+    "debloat_title": "Safe Debloat",
+    "debloat_sub": "Remove bloatware and telemetry safely",
+    "debloat_tab_safe": "Safe",
+    "debloat_tab_eco": "Eco",
+    "debloat_tab_locked": "Protected",
+    "debloat_tab_trash": "Trash",
+    "debloat_search": "Search package or app (e.g. analytics, msa, cleaner)...",
+    "debloat_zone_safe": "100% safe to remove",
+    "debloat_zone_safe_detail": "Telemetry, ads, and preinstalled stubs. 100% safe to remove: zero impact on stability or OTA updates.",
+    "debloat_zone_eco": "Only if you DON'T use Xiaomi ecosystem",
+    "debloat_zone_eco_detail": "IMPORTANT: Remove ONLY if you do NOT use other Xiaomi devices (tablet, PC, watch, Mi Share, Cast) or Gallery AI tools. Keep active if you use Xiaomi's ecosystem.",
+    "debloat_zone_locked": "Anti-bootloop lock active",
+    "debloat_zone_locked_detail": "Protected by an anti-bootloop lock. These control thermals, fast charging, 120 Hz, security, and HyperOS boot.",
+    "debloat_zone_trash": "Restore any app in 1 tap",
+    "debloat_zone_trash_detail": "Packages removed for your user. You can restore them instantly without losing system data.",
+    "debloat_info_affects_eco": "Affects cross-device Xiaomi features (tablet, PC, watch, Cast, or Gallery AI).",
+    "debloat_info_affects_other": "No negative impact on stability or system updates.",
+    "debloat_info_revert": "Use the Trash tab to reinstall in 1 tap.",
+    "debloat_info_revert_locked": "Locked by default to prevent bootloops.",
+    "debloat_empty_safe": "All clean here. Zero active bloatware.",
+    "debloat_empty_other": "No packages in this section.",
+    "debloat_pill_frozen": "Frozen (HyperOS 4)",
+    "debloat_pill_removed": "Uninstalled (Tap Restore)",
+    "debloat_pill_locked": "Critical risk · Protected",
+    "debloat_pill_sleeping": "Sleeping · 0% drain",
+    "debloat_pill_eco": "Eco-free only",
+    "debloat_pill_safe": "Safe to remove",
+    "debloat_btn_remove_risk": "Remove (Risk)",
+    "debloat_btn_restore": "Restore",
+    "debloat_btn_remove": "Remove",
+    "debloat_warn_title": "⚠️ CRITICAL SYSTEM WARNING",
+    "debloat_warn_intro": "You are about to uninstall or neutralize a protected HyperOS / Android component:",
+    "debloat_warn_risk": "REAL RISK: Removing protected modules without a replacement (another keyboard, SMS app, or critical module) may cause severe crashes, loss of core features, or a bootloop requiring a factory reset. If the phone still boots, you can restore it from Trash.",
+    "debloat_warn_check": "I understand the crash/bootloop risk and accept responsibility",
+    "debloat_warn_confirm": "Remove at my risk",
+    "tweaks_title": "System Tweaks",
+    "tweaks_sub": "{0} verified real controls on HyperOS 4",
+    "tweaks_cat_all": "All",
+    "tweaks_cat_ble": "BLE",
+    "tweaks_cat_net": "Network",
+    "tweaks_cat_tel": "Privacy",
+    "tweaks_cat_ux": "Display",
+    "tweaks_cat_eng": "Engine",
+    "tweaks_dns_title": "Private DNS",
+    "tweaks_dns_off": "Off",
+    "tweaks_dns_info_title": "Private DNS (AdGuard / Cloudflare)",
+    "tweaks_dns_info_body": "Blocks ads and trackers across apps and browsers over encrypted DNS without draining battery via a local VPN.",
+    "tweaks_dns_info_affects": "If public Wi-Fi uses a captive portal (hotel/airport), switch to 'Off' for 1 minute, then switch back to AdGuard.",
+    "tweaks_dns_info_revert": "Tap 'Off' right here.",
+    "tweaks_timeout_title": "Screen Timeout",
+    "tweaks_hz_title": "Refresh Rate (Hz)",
+    "tweaks_hz_adaptive": "Adaptive",
+    "tweaks_hz_info_title": "Native Hz Selector (includes 90 Hz)",
+    "tweaks_hz_info_body": "Switch between Adaptive 60–120 Hz, hidden native 90 Hz, or battery-saving 60 Hz.",
+    "tweaks_hz_info_affects": "Requires a panel supporting native 90 Hz (verified on POCO X7 Pro: [120, 90, 60, 30]).",
+    "tweaks_hz_info_revert": "Tap 'Adaptive' right here.",
+    "tweaks_status_opt": "Optimized",
+    "tweaks_status_stock": "Stock",
+    "tweaks_badge_reboot": "After reboot",
+    "tweaks_info_reboot_note": "\n\nNote: HyperOS 4 resets this tweak on reboot. Use the manual 'Re-apply after reboot' button on Home after turning the phone back on.",
+    "apps_title": "App Control",
+    "apps_sub": "Sleep background apps without keeping Shizuku running",
+    "apps_master_title": "One-Tap Containment",
+    "apps_master_sub": "Persists even after turning Shizuku off",
+    "apps_master_info_title": "How the 4 containment levels work",
+    "apps_master_info_body": "• Free: app can autostart and use background network.\n• Sleep: paused in background without waking the CPU until you open it.\n• Freeze: Android 17 restriction + Xiaomi Auto-Start 10008 OFF + kernel netpolicy firewall.\n• Hibernate: everything in Freeze plus Android App Hibernation (revokes temporary permissions and clears cache/artifacts; Android un-hibernates automatically when opened).",
+    "apps_master_info_affects": "Persists without Shizuku. Automatically protects WhatsApp, Telegram, banks, BatteryGuru, native Screen Recorder, and Xiaomi utilities.",
+    "apps_master_info_revert": "Tap 'Free' on any app anytime (restores permissions, 10008, network, and un-hibernates).",
+    "apps_btn_optimize_all": "Optimize All",
+    "apps_btn_stop_shizuku": "Stop Shizuku",
+    "apps_btn_clean_locks": "Clear RAM Locks",
+    "apps_filter_target": "Optimizable",
+    "apps_filter_strict": "Drainers",
+    "apps_filter_protected": "Protected",
+    "apps_search": "Search installed app (name or package)...",
+    "apps_guide_title": "Difference between Sleep, Freeze & Hibernate?",
+    "apps_guide_free": "• Free: works normally and can wake in the background.",
+    "apps_guide_sleep": "• Sleep: paused when closed. Great for frequent apps without urgent alerts.",
+    "apps_guide_freeze": "• Freeze: strict lock (no Auto-Start + no background network). Keeps cache & permissions.",
+    "apps_guide_hib": "• Hibernate: same as Freeze, plus Android clears its cache and revokes temporary permissions until reopened.",
+    "apps_guide_10008": "• No Auto-Start (MIUIOP 10008): disables HyperOS Auto-Start so the app won't launch on boot.",
+    "apps_guide_net": "• No network (netpolicy): cuts background internet at the kernel level while closed.",
+    "apps_status_protected": "Protected",
+    "apps_status_hibernated": "Hibernated",
+    "apps_status_frozen": "Frozen",
+    "apps_status_sleeping": "Sleeping",
+    "apps_status_free": "Free",
+    "apps_seg_free": "Free",
+    "apps_seg_sleep": "Sleep",
+    "apps_seg_freeze": "Freeze",
+    "apps_chip_hibernate": "Hibernate",
+    "apps_chip_hibernated": "Hibernated",
+    "apps_game_badge": "Game",
+    "apps_autostart_badge": "No auto-start 10008",
+    "apps_net_badge": "No background net",
+    "apps_protect_add": "Protect app",
+    "apps_protect_remove": "Remove protection",
+    "apps_xiaomi_battery": "Xiaomi Battery",
+    "apps_info_body": "Current state: {0}.\nPackage: {1}\nTechnical: background={2} · Xiaomi Auto-Start(10008)={3} · WakeLock={4} · Standby={5} · Firewall={6} · Hibernated={7}.",
+    "apps_info_blocked": "Blocked",
+    "apps_info_free": "Open",
+    "apps_info_game_affects": "Because this is a game, HyperSuck keeps WakeLock active so your screen won't dim mid-match.",
+    "apps_info_app_affects": "When Frozen / Hibernated, blocks Auto-Start 10008 + kernel background traffic (cmd netpolicy). Hibernate also clears cache until reopened.",
+    "apps_info_revert": "Tap 'Free' on the bottom bar of this card.",
+    "gaming_title": "Gaming Lab",
+    "gaming_sub": "{0} · {1} · No Game Launcher",
+    "gaming_stack_title": "Live Graphics Stack",
+    "gaming_stack_info_title": "Joyose & Graphics Stack Inspection",
+    "gaming_stack_info_body": "Joyose: {0} ({1})\nFPSGO: {2} · MAGT: {3}\nTurboSched v2: {4}\nGPU Driver ({5}): {6}",
+    "gaming_stack_installed": "Installed",
+    "gaming_stack_absent": "Missing",
+    "gaming_stack_active": "Active",
+    "gaming_stack_inactive": "Inactive",
+    "gaming_stack_driver_pkg": "UGD Package",
+    "gaming_stack_driver_vendor": "Native /vendor",
+    "gaming_stack_info_affects": "Read-only. HyperSuck leaves Joyose, FPSGO, MAGT v3, and TurboSched v2 intact.",
+    "gaming_stack_info_revert": "N/A.",
+    "gaming_driver_label": "GPU Driver",
+    "gaming_margin_label": "30 s Margin",
+    "gaming_margin_val": "{0}% free",
+    "gaming_eff_title": "Gaming Efficiency (< 44 °C)",
+    "gaming_eff_sub": "0% background · Stay cooler under Joyose's throttle cap",
+    "gaming_eff_info_title": "Thermal Control & Power in Games",
+    "gaming_eff_info_body": "• Thermal traffic light (headroom 30): read ONLY while HyperSuck is open (0% background). Shows headroom left before 44 °C.\n• Hz sync: writes secure.miui_refresh_rate and secure.user_refresh_rate (90 Hz gives exact 2:1 pacing for 45 FPS).\n• Background net silence: enables cmd netpolicy restrict-background without touching GMS or foreground messaging. Persists without Shizuku.",
+    "gaming_eff_info_affects": "Saves battery and prevents sharp FPS drops from thermal throttling during long sessions.",
+    "gaming_eff_info_revert": "Tap 'Adaptive' and disable 'Background net silence' when done.",
+    "gaming_thermal_cool": "Cool",
+    "gaming_thermal_warm": "Warm",
+    "gaming_thermal_hot": "Near 44 °C",
+    "gaming_thermal_line": "Bat {0} °C · Headroom {1}% · {2}",
+    "gaming_hz_adaptive": "Adaptive",
+    "gaming_net_silence": "Background net silence",
+    "gaming_net_sub": "Native data saver (persists without Shizuku)",
+    "gaming_ram_title": "Game RAM Protection + TurboSched Clean",
+    "gaming_ram_sub": "Protects games in RAM and removes TurboSched bloat",
+    "gaming_ram_info_title": "Game RAM Protection (No Game Launcher)",
+    "gaming_ram_info_body_ugd": "enables the detected UGD package",
+    "gaming_ram_info_body_vendor": "your ROM uses the native /vendor Mali driver (SUPPORT_UGD=false)",
+    "gaming_ram_info_body": "• RAM Protection (system.perf_proc_game_List): registers your games so HyperOS doesn't kill them in the background.\n• TurboSched v2 cleanup (system.turbo_sched_core_app_list): strips shopping bloat (AliExpress, Shein, WPS) without fighting FPSGO/MAGT v3.\n• GPU Driver: {0}.",
+    "gaming_ram_info_affects": "Configured once and persisted by Android: HyperSuck does NOT intercept game launches or run in the background.",
+    "gaming_ram_info_revert": "Toggle off on any game.",
+    "gaming_enable_all": "Enable All ({0})",
+    "gaming_power_menu": "Hidden Power Menu (HyperOS)",
+    "gaming_fixed_title": "Fixed Performance Mode",
+    "gaming_fixed_sub": "Locks higher clocks via cmd power (resets on reboot)",
+    "gaming_fixed_warn": "COOLER / BENCHMARK ONLY: raises heat and drain without bypassing the 44 °C thermal cap.",
+    "gaming_ram_optin": "RAM Protection + Opt-In",
+    "gaming_angle_label": "Google ANGLE",
+    "gaming_angle_info_title": "Google ANGLE (OpenGL → Vulkan)",
+    "gaming_angle_info_body": "Translates legacy OpenGL ES games/emulators onto native Vulkan.",
+    "gaming_angle_info_affects": "Only helpful for older stuttering titles. Leave off for modern games.",
+    "gaming_angle_info_revert": "Toggle this switch off.",
+    "gaming_res_fps": "Resolution & FPS",
+    "gaming_res_info_title": "Thermal Efficiency, FPS & ART Compilation",
+    "gaming_res_info_body": "• Eco 45·0.90: 90% resolution (~1100p, −19% GPU load) at steady 45 FPS (exact 2:1 cadence on 90 Hz).\n• Cool 45·0.85: 85% (~1080p, −27.8% GPU load) at 45 FPS to keep heavy ports under Joyose's 44 °C cap.\n• Bal. 60·0.85: 85% at 60 FPS (ideal with 60 Hz panel).\n• Compile Speed (cmd package compile -m speed): pre-compiles code to native ARM64.",
+    "gaming_res_info_affects": "Persists without Shizuku or a Game Launcher. AOT Speed uses a few extra MB without touching saves.",
+    "gaming_res_info_revert": "Tap 'Native' here to restore 100% resolution.",
+    "gaming_row_native": "Native (100% res)",
+    "gaming_row_eff": "Thermal efficiency (< 44 °C)",
+    "gaming_preset_native": "Native",
+    "gaming_sum_eco45": "90% res (~1100p) · steady 45 FPS (2:1 pacing on 90 Hz)",
+    "gaming_sum_cold45": "85% res (~1080p) · 45 FPS · stays under 44 °C",
+    "gaming_sum_bal60": "85% res (~1080p) · 60 FPS · ideal with 60 Hz screen",
+    "gaming_sum_native90": "100% res · 90 FPS cap (no downscale)",
+    "gaming_sum_native60": "100% res · 60 FPS cap · lower GPU draw",
+    "gaming_sum_native": "100% res · no cmd game cap (native FPSGO / MAGT v3)",
+    "gaming_aot_done": "ART optimized (Speed)",
+    "gaming_aot_recompile": "Recompile",
+    "gaming_aot_compile_btn": "Compile Speed (ART · less stutter)",
+    "disk_title": "Disk & Maintenance",
+    "disk_sub": "{0} health, ART cleanup & fast compilation",
+    "disk_ufs_title": "{0} Latency",
+    "disk_ufs_ok": "Optimal",
+    "disk_ufs_trim": "TRIM suggested",
+    "disk_ufs_info_body": "512 B block write latency. Under 2 ms is excellent.",
+    "disk_ufs_info_affects": "Does not touch your files.",
+    "disk_ufs_info_revert": "N/A.",
+    "disk_space_title": "Free Space",
+    "disk_space_sub": "/data partition",
+    "disk_space_info_title": "Free Space (/data)",
+    "disk_space_info_body": "Keeping >20% free prevents UFS flash wear and slowdowns.",
+    "disk_space_info_affects": "Read-only.",
+    "disk_space_info_revert": "N/A.",
+    "disk_extram_title": "Memory Extension (UFS)",
+    "disk_extram_sub": "Uses slow flash storage as RAM and wears it out",
+    "disk_extram_disable": "Disable",
+    "disk_ghost_title": "Ghost User 999 Detected",
+    "disk_ghost_sub": "Clears leftover empty Dual Apps user",
+    "disk_ghost_btn": "Clean",
+    "disk_trim_title": "Post-Update Cleanup",
+    "disk_trim_sub": "Runs pm art cleanup + real fstrim",
+    "disk_trim_info_title": "ART Cleanup + fstrim",
+    "disk_trim_info_body": "Deletes orphaned compiled files and trims free blocks on the UFS chip.",
+    "disk_trim_info_affects": "Does not delete photos, apps, or personal data.",
+    "disk_trim_info_revert": "N/A (native maintenance).",
+    "disk_trim_btn": "Run Cleanup Now",
+    "disk_art_title": "App Accelerator (ART)",
+    "disk_art_sub": "Pre-compiles apps for faster launches",
+    "disk_art_info_title": "ART Compiler (arm64)",
+    "disk_art_info_body": "Compiles app code to native instructions:\n• Profile: balanced and lightweight.\n• Speed: maximum launch velocity.",
+    "disk_art_info_affects": "Lower CPU usage when opening heavy apps. Uses a few extra MB.",
+    "disk_art_info_revert": "Managed automatically by Android overnight.",
+    "disk_art_scan": "Scan my apps",
+    "disk_art_refresh": "Refresh ({0})",
+    "disk_art_boost_all": "Boost All ({0})",
+    "disk_art_boost_all_plain": "Boost All",
+    "disk_art_status_speed": "Optimized (speed)",
+    "disk_art_status_profile": "Optimized (profile)",
+    "disk_art_status_pending": "Pending ({0})",
+    "disk_bulk_title": "Bulk ART Acceleration",
+    "disk_bulk_body": "Pick a compilation mode for your {0} scanned apps (skips already optimized ones):",
+    "disk_bulk_profile_title": "Profile · Balanced ({0} pending)",
+    "disk_bulk_profile_desc": "Fast and light. Compiles hot paths without extra storage bloat.",
+    "disk_bulk_speed_title": "Speed · Maximum speed ({0} pending)",
+    "disk_bulk_speed_desc": "Pre-compiles all code to native ARM64. Takes longer and uses extra MB.",
+    "disk_myths_title": "Zero Myths Policy",
+    "disk_myths_sub": "{0} debunked tweaks · Tap to read",
+    "vm_auditing_device": "Auditing hardware and tweaks...",
+    "vm_loading_debloat": "Scanning Debloat catalog...",
+    "vm_loading_apps": "Analyzing installed apps...",
+    "vm_loading_gaming": "Inspecting Joyose, GPU driver & games...",
+    "vm_loading_art": "Checking ART compilation...",
+    "vm_auditing_bg": "Auditing wakeups, syncs & jobs...",
+    "vm_audit_done": "Audit complete: {0} active periodic syncs.",
+    "vm_applying": "Applying {0}...",
+    "vm_reverting": "Reverting {0}...",
+    "vm_verified_tweak": "Verified: {0}",
+    "vm_applied_unverified": "Applied (check if HyperOS protects it on your build).",
+    "vm_exec_profile": "Running {0}...",
+    "vm_profile_done": "{0}: {1}/{2} keys verified{3}",
+    "vm_profile_extra_apps": " · {0} apps/daemons frozen",
+    "vm_profile_extra_daemons": " · {0} daemons set to stay_stopped",
+    "vm_profile_extra_trim": " · TRIM + ART cleaned",
+    "vm_dns_busy": "Configuring Private DNS...",
+    "vm_dns_host": "Private DNS active: {0}",
+    "vm_dns_mode": "Private DNS switched to {0}",
+    "vm_timeout_busy": "Updating screen timeout...",
+    "vm_timeout_done": "Screen timeout set to {0} min.",
+    "vm_hz_busy": "Updating refresh rate...",
+    "vm_hz_done": "Refresh rate switched to {0}.",
+    "vm_hz_label_adaptive": "Adaptive (60–120 Hz)",
+    "vm_hz_label_90": "Native 90 Hz",
+    "vm_hz_label_60": "Battery 60 Hz",
+    "vm_net_on_busy": "Enabling Background Net Silence...",
+    "vm_net_off_busy": "Restoring background network...",
+    "vm_net_on_ok": "Background net silence active (persists without Shizuku).",
+    "vm_net_off_ok": "Background network restored.",
+    "vm_net_fail": "Could not update netpolicy restrict-background.",
+    "vm_restore_busy": "Restoring original Backup...",
+    "vm_restore_ok": "Restored {0} original settings from your JSON Backup.",
+    "vm_restore_fail": "Could not restore backup.",
+    "vm_restore_full_busy": "Restoring system + all apps...",
+    "vm_restore_full_ok": "Full restore: {0} settings + {1} apps set back to Free.",
+    "vm_processing": "Processing {0}...",
+    "vm_restoring_pkg": "Restoring {0}...",
+    "vm_protected_added": "{0}: added to Protected (skipped by batch optimize).",
+    "vm_protected_removed": "{0}: moved to Optimizable (can now be contained or hibernated).",
+    "vm_hib_game_block": "For safety, games ({0}) cannot be hibernated. Use Sleep or Freeze.",
+    "vm_setting_level": "Setting {1} to {0}...",
+    "vm_level_done": "{0}: now set to {1}.",
+    "vm_opt_apps_busy": "Optimizing background apps & daemons...",
+    "vm_opt_apps_done": "Contained {0} apps/daemons without touching protected apps.",
+    "vm_clean_locks_busy": "Clearing RAM locks...",
+    "vm_clean_locks_done": "RAM locks cleared (BatteryGuru & key apps protected).",
+    "vm_gaming_all_busy": "Injecting driver, game list & TurboSched...",
+    "vm_gaming_all_done": "Applied to {0} games/emulators (0% background).",
+    "vm_gaming_toggle_busy": "Updating game...",
+    "vm_gaming_toggle_done": "{0}: driver {1}.",
+    "vm_fixed_on_busy": "Enabling Fixed Performance Mode...",
+    "vm_fixed_off_busy": "Disabling Fixed Performance Mode...",
+    "vm_fixed_on_ok": "Fixed Performance active (cooler recommended).",
+    "vm_fixed_off_ok": "Fixed Performance disabled.",
+    "vm_fixed_fail": "Could not toggle Fixed Performance Mode on this build.",
+    "vm_game_aot_busy": "Compiling {0} (AOT speed)...",
+    "vm_game_aot_ok": "{0}: compiled in Speed mode.",
+    "vm_power_menu_busy": "Opening Hidden Power Menu...",
+    "vm_power_menu_fail": "Your HyperOS build does not expose PowerModeSettings.",
+    "vm_angle_busy": "Updating Google ANGLE...",
+    "vm_angle_on": "{0}: ANGLE enabled.",
+    "vm_angle_off": "{0}: ANGLE restored.",
+    "vm_cmdgame_busy": "Applying cmd game profile to {0}...",
+    "vm_trim_busy": "Running pm art cleanup + fstrim...",
+    "vm_memext_busy": "Disabling UFS Memory Extension...",
+    "vm_memext_done": "Memory Extension disabled (isExternalRamOn=0).",
+    "vm_ghost_busy": "Removing ghost user 999...",
+    "vm_compile_busy": "Compiling {0} ({1})...",
+    "vm_bulk_prep": "Preparing ART acceleration ({0})...",
+    "vm_bulk_none": "All apps ({0}) are already optimized in {1} or higher.",
+    "vm_bulk_progress": "Compiling {0}/{1} · {2} ({3})...",
+    "vm_bulk_refresh": "Refreshing ART states...",
+    "vm_bulk_done": "Accelerated {0}/{1} apps in {2} ({3} skipped, already optimized).",
+    "vm_shizuku_off": "Shizuku disconnected. Your settings remain active."
+  },
+  "tweaks": {
+    "offline_find_scan": {
+      "title": "Block Offline Find Scan (BLE)",
+      "shortDesc": "Stops constant BLE scanning for Xiaomi's offline Find network.",
+      "detailedInfo": "Turns off global.OFFLINE_FIND_SCAN so Bluetooth doesn't keep waking to search for nearby offline Xiaomi devices.",
+      "impactNote": "Reduces idle drain. Standard online Find Device remains intact.",
+      "revertNote": "Turn the switch back on (value 1).",
+      "warningNote": ""
+    },
+    "offline_find_broadcast": {
+      "title": "Block Offline Find Broadcast",
+      "shortDesc": "Stops periodic BLE beacons when offline.",
+      "detailedInfo": "Turns off global.OFFLINE_FIND_NO_NETWORK_BROADCAST to prevent passive Bluetooth transmissions.",
+      "impactNote": "Less radio drain while idle. No effect on calls or data.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "offline_find_switch": {
+      "title": "Disable Offline Find Switch",
+      "shortDesc": "Turns off the third hidden offline discovery flag.",
+      "detailedInfo": "Sets global.OFFLINE_FIND_SWITCH=0 found during the HyperOS 4 audit.",
+      "impactNote": "Fully closes the offline BLE scanning loop.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "continuity_adv": {
+      "title": "Block Interconnectivity BLE Ads",
+      "shortDesc": "Stops continuous HyperConnect / Continuity BLE advertisements.",
+      "detailedInfo": "Turns off global.continuity_static_advertising_enabled. Only needed if pairing with a Xiaomi Pad, laptop, or car.",
+      "impactNote": "Saves battery if you don't use other Xiaomi devices.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "ble_broadcast": {
+      "title": "Disable Passive BLE Broadcast",
+      "shortDesc": "Turns off HyperOS background Bluetooth broadcasting.",
+      "detailedInfo": "Sets global.enable_ble_broadcast=0. HyperOS resets it on boot (included in 'Re-apply after reboot').",
+      "impactNote": "No effect on headphones or gamepads.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "miui_ambient_scan": {
+      "title": "Block MIUI Ambient Scan",
+      "shortDesc": "Disables passive nearby Xiaomi device detection.",
+      "detailedInfo": "Turns off global.miui_ambient_scan_support.",
+      "impactNote": "Saves background radio wakeups.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "fast_connect_ble": {
+      "title": "Disable Fast Connect Popup (Buds)",
+      "shortDesc": "Stops constant Xiaomi Buds popup scanning.",
+      "detailedInfo": "Turns off global.fast_connect_ble_scan_mode. Headphones still pair normally via Settings.",
+      "impactNote": "Only removes the auto-popup card when opening Xiaomi cases.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "xiao_ai_scan": {
+      "title": "Disable XiaoAi Assistant Scan",
+      "shortDesc": "Turns off Chinese XiaoAi assistant BLE scanning on Global ROM.",
+      "detailedInfo": "Sets global.bluetooth_support_xiao_ai_scan=0, a CN ROM leftover unused globally.",
+      "impactNote": "Zero negative impact on Global ROM.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "bt_plugin_wake": {
+      "title": "Block Bluetooth Plugin Wakeups",
+      "shortDesc": "Prevents Xiaomi accessory plugins from waking the CPU.",
+      "detailedInfo": "Turns off global.bluetooth_plugin_support_wake.",
+      "impactNote": "Standard Bluetooth audio and pairing remain unaffected.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "fastconnect_cloud": {
+      "title": "Block FastConnect Cloud Sync",
+      "shortDesc": "Stops background downloads of Bluetooth plugins.",
+      "detailedInfo": "Turns off global.0#fastconnect_service_cloud (~14 MB/month of silent traffic). Re-applied after reboot.",
+      "impactNote": "Cuts network traffic and com.xiaomi.bluetooth wakelocks.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "miao_xiang_bond": {
+      "title": "Disable MiaoXiang Auto-Bond",
+      "shortDesc": "Disables dialog-free HyperConnect pairing.",
+      "detailedInfo": "Turns off global.miao_xiang_creatbondwithoutdialog_support.",
+      "impactNote": "Only affects instant Xiaomi ecosystem pairing. Re-applied after reboot.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "tv_sensor_jar": {
+      "title": "Disable Xiaomi TV Proximity Sensor",
+      "shortDesc": "Turns off proximity listener for Xiaomi TVs.",
+      "detailedInfo": "Turns off global.TV_SENSOR_JAR_ENABLE.",
+      "impactNote": "Unneeded without Xiaomi TV proximity features.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "glasses_pop": {
+      "title": "Disable Xiaomi Glasses Scan",
+      "shortDesc": "Turns off smart glasses popup scanning.",
+      "detailedInfo": "Turns off global.glasses_pop_enable.",
+      "impactNote": "Saves unneeded Bluetooth checks.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "o95_glasses": {
+      "title": "Disable O95 AI Glasses Support",
+      "shortDesc": "Disables resident support for O95 AI glasses.",
+      "detailedInfo": "Turns off global.support_o95_glasses.",
+      "impactNote": "No impact unless you own Xiaomi AI glasses.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "scan_aux": {
+      "title": "Block Passive Auxiliary Scan",
+      "shortDesc": "Stops auxiliary scanning for nearby accessories.",
+      "detailedInfo": "Turns off global.support_scan_aux.",
+      "impactNote": "Reduces passive Bluetooth service activity.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "airpods_adapter": {
+      "title": "Disable AirPods Popup Adapter",
+      "shortDesc": "Disables the Apple AirPods popup listener.",
+      "detailedInfo": "Turns off secure.AIRPODS_ADAPTER_JAR_ENABLE.",
+      "impactNote": "Only removes the battery popup animation (AirPods still connect normally).",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "sony_fast_connect": {
+      "title": "Disable Sony Fast Connect Scan",
+      "shortDesc": "Stops Sony headphone popup scanning.",
+      "detailedInfo": "Turns off secure.SONY_FAST_CONNECT_ENABLE.",
+      "impactNote": "Sony headphones keep working via standard Bluetooth.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "audio_transfer": {
+      "title": "Disable Xiaomi Audio Handoff",
+      "shortDesc": "Turns off automatic audio handoff between Xiaomi devices.",
+      "detailedInfo": "Sets secure.enable_audio_transfer=false.",
+      "impactNote": "Only needed for tap-to-transfer with Xiaomi speakers/tablets.",
+      "revertNote": "Switch back to true.",
+      "warningNote": ""
+    },
+    "watch_hfp_off": {
+      "title": "Disable Watch HFP Listener",
+      "shortDesc": "Stops continuous HFP call listening for Xiaomi watches.",
+      "detailedInfo": "Sets global.bluetooth_wearable_watch_hfp_active_switch=false.",
+      "impactNote": "Headphones and controllers (GameSir, Xbox, etc.) keep working normally.",
+      "revertNote": "Toggle off to restore true.",
+      "warningNote": "Affects: hands-free HFP calls on Xiaomi watches (headphones/gamepads unaffected)"
+    },
+    "mobile_data_always_on": {
+      "title": "Disable Mobile Data on Wi-Fi",
+      "shortDesc": "Turns off the mobile data link while connected to Wi-Fi.",
+      "detailedInfo": "Sets global.mobile_data_always_on=0. Stock Android keeps cellular data hot even on Wi-Fi.",
+      "impactNote": "Strong idle savings on dual-SIM. Adds ~0.5 s when leaving Wi-Fi.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "dual_nr": {
+      "title": "Disable Dual 5G (Dual NR)",
+      "shortDesc": "Stops both SIMs from hunting 5G simultaneously.",
+      "detailedInfo": "Sets global.dual_nr_enabled=0. Cuts modem heat and drain on dual-SIM setups.",
+      "impactNote": "Keeps stable, cool 4G/LTE. Enable only if you need 5G on both SIMs.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "ble_scan_always": {
+      "title": "Block BLE Scan Without Bluetooth",
+      "shortDesc": "Stops background BLE scans when Bluetooth is off.",
+      "detailedInfo": "Sets global.ble_scan_always_enabled=0 (same as Settings > Location > Bluetooth scanning OFF).",
+      "impactNote": "Solid idle battery savings without affecting GPS.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "wifi_scan_always": {
+      "title": "Block Background Wi-Fi Scanning",
+      "shortDesc": "Stops background Wi-Fi location scans when Wi-Fi is off.",
+      "detailedInfo": "Sets global.wifi_scan_always_enabled=0.",
+      "impactNote": "Eliminates silent Wi-Fi wakeups.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "wifi_wakeup": {
+      "title": "Disable Wi-Fi Auto-Wake",
+      "shortDesc": "Prevents Wi-Fi from turning on near saved networks.",
+      "detailedInfo": "Sets global.wifi_wakeup_enabled=0. Tip: also turn it off once in Wi-Fi > Additional settings.",
+      "impactNote": "Stops periodic scans when out with Wi-Fi off. Resets on reboot.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "network_scoring": {
+      "title": "Disable Wi-Fi Network Scoring",
+      "shortDesc": "Turns off background quality scoring of public Wi-Fi.",
+      "detailedInfo": "Sets global.network_scoring_ui_enabled=0.",
+      "impactNote": "Less network telemetry; Wi-Fi behaves identically.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "sla_notif": {
+      "title": "Disable SLA Monitor (LinkTurbo)",
+      "shortDesc": "Turns off dual Wi-Fi + cellular acceleration prompts.",
+      "detailedInfo": "Sets system.sla_notification_state=0.",
+      "impactNote": "Removes redundant network monitoring.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "wifi_dhcp_rapid_commit": {
+      "title": "Speed Up Wi-Fi (DHCP Rapid Commit)",
+      "shortDesc": "Enables RFC 4039 2-message handshake + DHCP Init-Reboot.",
+      "detailedInfo": "Applies 2 sticky NetworkStack overrides: connectivity/dhcp_rapid_commit_enabled=true and dhcp_init_reboot_enabled=true.",
+      "impactNote": "Reduces latency and radio-on time when reconnecting to compatible DHCP Wi-Fi.",
+      "revertNote": "Toggle off to clear both overrides.",
+      "warningNote": ""
+    },
+    "location_bg_throttle": {
+      "title": "30 min Background GPS Throttle",
+      "shortDesc": "Spaces passive location polls from closed apps by 3×.",
+      "detailedInfo": "Raises global.location_background_throttle_interval_ms from 600000 (10 min) to 1800000 (30 min). Persists across reboots.",
+      "impactNote": "Google Maps, Waze, and Uber stay real-time in foreground.",
+      "revertNote": "Toggle off to restore 10 min default.",
+      "warningNote": "Affects: continuous background GPS tracking (e.g. Life360)"
+    },
+    "send_error_global": {
+      "title": "Block Crash Reports (Global)",
+      "shortDesc": "Blocks automatic diagnostic crash reporting.",
+      "detailedInfo": "Sets global.send_action_app_error=0.",
+      "impactNote": "Better privacy and fewer background uploads.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "send_error_secure": {
+      "title": "Block Crash Reports (Secure)",
+      "shortDesc": "Disables the duplicate hidden copy in Secure table.",
+      "detailedInfo": "Sets secure.send_action_app_error=0 found in HyperOS 4 audit.",
+      "impactNote": "Fully stops crash reporting telemetry.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "security_reports": {
+      "title": "Block Xiaomi Security & Log Uploads",
+      "shortDesc": "Stops uploading security reports and debug logs to Xiaomi.",
+      "detailedInfo": "Sets secure.send_security_reports=0, upload_log_pref=0, and upload_debug_log_pref=0.",
+      "impactNote": "Zero impact on local protection; cuts hidden uploads.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "quality_service": {
+      "title": "Disable Xiaomi Quality Telemetry",
+      "shortDesc": "Turns off UX metrics collection.",
+      "detailedInfo": "Sets secure.quality_service=0.",
+      "impactNote": "Less silent MIUI/HyperOS telemetry.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "misettings_repost": {
+      "title": "Block MiSettings Telemetry",
+      "shortDesc": "Stops internal reporting from Xiaomi Settings.",
+      "detailedInfo": "Sets system.misettings_support_repost=0 (resets on reboot).",
+      "impactNote": "No visible change in the Settings app.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "content_capture": {
+      "title": "Unbind Content Capture (AiAi)",
+      "shortDesc": "Detaches AiAiContentCaptureService from RAM (3 locks).",
+      "detailedInfo": "Sets secure.content_capture_enabled=0, global.content_capture_service_explicitly_enabled=0, and cmd content_capture set default-service-enabled 0 false.",
+      "impactNote": "Stops UI scraping across apps and eases com.google.android.as (~113 MB RSS). 3rd lock resets on reboot.",
+      "revertNote": "Toggle off to restore default service.",
+      "warningNote": ""
+    },
+    "autofill_augmented_off": {
+      "title": "Unbind AI Augmented Autofill (AiAi)",
+      "shortDesc": "Detaches AiAiAugmentedAutofillService without touching Google Passwords.",
+      "detailedInfo": "Runs cmd autofill set default-augmented-service-enabled 0 false while keeping Google's main AutofillService intact.",
+      "impactNote": "Less CPU/RAM while typing; saved passwords keep working. Resets on reboot.",
+      "revertNote": "Toggle off to re-enable.",
+      "warningNote": ""
+    },
+    "safety_center_telemetry_off": {
+      "title": "Stop Safety Center 24h Telemetry",
+      "shortDesc": "Disables statsd logging and daily broadcast refresh storms.",
+      "detailedInfo": "Applies 2 sticky overrides: privacy/safety_center_allow_statsd_logging=false and safety_center_background_refresh_is_enabled=false.",
+      "impactNote": "Stops 24 h polling across GMS, Phone, HealthConnect, and PermissionController. Play Protect stays on.",
+      "revertNote": "Toggle off to clear both overrides.",
+      "warningNote": ""
+    },
+    "textclassifier_telephony_off": {
+      "title": "Stop TextClassifier ML & Modem Reports",
+      "shortDesc": "Stops NLP model downloads and telephony anomaly reports.",
+      "detailedInfo": "Applies 2 sticky overrides: textclassifier/model_download_manager_enabled=false and telephony/is_telephony_anomaly_report_enabled=false.",
+      "impactNote": "Fewer background jobs; text selection, calls, and VoWiFi stay intact.",
+      "revertNote": "Toggle off to clear both overrides.",
+      "warningNote": ""
+    },
+    "autofill_classification": {
+      "title": "Disable ML Autofill Classifier",
+      "shortDesc": "Stops heuristic field scanning; passwords keep working.",
+      "detailedInfo": "Sets secure.autofill_field_classification=0. Google Password Manager keeps autofilling normally.",
+      "impactNote": "Lower overhead in forms and less RAM in Android System Intelligence.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "odi_captions": {
+      "title": "Remove Resident Live Caption Hook",
+      "shortDesc": "Prevents keeping SystemCaptionsManagerService alive in RAM.",
+      "detailedInfo": "Sets secure.odi_captions_volume_ui_enabled=0. Resets on reboot.",
+      "impactNote": "Frees RAM in com.google.android.as if you don't use Live Caption.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "disable_voicetrigger": {
+      "title": "Block Passive Voice Wake",
+      "shortDesc": "Reinforces disabling hotword microphone wake.",
+      "detailedInfo": "Sets secure.disable_voicetrigger=1 (resets on reboot).",
+      "impactNote": "Saves DSP/battery if you don't use screen-off 'Hey Google'.",
+      "revertNote": "Switch back to 0.",
+      "warningNote": ""
+    },
+    "feed_news": {
+      "title": "Disable Launcher News Feed",
+      "shortDesc": "Turns off hidden news feed hooks in the launcher.",
+      "detailedInfo": "Sets global.feedNewsStatus=0.",
+      "impactNote": "Less traffic and RAM in the launcher.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "personal_assistant": {
+      "title": "Disable App Vault Panel",
+      "shortDesc": "Turns off resident loading of the App Vault panel.",
+      "detailedInfo": "Sets system.open_personal_assistant=0.",
+      "impactNote": "Frees RAM in POCO Launcher if you don't use the -1 screen.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "sys_app_auto_update": {
+      "title": "Block Xiaomi Auto-Downloads",
+      "shortDesc": "Stops silent downloads from Xiaomi's system updater.",
+      "detailedInfo": "Sets global.pref_key_sys_app_auto_update=0 (plus secure.auto_download/auto_update=0).",
+      "impactNote": "You decide when to update Gallery, Launcher, or Security manually.",
+      "revertNote": "Switch back to 2 (Wi-Fi auto).",
+      "warningNote": ""
+    },
+    "preload_douyin": {
+      "title": "Clear Hidden Video Preload (Douyin)",
+      "shortDesc": "Clears HyperOS whitelist that preloaded Douyin in RAM.",
+      "detailedInfo": "Empties global.preload_video_apps_white_list_pkg_name (contained com.ss.android.ugc.aweme).",
+      "impactNote": "Zero negative impact; avoids wasted preload.",
+      "revertNote": "Restore from Backup.",
+      "warningNote": ""
+    },
+    "perfetto_traced": {
+      "title": "Stop Perfetto Tracing Daemon",
+      "shortDesc": "Stops the system trace daemon across reboots.",
+      "detailedInfo": "Runs setprop persist.traced.enable 0. Persists across reboots with 0 traced processes.",
+      "impactNote": "Frees idle RAM. Enable only when profiling in Android Studio.",
+      "revertNote": "setprop persist.traced.enable 1.",
+      "warningNote": ""
+    },
+    "log_tag_warn": {
+      "title": "Logcat Errors Only (E)",
+      "shortDesc": "Drops Verbose/Debug/Info/Warn logs from logd.",
+      "detailedInfo": "Runs setprop persist.log.tag E. Persists across reboots and cuts modem/system log churn.",
+      "impactNote": "Lower logd CPU/RAM while keeping critical errors.",
+      "revertNote": "Restore to I or W.",
+      "warningNote": ""
+    },
+    "adservices_kill_switch": {
+      "title": "Disable Privacy Sandbox / AdServices",
+      "shortDesc": "Blocks 12 ad measurement, FLEDGE, AdID & Cobalt flags (Android 17).",
+      "detailedInfo": "Applies 12 sticky overrides via cmd device_config override adservices (global_kill_switch, adservice_enabled, adid_kill_switch, cobalt_logging, etc.). Survives reboots.",
+      "impactNote": "Zero impact on Play Store, payments, or notifications.",
+      "revertNote": "Toggle off to clear all 12 overrides.",
+      "warningNote": ""
+    },
+    "statsd_cert_hash_off": {
+      "title": "Disable App Cert Hash Telemetry",
+      "shortDesc": "Stops sending app signing hashes in internal stats.",
+      "detailedInfo": "Applies sticky override statsd_java/include_certificate_hash=false.",
+      "impactNote": "Less app-inventory telemetry without affecting Play Protect.",
+      "revertNote": "Toggle off to clear override.",
+      "warningNote": ""
+    },
+    "timezone_autofill_telemetry_off": {
+      "title": "Stop Timezone + Autofill Telemetry",
+      "shortDesc": "Disables 3 timezone logging flags + autofill w_metrics.",
+      "detailedInfo": "Applies 4 sticky overrides: autofill_w_metrics=false + 3 location/android.timezone.flags.* flags.",
+      "impactNote": "Automatic time and saved passwords stay identical.",
+      "revertNote": "Toggle off to clear all 4 overrides.",
+      "warningNote": ""
+    },
+    "jank_monitor_off": {
+      "title": "Disable Internal Jank Monitor",
+      "shortDesc": "Stops continuous system frame telemetry during transitions.",
+      "detailedInfo": "Applies sticky override interaction_jank_monitor/enabled=false.",
+      "impactNote": "Less internal work during window animations; visuals stay identical.",
+      "revertNote": "Toggle off to clear override.",
+      "warningNote": ""
+    },
+    "latency_tracker_off": {
+      "title": "Disable Internal Latency Tracker",
+      "shortDesc": "Turns off statistical system timing collection.",
+      "detailedInfo": "Applies sticky override latency_tracker/enabled=false.",
+      "impactNote": "Less SystemServer overhead; zero visual impact.",
+      "revertNote": "Toggle off to clear override.",
+      "warningNote": ""
+    },
+    "lock_profiling_off": {
+      "title": "Disable ART Lock Profiling",
+      "shortDesc": "Stops measuring internal Android thread lock wait times.",
+      "detailedInfo": "Applies sticky override runtime_native_boot/disable_lock_profiling=true.",
+      "impactNote": "Reduces minor diagnostic overhead in ART.",
+      "revertNote": "Toggle off to clear override.",
+      "warningNote": ""
+    },
+    "looper_binder_stats_off": {
+      "title": "Disable Internal System Counters",
+      "shortDesc": "Stops continuous looper and binder IPC call stats.",
+      "detailedInfo": "Runs cmd looper_stats disable/reset and dumpsys binder_calls_stats --disable/--reset. Resets on reboot.",
+      "impactNote": "Cuts continuous SystemServer micro-accounting without affecting apps.",
+      "revertNote": "Toggle off to re-enable both counters.",
+      "warningNote": ""
+    },
+    "logd_buffer_64k": {
+      "title": "Shrink Logcat Ring Buffer (64K)",
+      "shortDesc": "Lowers reserved log memory from ~8.3 MB to 256 KB.",
+      "detailedInfo": "Runs logcat -G 64K. Frees ~8 MiB permanent RAM. Resets on reboot.",
+      "impactNote": "Daily use 100% identical; only shortens logcat history.",
+      "revertNote": "Toggle off to restore 4 MiB buffer.",
+      "warningNote": "Shortens logcat debugging history"
+    },
+    "smart_replies_off": {
+      "title": "Disable AI Notification Replies",
+      "shortDesc": "Stops local AI scanning of incoming notifications (2 locks).",
+      "detailedInfo": "Sets global.smart_replies_enabled=0 and smart_replies_in_notifications_flags='enabled=false'. Persists across reboots.",
+      "impactNote": "Less CPU/RAM on messages. Never hides or delays notifications.",
+      "revertNote": "Toggle off to restore (value 1).",
+      "warningNote": "Removes: AI smart reply buttons on notifications"
+    },
+    "assist_screen_scan_off": {
+      "title": "Block Assistant Screen Capture",
+      "shortDesc": "Stops Google Assistant/Gemini from reading your screen & UI tree.",
+      "detailedInfo": "Sets secure.assist_screenshot_enabled=0 and assist_structure_enabled=0. Resets on reboot.",
+      "impactNote": "Higher privacy; kept optional so Circle to Search isn't silently broken.",
+      "revertNote": "Toggle off to restore both to 1.",
+      "warningNote": "Breaks: Circle to Search and Gemini 'read screen'"
+    },
+    "disable_digital_assistant": {
+      "title": "Disable Digital Assistant (Google/Gemini)",
+      "shortDesc": "Unbinds googlequicksearchbox assistant hooks (~800 MB RAM).",
+      "detailedInfo": "Clears secure.assistant and secure.voice_interaction_service. Resets on reboot.",
+      "impactNote": "Huge RAM savings if you don't invoke Assistant via gesture/voice. Google/Chrome still work.",
+      "revertNote": "Toggle off to restore GsaVoiceInteractionService.",
+      "warningNote": "Disables: Google/Gemini gesture or voice invocation (~800 MB RAM)"
+    },
+    "launcher_fast_anim": {
+      "title": "Fast Launcher Animations",
+      "shortDesc": "Sets POCO Launcher animation physics to Fast (survives reboots).",
+      "detailedInfo": "Sets system.miui_home_animation_rate=2 (0=Relaxed, 1=Balanced, 2=Fast).",
+      "impactNote": "Snappier open/close feel without breaking gestures.",
+      "revertNote": "Switch back to 1 (Balanced).",
+      "warningNote": ""
+    },
+    "adaptive_refresh": {
+      "title": "Adaptive Refresh Rate",
+      "shortDesc": "Saves battery by dropping to 60 Hz when static and 120 Hz on touch.",
+      "detailedInfo": "Sets secure.refresh_rate_mode=0 (Dynamic) + system.is_smart_fps=1.",
+      "impactNote": "Better battery/smoothness balance than locking 120 Hz.",
+      "revertNote": "Change in Display > Refresh rate.",
+      "warningNote": ""
+    },
+    "disable_bubbles": {
+      "title": "Disable Floating Chat Bubbles",
+      "shortDesc": "Prevents Telegram/chat apps from opening floating bubbles.",
+      "detailedInfo": "Sets secure.notification_bubbles=0 and miui_bubbles_notification_switch=0.",
+      "impactNote": "Normal notifications and split-screen remain unaffected.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "multiwindow_rec": {
+      "title": "Disable Split-Screen Suggestions",
+      "shortDesc": "Stops analyzing open apps to suggest split-screen.",
+      "detailedInfo": "Sets system.MiuiMultiWindowRecommendSwitch=0. Manual split-screen still works 100%.",
+      "impactNote": "Less background window-manager work.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "screensaver_off": {
+      "title": "Disable Charging Screensaver",
+      "shortDesc": "Turns off the screensaver daemon when charging.",
+      "detailedInfo": "Sets secure.screensaver_enabled=0 and secure.screensaver_activate_on_dock=0 (HyperOS resets the dock key on reboot).",
+      "impactNote": "Protects AMOLED and avoids dock processes.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "smart_illuminate": {
+      "title": "Disable Tilt-to-Wake Illumination",
+      "shortDesc": "Turns off redundant tilt/touch sensors when AOD is off.",
+      "detailedInfo": "Sets global.smart_illuminate_enabled=0 (keeps standard double-tap to wake).",
+      "impactNote": "Fewer screen-off sensor polls.",
+      "revertNote": "Turn back on (value 1).",
+      "warningNote": ""
+    },
+    "touch_timeouts_fast": {
+      "title": "Faster Touch Response (250 ms)",
+      "shortDesc": "Lowers long-press and multi-press delay from 300 ms to 250 ms.",
+      "detailedInfo": "Sets secure.long_press_timeout=250 and multi_press_timeout=250. Persists across reboots.",
+      "impactNote": "Snappier context menus without accidental taps.",
+      "revertNote": "Toggle off to restore 300 ms.",
+      "warningNote": ""
+    },
+    "settings_preload_off": {
+      "title": "Disable Settings RAM Preload",
+      "shortDesc": "Prevents HyperOS from preloading Settings against Memory Preloading.",
+      "detailedInfo": "Sets global.0#settings_preload_feature=0. On 12 GB RAM, leaving stock (1) is recommended for instant open.",
+      "impactNote": "Optional: only useful to save ~15–25 MB on ≤8 GB RAM phones.",
+      "revertNote": "Toggle off to restore stock (1).",
+      "warningNote": "Conflicts with Memory Preloading (miui_sptm): leave OFF on 12 GB RAM"
+    },
+    "disable_window_blurs": {
+      "title": "Disable Window Blurs",
+      "shortDesc": "Turns off Gaussian blur passes on GPU for maximum frame rate.",
+      "detailedInfo": "Sets global.disable_window_blurs=1. Kept optional to preserve HyperOS glass design.",
+      "impactNote": "Lowers SurfaceFlinger/GPU load, but turns Control Center solid gray.",
+      "revertNote": "Toggle off to restore blur instantly (0).",
+      "warningNote": "Visual: turns Control Center & dialogs solid gray (no blur)"
+    },
+    "abusive_drain_restrict": {
+      "title": "Auto-Restrict Abusive Drain",
+      "shortDesc": "Enables AOSP's native battery abuse protection (stock false on Xiaomi).",
+      "detailedInfo": "Sets device_config activity_manager bg_current_drain_auto_restrict_abusive_apps_enabled=true. Persists across reboots.",
+      "impactNote": "Automatically throttles runaway background drainers.",
+      "revertNote": "Switch back to false.",
+      "warningNote": ""
+    },
+    "phantom_procs_off": {
+      "title": "Unlock Phantom Processes (Sticky)",
+      "shortDesc": "Raises child-process cap from 32 to 2147483647 (reboot-proof).",
+      "detailedInfo": "Applies sticky override activity_manager/max_phantom_processes=2147483647 + global.settings_enable_monitor_phantom_procs=false.",
+      "impactNote": "Essential for PC emulators (GameNative/Winlator), Termux, and Shizuku.",
+      "revertNote": "Toggle off to restore cap of 32.",
+      "warningNote": ""
+    },
+    "contain_xmsf": {
+      "title": "Contain Xiaomi Push (xmsf · #1 Wakeups)",
+      "shortDesc": "Throttles PING_TIMER, MIUIOP(10008) & background net without uninstalling xmsf.",
+      "detailedInfo": "Applies appops ignore + netpolicy blacklist and removes com.xiaomi.xmsf from Doze whitelist. NEVER uninstalls xmsf.",
+      "impactNote": "WhatsApp/Telegram/banks use Google FCM and stay instant. May delay Xiaomi ecosystem pushes. Resets on reboot.",
+      "revertNote": "Toggle off to restore allow, net, and Doze whitelist.",
+      "warningNote": "Affects: idle Xiaomi ecosystem push / Find Device (WhatsApp/Telegram/banks unaffected)"
+    },
+    "contain_powerinsight": {
+      "title": "Contain PowerInsight (#2 Wakeups)",
+      "shortDesc": "Cuts 110 wakeups using appops, Auto-Start 10008 & netpolicy without removing it.",
+      "detailedInfo": "Applies appops ignore + kernel netpolicy + force-stop on com.miui.powerinsight. Survives reboots.",
+      "impactNote": "Fast charge, percentage, and BatteryGuru remain intact. Only slows native Battery chart updates.",
+      "revertNote": "Toggle off to restore PowerInsight instantly.",
+      "warningNote": "Affects: native Settings > Battery graph detail (charging & BatteryGuru unaffected)"
+    },
+    "contain_hidden_daemons": {
+      "title": "Contain 7 Hidden HyperOS Daemons",
+      "shortDesc": "Throttles settings.intelligence, htmlviewer, discover, milink, aicr, aiservice & thememanager.",
+      "detailedInfo": "Applies appops ignore, Auto-Start 10008 ignore, standby restricted, and force-stop across all 7 daemons.",
+      "impactNote": "Drops cloud jobs and resident MB without breaking Settings, Gallery, or applied themes.",
+      "revertNote": "Toggle off to restore all 7 to allow/active.",
+      "warningNote": ""
+    },
+    "bt_aot_compile": {
+      "title": "Speed Up Bluetooth (AOT Compile)",
+      "shortDesc": "Pre-compiles Bluetooth stack for lower CPU and quicker reconnects.",
+      "detailedInfo": "Runs cmd package compile -m speed-profile com.android.bluetooth.",
+      "impactNote": "Snappier Bluetooth audio and reconnects with less JIT/CPU.",
+      "revertNote": "Toggle off to reset Bluetooth profile.",
+      "warningNote": ""
+    },
+    "contain_android_as": {
+      "title": "Contain Android System Intelligence",
+      "shortDesc": "Throttles com.google.android.as + Private Compute (~293 MB RAM).",
+      "detailedInfo": "Applies appops ignore without uninstalling. Survives reboots. Optional outside Master Plan.",
+      "impactNote": "Frees RAM and ML background load, but disables background Live Caption & smart suggestions.",
+      "revertNote": "Toggle off to restore both packages.",
+      "warningNote": "Affects: Live Caption and smart text suggestions"
+    },
+    "doze_sys_whitelist_bloat": {
+      "title": "Purge Bloat from Doze System Whitelist",
+      "shortDesc": "Removes Facebook Services, Link to Windows, Ambient Streaming & PowerInsight.",
+      "detailedInfo": "Runs cmd deviceidle sys-whitelist -<pkgs>. Verified persistent across reboots on HyperOS 4.",
+      "impactNote": "Stops these services from bypassing Deep Doze.",
+      "revertNote": "Toggle off to re-add via sys-whitelist +.",
+      "warningNote": ""
+    },
+    "app_hibernation_pre_s": {
+      "title": "Auto-Hibernate Legacy Apps (<Android 12)",
+      "shortDesc": "Extends native Android hibernation to older apps/utilities.",
+      "detailedInfo": "Applies sticky override app_hibernation/app_hibernation_targets_pre_s_apps=true.",
+      "impactNote": "Lets Android hibernate unused legacy apps without affecting active games.",
+      "revertNote": "Toggle off to clear override.",
+      "warningNote": ""
+    },
+    "batterystats_throttle": {
+      "title": "Throttle BatteryStats Polling (5×)",
+      "shortDesc": "Reduces continuous eBPF UID table reads while screen is on.",
+      "detailedInfo": "Configures global.battery_stats_constants (verified in dumpsys batterystats --settings).",
+      "impactNote": "Optional: fast charge, percentage, and BatteryGuru remain untouched.",
+      "revertNote": "Toggle off to restore stock.",
+      "warningNote": "Simplifies per-cluster detail in dumpsys batterystats (BatteryGuru unaffected)"
+    },
+    "doze_clean_discover": {
+      "title": "Remove Xiaomi Updater from Doze",
+      "shortDesc": "Prevents com.xiaomi.discover from waking CPU in Deep Doze.",
+      "detailedInfo": "Runs cmd deviceidle whitelist -com.xiaomi.discover. Resets on reboot (covered by Re-apply after reboot).",
+      "impactNote": "Manual updates in Settings keep working normally.",
+      "revertNote": "cmd deviceidle whitelist +com.xiaomi.discover.",
+      "warningNote": ""
+    },
+    "doze_clean_milink": {
+      "title": "Remove MiLink from Doze Whitelist",
+      "shortDesc": "Prevents MiLink/Cast from waking CPU while screen is off.",
+      "detailedInfo": "Runs cmd deviceidle whitelist -com.milink.service. Foreground casting still works. Resets on reboot.",
+      "impactNote": "Improves overnight Deep Doze.",
+      "revertNote": "cmd deviceidle whitelist +com.milink.service.",
+      "warningNote": ""
+    },
+    "doze_clean_aicr": {
+      "title": "Remove Xiaomi AI (aicr) from Doze",
+      "shortDesc": "Prevents Gallery AI engine from breaking Deep Doze.",
+      "detailedInfo": "Runs cmd deviceidle whitelist -com.xiaomi.aicr. Resets on reboot.",
+      "impactNote": "Fewer overnight wakeups without breaking Gallery.",
+      "revertNote": "cmd deviceidle whitelist +com.xiaomi.aicr.",
+      "warningNote": ""
+    }
+  },
+  "profiles": {
+    "post_reboot": {
+      "name": "Re-apply after reboot",
+      "tagline": "Manual: tap here after booting ({post_count} tweaks HyperOS 4 resets on reboot)",
+      "badge": "Re-apply after reboot",
+      "whatItDoesList": [
+        "Runs ONLY when you tap this button (0% background). Re-applies the {post_count} verified tweaks that HyperOS 4 resets on every boot.",
+        "Turns off enable_ble_broadcast, fastconnect_service_cloud, and miao_xiang again (rewritten by com.xiaomi.bluetooth on boot).",
+        "Turns off wifi_wakeup_enabled, misettings_support_repost, odi_captions_volume_ui_enabled, screensaver_activate_on_dock, and reinforces disable_voicetrigger.",
+        "Re-unbinds Content Capture (3rd lock default-service-enabled=false) and AI Augmented Autofill (default-augmented-service-enabled=false).",
+        "Disables volatile profilers (looper_stats, binder_calls_stats) and shrinks logcat buffers to 64 KiB (logcat -G 64K).",
+        "Removes com.xiaomi.discover, com.milink.service, and com.xiaomi.aicr from Doze whitelist and force-stops contained daemons."
+      ],
+      "whatItDoesNotTouch": "Does not touch games, resolution, DPI, Circle to Search, window blurs, sys-whitelist (already persists), screen recorder, or protected apps (WhatsApp, Telegram, banks, BatteryGuru)."
+    },
+    "daily_max_battery": {
+      "name": "Master Plan Battery + Smoothness",
+      "tagline": "{master_count} verified tweaks + containment + TRIM",
+      "badge": "FULL",
+      "whatItDoesList": [
+        "Automatically creates a JSON backup of your original values first if one doesn't exist yet.",
+        "Applies {master_count} verified tweaks: BLE/Offline Find, 12 sticky AdServices/Privacy Sandbox overrides, jank/latency/lock profilers OFF, looper/binder stats OFF, logd 64 KiB, timezone/Autofill telemetry, 30 min GPS throttle, 250 ms touch, and Android 17 auto-restriction.",
+        "Contains PowerInsight (#2 wakeups) and hidden daemons using Xiaomi Auto-Start 10008 + netpolicy, and compiles the Bluetooth stack with speed-profile.",
+        "Contains drain-heavy apps with appops + 10008 + kernel netpolicy without force-stopping Sleeping apps (lets native freezer and greezer work).",
+        "Runs fstrim and pm art cleanup to keep flash storage latency optimal."
+      ],
+      "whatItDoesNotTouch": "Does NOT disable window blurs, Circle to Search, Assistant, or Live Caption. Does NOT touch xmsf, Joyose/PowerKeeper/GMS, or the native Screen Recorder."
+    },
+    "clean_telemetry_only": {
+      "name": "Privacy & Zero Scans Only",
+      "tagline": "Stops passive BLE, AdServices & Xiaomi telemetry without touching apps",
+      "badge": "LIGHT",
+      "whatItDoesList": [
+        "Turns off all 18 BLE/Offline Find/XiaoAi/TV/Glasses/AirPods/Sony passive scans.",
+        "Applies Android 17 AdServices / Privacy Sandbox / Cobalt sticky kill switches.",
+        "Stops send_action_app_error (Global + Secure), security reports, quality_service, smart_replies, and misettings_repost.",
+        "Disables Content Capture, resident Live Captions hook, News Feed, Perfetto, and limits logcat tags to Errors (E)."
+      ],
+      "whatItDoesNotTouch": "Does not restrict user apps, change display/blur, Circle to Search, or games."
+    }
+  },
+  "myths": {
+    "0": {
+      "claim": "device_idle_constants (aggressive XDA Doze with idle_to=300000)",
+      "verdict": "HURTS BATTERY",
+      "explanation": "HyperOS 4 already enters Deep Doze in 15 s (inactive_to=15s) and sleeps 1 hour; forcing idle_to=300000 wakes the phone 12× more often while idle."
+    },
+    "1": {
+      "claim": "Uninstalling com.xiaomi.xmsf, Joyose, or PowerKeeper improves FPS and battery",
+      "verdict": "DANGEROUS / BOOTLOOP",
+      "explanation": "Uninstalling xmsf can bootloop rodin (only appops containment is safe). Removing Joyose/PowerKeeper breaks Game Turbo, 60–120 Hz, and the 44 °C thermal cap."
+    },
+    "2": {
+      "claim": "settings put global cpu_boost / gpu_boost / touch_sampling_rate / speed_mode 1",
+      "verdict": "PURE PLACEBO",
+      "explanation": "Invented keys from viral scripts with zero readers in Linux kernel 6.6 or HyperOS 4 TurboSched v2."
+    },
+    "3": {
+      "claim": "setprop debug.hwui.renderer skiavk improves graphics on POCO X7 Pro",
+      "verdict": "REDUNDANT / VOLATILE",
+      "explanation": "ro.hwui.use_vulkan=true is already enabled by default on Dimensity 8400-Ultra, and debug.* properties wipe on reboot."
+    },
+    "4": {
+      "claim": "cmd power set-fixed-performance-mode-enabled true for daily use",
+      "verdict": "BENCHMARK ONLY",
+      "explanation": "Does not bypass the 44 °C/85 °C thermal limits; it only heats the SoC faster and spikes drain without an active cooler."
+    },
+    "5": {
+      "claim": "Restricting PowerKeeper because it 'wakes the CPU too much'",
+      "verdict": "MYTH ON HYPEROS 4",
+      "explanation": "In live HyperOS 4.0.2.0 audits, PowerKeeper logged 0 wakeups across 214 alarms. Restricting it can break refresh rate and thermals."
+    },
+    "6": {
+      "claim": "cmd tare saves battery on HyperOS 4",
+      "verdict": "MISSING IN HYPEROS",
+      "explanation": "Verified live on POCO X7 Pro: TARE is disabled because Xiaomi uses PowerKeeper + Millet."
+    },
+    "7": {
+      "claim": "device_config set_sync_disabled_for_tests persistent",
+      "verdict": "RISKY (USE OVERRIDE)",
+      "explanation": "Freezes all global Phenotype updates. On Android 17 the right approach is 'device_config override' (sticky only for your chosen flags)."
+    },
+    "8": {
+      "claim": "Removing Facebook Services / PowerInsight with 'deviceidle whitelist -'",
+      "verdict": "USE SYS-WHITELIST",
+      "explanation": "Packages under sysconfig 'system,' ignore 'deviceidle whitelist -' without root. HyperSuck uses 'cmd deviceidle sys-whitelist -<pkg>' on Android 17 alongside appops/netpolicy."
+    },
+    "9": {
+      "claim": "setprop persist.sys.enable_miui_coredump / perfdebug / computility without root",
+      "verdict": "SELINUX BLOCKED",
+      "explanation": "Without root (uid=2000), SELinux rejects these properties; changing them requires root or unsafe OEM exploits."
+    },
+    "10": {
+      "claim": "debug.sf.hw=1 / windowsmgr.max_events_per_sec=300",
+      "verdict": "OBSOLETE PLACEBO",
+      "explanation": "Android 4 era properties completely ignored on Android 17."
+    },
+    "11": {
+      "claim": "Putting Google Play Services (GMS) in restricted bucket or appops ignore",
+      "verdict": "BREAKS APPS",
+      "explanation": "Delays WhatsApp/Telegram push notifications and breaks banking apps, Google Wallet, and Play Integrity."
+    },
+    "12": {
+      "claim": "Turning off 'MIUI/HyperOS Optimization' in Developer Options",
+      "verdict": "BREAKS PERMISSIONS",
+      "explanation": "Breaks runtime permissions, floating windows, share sheet, and memory management."
+    },
+    "13": {
+      "claim": "cmd package compile --compile-layouts",
+      "verdict": "REMOVED ANDROID 17",
+      "explanation": "Option removed in Android 17 (returns Unknown option: --compile-layouts)."
+    },
+    "14": {
+      "claim": "cmd wifi force-low-latency-mode enabled",
+      "verdict": "BLOCKED NO-ROOT",
+      "explanation": "Android rejects uid 2000 (Shizuku/ADB) with SecurityException."
+    },
+    "15": {
+      "claim": "device_config override game_overlay / runtime_native / appsearch / aicore",
+      "verdict": "ALLOWLIST BLOCKED",
+      "explanation": "Android 17 rejects non-allowlisted flags with SecurityException ('must add flag to the allowlist')."
+    },
+    "16": {
+      "claim": "device_config override activity_manager use_compaction true",
+      "verdict": "IGNORED HYPEROS 4",
+      "explanation": "Accepted by device_config, but dumpsys activity keeps use_compaction=false under HyperOS memory management."
+    },
+    "17": {
+      "claim": "settings put system deviceLevelList v:1,c:1,g:1",
+      "verdict": "GRAY CONTROL CENTER",
+      "explanation": "Triggers HyperOS low-end fallback, turning Control Center into solid gray instead of clean transparency."
+    },
+    "18": {
+      "claim": "settings put global wifi_suspend_optimizations_enabled 1",
+      "verdict": "ANDROID 17 PLACEBO",
+      "explanation": "Legacy key deprecated since Android 10 and absent from the modern HyperOS 4 Wi-Fi stack."
+    },
+    "19": {
+      "claim": "Updatable Game Driver (UGD) when SUPPORT_UGD=false / 8 KB stub",
+      "verdict": "NATIVE IN /VENDOR",
+      "explanation": "On POCO X7 Pro (OS4.0.2.0), SUPPORT_UGD=false and the GpuGameDriver APK is an empty 8.6 KB stub: Mali-G720 already uses the native /vendor driver."
+    }
+  },
+  "debloat": {
+    "com.miui.msa.global": {
+      "name": "MSA (MIUI System Ads)",
+      "whatItDoes": "Core ad engine inside HyperOS system apps.",
+      "ecosystemWarning": "Breaks nothing useful. Removes system ads and saves data/battery."
+    },
+    "com.miui.analytics": {
+      "name": "Xiaomi Analytics",
+      "whatItDoes": "Telemetry and usage statistics daemon.",
+      "ecosystemWarning": "Breaks nothing. Improves privacy and reduces background activity."
+    },
+    "com.miui.daemon": {
+      "name": "MIUI Daemon",
+      "whatItDoes": "Hidden system diagnostics and metrics service.",
+      "ecosystemWarning": "Breaks nothing on Global ROM."
+    },
+    "com.miui.bugreport": {
+      "name": "Xiaomi Bug Report",
+      "whatItDoes": "Collects and uploads crash logs to Xiaomi servers.",
+      "ecosystemWarning": "Only removes Xiaomi's crash reporter; stability is unchanged."
+    },
+    "com.miui.miservice": {
+      "name": "Services & Feedback",
+      "whatItDoes": "Xiaomi support and feedback app.",
+      "ecosystemWarning": "Only removes the 'Feedback' option in Settings."
+    },
+    "com.miui.yellowpage": {
+      "name": "Xiaomi Yellow Pages",
+      "whatItDoes": "Legacy commercial caller ID from China MIUI.",
+      "ecosystemWarning": "Does not affect calls or Google Phone spam protection."
+    },
+    "com.miui.hybrid": {
+      "name": "Quick Apps (Hybrid)",
+      "whatItDoes": "Xiaomi's install-free web mini-app engine.",
+      "ecosystemWarning": "Does not affect normal apps or Play Store."
+    },
+    "com.miui.hybrid.accessory": {
+      "name": "Quick Apps Accessory",
+      "whatItDoes": "Background companion for Quick Apps.",
+      "ecosystemWarning": "Breaks nothing useful."
+    },
+    "com.miui.thirdappassistant": {
+      "name": "Third App Assistant",
+      "whatItDoes": "Hidden third-party app recommendation and telemetry helper.",
+      "ecosystemWarning": "Breaks no installed apps."
+    },
+    "com.miui.android.fashiongallery": {
+      "name": "Wallpaper Carousel (Glance)",
+      "whatItDoes": "Replaces lockscreen wallpaper with news and ads in background.",
+      "ecosystemWarning": "Removes only the promo carousel; normal wallpapers stay intact."
+    },
+    "com.miui.global.minusscreen": {
+      "name": "App Vault",
+      "whatItDoes": "Left -1 screen with promo widgets and news.",
+      "ecosystemWarning": "Does not affect the launcher or home widgets."
+    },
+    "com.miui.videoplayer": {
+      "name": "Mi Video",
+      "whatItDoes": "Preinstalled video player with ads and push promos.",
+      "ecosystemWarning": "Gallery keeps playing videos normally (or use VLC / MX Player)."
+    },
+    "com.miui.player": {
+      "name": "Mi Music",
+      "whatItDoes": "Preinstalled music player with ads and recommendations.",
+      "ecosystemWarning": "Does not affect Spotify, YouTube Music, or other players."
+    },
+    "com.android.browser": {
+      "name": "Mi Browser (Classic)",
+      "whatItDoes": "Xiaomi browser with news feed and telemetry.",
+      "ecosystemWarning": "Does not affect Chrome, Brave, or Firefox."
+    },
+    "com.mi.globalbrowser": {
+      "name": "Mi Browser Global",
+      "whatItDoes": "Xiaomi global browser with promotional alerts.",
+      "ecosystemWarning": "Make sure you have another browser (Chrome/Brave) first."
+    },
+    "com.xiaomi.mipicks": {
+      "name": "GetApps (Xiaomi Store)",
+      "whatItDoes": "Alternative Xiaomi app store with ad notifications.",
+      "ecosystemWarning": "Does not affect Play Store or System App Updater."
+    },
+    "com.xiaomi.glgm": {
+      "name": "Xiaomi Game Center",
+      "whatItDoes": "Promotional games portal (NOT Game Turbo).",
+      "ecosystemWarning": "Does NOT affect Game Turbo or WildBoost."
+    },
+    "com.xiaomi.payment": {
+      "name": "Mi Coin / Xiaomi Payment",
+      "whatItDoes": "Virtual coin service for China/Global theme stores.",
+      "ecosystemWarning": "Does not affect Google Wallet, NFC, or banking apps."
+    },
+    "com.mipay.wallet.in": {
+      "name": "Mi Pay / Mi Credit (Stub)",
+      "whatItDoes": "Regional preinstalled Xiaomi finance stub.",
+      "ecosystemWarning": "Does not affect Google Wallet or bank apps."
+    },
+    "com.android.bookmarkprovider": {
+      "name": "Bookmark Provider",
+      "whatItDoes": "Legacy bookmark provider for old browsers.",
+      "ecosystemWarning": "Does not affect Chrome, Brave, or modern browsers."
+    },
+    "com.android.dreams.phototable": {
+      "name": "Photo Table Screensaver",
+      "whatItDoes": "Classic photo dock screensaver.",
+      "ecosystemWarning": "Breaks nothing; AOD stays intact."
+    },
+    "com.android.dreams.basic": {
+      "name": "Basic Screensavers",
+      "whatItDoes": "Generic color dock screensaver.",
+      "ecosystemWarning": "Breaks nothing; AOD stays intact."
+    },
+    "com.google.android.partnersetup": {
+      "name": "Google Partner Setup",
+      "whatItDoes": "Helper used only during initial phone setup.",
+      "ecosystemWarning": "Unneeded after setup; Play Store stays intact."
+    },
+    "com.google.android.feedback": {
+      "name": "Google Feedback Agent",
+      "whatItDoes": "Sends reports/screenshots when a Google app crashes.",
+      "ecosystemWarning": "Does not affect Google apps."
+    },
+    "com.google.android.safetycore": {
+      "name": "Android System SafetyCore",
+      "whatItDoes": "Google's local background image classifier.",
+      "ecosystemWarning": "Only disables local sensitive-image warnings in Google Messages."
+    },
+    "com.facebook.services": {
+      "name": "Facebook Services",
+      "whatItDoes": "Meta's hidden silent updater service.",
+      "ecosystemWarning": "Does not break Facebook, Instagram, or WhatsApp."
+    },
+    "com.facebook.system": {
+      "name": "Facebook App Installer",
+      "whatItDoes": "Preinstalled silent Meta installer.",
+      "ecosystemWarning": "Does not break any Meta app."
+    },
+    "com.facebook.appmanager": {
+      "name": "Facebook App Manager",
+      "whatItDoes": "Meta background manager.",
+      "ecosystemWarning": "Does not break any Meta app."
+    },
+    "com.amazon.appmanager": {
+      "name": "Amazon App Manager",
+      "whatItDoes": "Preinstalled Amazon promotional stub.",
+      "ecosystemWarning": "Does not break Amazon Shopping or Prime Video."
+    },
+    "cn.wps.xiaomi.abroad.lite": {
+      "name": "Mi Doc Viewer (WPS Lite)",
+      "whatItDoes": "Preinstalled ad-supported WPS document viewer.",
+      "ecosystemWarning": "Use Google Drive or another viewer for PDFs/Docs."
+    },
+    "android.autoinstalls.config.Xiaomi.model": {
+      "name": "Xiaomi Auto-Installer",
+      "whatItDoes": "Triggers automatic promo app downloads after first boot.",
+      "ecosystemWarning": "No impact after initial setup."
+    },
+    "com.android.providers.partnerbookmarks": {
+      "name": "Partner Bookmarks",
+      "whatItDoes": "Provides sponsored carrier/partner browser bookmarks.",
+      "ecosystemWarning": "Personal bookmarks remain intact."
+    },
+    "com.android.traceur": {
+      "name": "System Tracing (Traceur)",
+      "whatItDoes": "Developer Perfetto/systrace capture tool.",
+      "ecosystemWarning": "No daily impact."
+    },
+    "com.android.egg": {
+      "name": "Android Easter Egg",
+      "whatItDoes": "Hidden mini-game in Settings > Android version.",
+      "ecosystemWarning": "No daily impact."
+    },
+    "com.android.microdroid.empty_payload": {
+      "name": "Microdroid Empty Payload",
+      "whatItDoes": "Empty sample payload for Microdroid VM.",
+      "ecosystemWarning": "No daily impact."
+    },
+    "com.bsp.catchlog": {
+      "name": "BSP Log Catcher",
+      "whatItDoes": "Low-level Board Support Package log collector.",
+      "ecosystemWarning": "No impact; stops diagnostic wakeups/writes."
+    },
+    "com.debug.loggerui": {
+      "name": "DebugLoggerUI (MediaTek)",
+      "whatItDoes": "MTK modem/kernel debug logging daemon.",
+      "ecosystemWarning": "No impact; saves background RAM and CPU."
+    },
+    "com.google.android.adservices.api": {
+      "name": "Google Privacy Sandbox / AdServices",
+      "whatItDoes": "Google ad measurement and topics API.",
+      "ecosystemWarning": "No impact on apps or Play Store."
+    },
+    "com.google.android.ondevicepersonalization.services": {
+      "name": "On-Device Personalization (Ads)",
+      "whatItDoes": "Local profiling for ad targeting.",
+      "ecosystemWarning": "No impact; improves privacy."
+    },
+    "com.google.android.federatedcompute": {
+      "name": "Google Federated Compute",
+      "whatItDoes": "Distributed idle ML telemetry training.",
+      "ecosystemWarning": "No impact; prevents idle compute/network."
+    },
+    "com.google.android.gms.location.history": {
+      "name": "Legacy Location History",
+      "whatItDoes": "Legacy continuous location history module.",
+      "ecosystemWarning": "GPS and Google Maps keep working normally."
+    },
+    "com.google.android.as.oss": {
+      "name": "Private Compute Services",
+      "whatItDoes": "Network bridge for downloading Android System Intelligence models.",
+      "ecosystemWarning": "Only stops updating local Live Caption models."
+    },
+    "com.mi.globalminusscreen": {
+      "name": "App Vault",
+      "whatItDoes": "Left -1 launcher screen with widgets, weather, and news.",
+      "ecosystemWarning": "Removes the -1 panel; Google Discover remains available."
+    },
+    "com.mi.appfinder": {
+      "name": "Xiaomi App Finder",
+      "whatItDoes": "Search engine with online store suggestions.",
+      "ecosystemWarning": "POCO Launcher keeps its local drawer search."
+    },
+    "com.miui.misightservice": {
+      "name": "MiSight Telemetry",
+      "whatItDoes": "Collects crash and stability telemetry for Xiaomi.",
+      "ecosystemWarning": "No daily impact."
+    },
+    "com.miui.audiomonitor": {
+      "name": "MIUI Audio Monitor",
+      "whatItDoes": "Internal audio diagnostics service.",
+      "ecosystemWarning": "Sound, calls, and Bluetooth remain unchanged."
+    },
+    "com.miui.vsimcore": {
+      "name": "Xiaomi Virtual Roaming (vSIM)",
+      "whatItDoes": "Infrastructure for Xiaomi virtual travel data plans.",
+      "ecosystemWarning": "Physical SIMs and eSIM keep working normally."
+    },
+    "com.xiaomi.barrage": {
+      "name": "Floating Barrage Alerts",
+      "whatItDoes": "Scrolling danmaku messages over games/video.",
+      "ecosystemWarning": "Only removes danmaku overlays; normal notifications stay intact."
+    },
+    "com.mediatek.atmwifimeta": {
+      "name": "MediaTek Wi-Fi Factory Test",
+      "whatItDoes": "Factory META calibration tool.",
+      "ecosystemWarning": "System Wi-Fi remains intact."
+    },
+    "com.mediatek.lbs.em2.ui": {
+      "name": "MediaTek GPS Engineer Mode",
+      "whatItDoes": "GNSS receiver lab testing UI.",
+      "ecosystemWarning": "GPS works normally."
+    },
+    "com.mediatek.location.mtkgeofence": {
+      "name": "MediaTek GPS Geofence",
+      "whatItDoes": "Proprietary MTK geofencing redundant with Google Location.",
+      "ecosystemWarning": "No impact on maps or ride apps."
+    },
+    "com.mediatek.mdmconfig": {
+      "name": "MediaTek Modem Config",
+      "whatItDoes": "Radio diagnostics tool for lab testing.",
+      "ecosystemWarning": "Mobile data and 5G stay intact."
+    },
+    "com.mediatek.mdmlsample": {
+      "name": "MediaTek Modem Telemetry (MDML)",
+      "whatItDoes": "Engineering radio log sampler.",
+      "ecosystemWarning": "No impact on calls or cellular data."
+    },
+    "com.mediatek.ygps": {
+      "name": "MediaTek YGPS Utility",
+      "whatItDoes": "Factory satellite test app.",
+      "ecosystemWarning": "Google Maps and Waze stay intact."
+    },
+    "com.wdstechnology.android.kryten": {
+      "name": "Carrier Provisioning (Kryten)",
+      "whatItDoes": "Legacy OMA DM APN auto-config client.",
+      "ecosystemWarning": "Existing APNs remain saved."
+    },
+    "com.xiaomi.xmsfkeeper": {
+      "name": "XMSF Keeper",
+      "whatItDoes": "Force-keeps Xiaomi push daemon (com.xiaomi.xmsf) alive.",
+      "ecosystemWarning": "Breaks: automatic MiPush / Find Device recovery (FCM/WhatsApp/Telegram unaffected)."
+    },
+    "com.milink.service": {
+      "name": "MiLink / HyperConnect Cast",
+      "whatItDoes": "Wireless TV casting, Mi Share, and Xiaomi continuity.",
+      "ecosystemWarning": "Breaks: TV screen casting (Cast) and Mi Share."
+    },
+    "com.xiaomi.continuity.sdkapp": {
+      "name": "HyperOS Continuity SDK",
+      "whatItDoes": "Shared clipboard and app handoff across Xiaomi devices.",
+      "ecosystemWarning": "Breaks: clipboard/app handoff with Xiaomi Pad or PC."
+    },
+    "com.xiaomi.hypercomm": {
+      "name": "Xiaomi HyperComm",
+      "whatItDoes": "Shared calls and cellular hotspot in HyperOS ecosystem.",
+      "ecosystemWarning": "Breaks: answering calls or auto-sharing 5G with Xiaomi tablet/laptop."
+    },
+    "com.xiaomi.mis": {
+      "name": "Xiaomi Interconnectivity (MIS)",
+      "whatItDoes": "Nearby discovery core for Xiaomi devices.",
+      "ecosystemWarning": "Breaks: auto-pairing with Xiaomi tablets, speakers, or PCs."
+    },
+    "com.xiaomi.aicr": {
+      "name": "Gallery AI (AICR)",
+      "whatItDoes": "AI engine for magic eraser, cutouts, and expansion in Gallery.",
+      "ecosystemWarning": "Breaks: AI Eraser and smart editing in Xiaomi Gallery."
+    },
+    "com.xiaomi.aiservice": {
+      "name": "Xiaomi AI Service",
+      "whatItDoes": "Auxiliary background HyperAI services.",
+      "ecosystemWarning": "Breaks: native HyperAI subtitles/summaries."
+    },
+    "com.mi.healthglobal": {
+      "name": "Mi Fitness",
+      "whatItDoes": "Health tracking and Xiaomi Band/Watch companion.",
+      "ecosystemWarning": "Breaks: Xiaomi Band / Watch pairing and sync."
+    },
+    "com.xiaomi.discover": {
+      "name": "System Apps Updater",
+      "whatItDoes": "Downloads updates for POCO Launcher, Gallery, and Security.",
+      "ecosystemWarning": "Breaks: 'System apps updater' in Settings (prefer freezing in Apps)."
+    },
+    "com.miui.cleaner": {
+      "name": "Xiaomi Cleaner",
+      "whatItDoes": "Cache cleaner module inside Security app.",
+      "ecosystemWarning": "Breaks: only the 'Cleaner' button inside Security."
+    },
+    "com.google.android.aicore": {
+      "name": "Google AICore (Gemini Nano)",
+      "whatItDoes": "Local background Gemini Nano model runner.",
+      "ecosystemWarning": "Breaks: offline AI features in Google apps (standard Gemini web unaffected)."
+    },
+    "com.xiaomi.midrop": {
+      "name": "ShareMe (Mi Drop)",
+      "whatItDoes": "Xiaomi Wi-Fi Direct file transfer app.",
+      "ecosystemWarning": "Breaks: ShareMe only (Google Quick Share & Bluetooth stay intact)."
+    },
+    "com.duokan.phone.remotecontroller": {
+      "name": "Mi Remote (IR Blaster)",
+      "whatItDoes": "Infrared remote control for TV/AC.",
+      "ecosystemWarning": "Breaks: native IR remote app (third-party IR apps work)."
+    },
+    "com.xiaomi.scanner": {
+      "name": "Xiaomi Scanner",
+      "whatItDoes": "Standalone QR and document scanner app.",
+      "ecosystemWarning": "Breaks: Scanner app shortcut (Camera still reads QR codes)."
+    },
+    "com.miui.compass": {
+      "name": "Xiaomi Compass",
+      "whatItDoes": "Preinstalled compass and level app.",
+      "ecosystemWarning": "Breaks: Compass app only (Google Maps & magnetic sensor stay intact)."
+    },
+    "com.miui.phrase": {
+      "name": "Xiaomi Frequent Phrases",
+      "whatItDoes": "Quick-insert text snippets inside text selection menus.",
+      "ecosystemWarning": "Breaks: only 'Frequent phrases' in text popups."
+    },
+    "com.miui.cloudbackup": {
+      "name": "Xiaomi Cloud Backup",
+      "whatItDoes": "Automatic photo/settings backup to Xiaomi Cloud.",
+      "ecosystemWarning": "Breaks: Xiaomi Cloud backup (Google Photos & Drive unaffected)."
+    },
+    "com.google.android.apps.wellbeing": {
+      "name": "Digital Wellbeing",
+      "whatItDoes": "Tracks per-app screen time in background.",
+      "ecosystemWarning": "Breaks: 'Digital Wellbeing & parental controls' in Settings."
+    },
+    "com.google.android.projection.gearhead": {
+      "name": "Android Auto",
+      "whatItDoes": "Connects your phone to a car's head unit.",
+      "ecosystemWarning": "Breaks: Android Auto car display projection."
+    },
+    "com.google.android.videos": {
+      "name": "Google TV",
+      "whatItDoes": "Google TV movies and remote app.",
+      "ecosystemWarning": "Breaks: Google TV app only (YouTube & Chromecast unaffected)."
+    },
+    "com.google.android.play.games": {
+      "name": "Google Play Games",
+      "whatItDoes": "Play Games profile, achievements, and cloud saves.",
+      "ecosystemWarning": "Breaks: automatic sign-in and Play Games cloud saves."
+    },
+    "com.google.android.marvin.talkback": {
+      "name": "TalkBack (Accessibility)",
+      "whatItDoes": "Google spoken screen reader for accessibility.",
+      "ecosystemWarning": "Breaks: TalkBack and spoken accessibility menus."
+    },
+    "com.android.bips": {
+      "name": "Wi-Fi Print Service",
+      "whatItDoes": "Discovers printers on local Wi-Fi.",
+      "ecosystemWarning": "Breaks: direct Wi-Fi printing from Android."
+    },
+    "com.android.wallpaper.livepicker": {
+      "name": "Live Wallpaper Picker",
+      "whatItDoes": "Enables 3D animated third-party wallpapers.",
+      "ecosystemWarning": "Breaks: setting live wallpapers (static wallpapers unaffected)."
+    },
+    "com.android.DeviceAsWebcam": {
+      "name": "Phone as USB Webcam",
+      "whatItDoes": "Uses phone cameras as a UVC webcam over USB.",
+      "ecosystemWarning": "Breaks: native USB Webcam mode."
+    },
+    "com.android.printspooler": {
+      "name": "Android Print Spooler",
+      "whatItDoes": "Manages local and network print jobs.",
+      "ecosystemWarning": "Breaks: direct Android printing without third-party apps."
+    },
+    "com.android.privatespace": {
+      "name": "Android Private Space",
+      "whatItDoes": "Isolated Android container for hidden apps/accounts.",
+      "ecosystemWarning": "Breaks: creating or opening Private Space."
+    },
+    "com.android.stk": {
+      "name": "SIM Toolkit Menu",
+      "whatItDoes": "Interactive carrier SIM menu and flash SMS.",
+      "ecosystemWarning": "Breaks: legacy SIM toolkit menu (calls/data stay intact)."
+    },
+    "com.android.systemui.accessibility.accessibilitymenu": {
+      "name": "Floating Accessibility Menu",
+      "whatItDoes": "On-screen button with volume/screenshot/power shortcuts.",
+      "ecosystemWarning": "Breaks: floating Accessibility Menu button."
+    },
+    "com.android.wallpaperbackup": {
+      "name": "Cloud Wallpaper Backup",
+      "whatItDoes": "Saves current wallpaper to Google Backup.",
+      "ecosystemWarning": "Breaks: automatic wallpaper restore when switching phones."
+    },
+    "com.android.hotwordenrollment.okgoogle": {
+      "name": "'Hey Google' Hotword",
+      "whatItDoes": "DSP listener for 'Ok/Hey Google' voice trigger.",
+      "ecosystemWarning": "Breaks: screen-off voice trigger (button invocation still works)."
+    },
+    "com.android.hotwordenrollment.xgoogle": {
+      "name": "'Ok Google' Helper",
+      "whatItDoes": "Companion acoustic model for Google hotword.",
+      "ecosystemWarning": "Breaks: hands-free Google Assistant/Gemini voice wake."
+    },
+    "com.google.ambient.streaming": {
+      "name": "Google Cross-Device Streaming",
+      "whatItDoes": "Streams phone apps to a Chromebook via Phone Hub.",
+      "ecosystemWarning": "Breaks: Chromebook app streaming."
+    },
+    "com.google.android.accessibility.switchaccess": {
+      "name": "Switch Access",
+      "whatItDoes": "Control phone with external switches or face gestures.",
+      "ecosystemWarning": "Breaks: external accessibility switch hardware."
+    },
+    "com.google.android.apps.bard": {
+      "name": "Google Gemini",
+      "whatItDoes": "Official Gemini assistant client.",
+      "ecosystemWarning": "Breaks: integrated Gemini shortcut (web version still works)."
+    },
+    "com.google.android.apps.photos": {
+      "name": "Google Photos",
+      "whatItDoes": "Google cloud photo/video gallery & backup.",
+      "ecosystemWarning": "Breaks: Google Photos backup (Xiaomi Gallery unaffected)."
+    },
+    "com.google.android.apps.restore": {
+      "name": "Google Restore / Migrate",
+      "whatItDoes": "Wizard to transfer data from Android/iPhone.",
+      "ecosystemWarning": "Breaks: guided initial Google Drive backup migration."
+    },
+    "com.google.android.apps.safetyhub": {
+      "name": "Personal Safety",
+      "whatItDoes": "Lockscreen medical info, quake alerts, safety check.",
+      "ecosystemWarning": "Breaks: medical card, earthquake alerts, and Google SOS."
+    },
+    "com.google.android.apps.setupwizard.searchselector": {
+      "name": "Search Engine Selector",
+      "whatItDoes": "Regulatory screen to pick default search engine.",
+      "ecosystemWarning": "Only needed during DMA initial setup."
+    },
+    "com.google.android.apps.subscriptions.red": {
+      "name": "Google One",
+      "whatItDoes": "Google One storage, perks, and backups.",
+      "ecosystemWarning": "Breaks: Google One management app."
+    },
+    "com.google.android.apps.tachyon": {
+      "name": "Google Meet",
+      "whatItDoes": "Preinstalled Google Meet video calling app.",
+      "ecosystemWarning": "Breaks: video calls inside Google Meet."
+    },
+    "com.google.android.apps.youtube.music": {
+      "name": "YouTube Music",
+      "whatItDoes": "Official YouTube Music streaming app.",
+      "ecosystemWarning": "Breaks: YouTube Music app (reinstallable via Play Store)."
+    },
+    "com.google.android.gms.policy_sidecar_aps": {
+      "name": "Play Services Policy Helper",
+      "whatItDoes": "Dynamic config helper for Google Play modules.",
+      "ecosystemWarning": "May delay silent Google Play flag updates."
+    },
+    "com.google.android.gms.supervision": {
+      "name": "Family Link Parental Control",
+      "whatItDoes": "Google Family Link screen-time supervision.",
+      "ecosystemWarning": "Breaks: Family Link parental controls."
+    },
+    "com.google.android.health.connect.backuprestore": {
+      "name": "Health Connect Backup",
+      "whatItDoes": "Cloud backup/restore for Health Connect records.",
+      "ecosystemWarning": "Breaks: cloud backup of Health Connect data."
+    },
+    "com.google.android.healthconnect.controller": {
+      "name": "Health Connect",
+      "whatItDoes": "Central bridge sharing steps/sleep/heart rate across fitness apps.",
+      "ecosystemWarning": "Breaks: sync between Mi Fitness, Strava, Google Fit, etc."
+    },
+    "com.google.android.printservice.recommendation": {
+      "name": "Print Service Recommender",
+      "whatItDoes": "Detects Wi-Fi printers and suggests vendor plugins.",
+      "ecosystemWarning": "Breaks: auto-discovery of new Wi-Fi printers."
+    },
+    "com.google.android.syncadapters.calendar": {
+      "name": "Google Calendar Sync",
+      "whatItDoes": "Syncs Google events into system calendar apps.",
+      "ecosystemWarning": "Breaks: Google Calendar events inside Xiaomi Calendar."
+    },
+    "com.google.android.verifier": {
+      "name": "Android System Key Verifier",
+      "whatItDoes": "Verifies E2EE keys between Google Messages contacts.",
+      "ecosystemWarning": "Breaks: QR key verification in Google Messages."
+    },
+    "com.google.android.youtube": {
+      "name": "YouTube (System)",
+      "whatItDoes": "Preinstalled YouTube system package.",
+      "ecosystemWarning": "Removes official YouTube (if using browser/alt client)."
+    },
+    "com.mi.android.globalFileexplorer": {
+      "name": "Xiaomi File Manager",
+      "whatItDoes": "Preinstalled file explorer with cleaner and downloads tab.",
+      "ecosystemWarning": "Breaks: Xiaomi Files (install Solid Explorer, ZArchiver, or Files by Google first)."
+    },
+    "com.microsoft.appmanager": {
+      "name": "Link to Windows",
+      "whatItDoes": "Syncs notifications, photos, calls, and clipboard with Windows 11.",
+      "ecosystemWarning": "Breaks: Windows Phone Link."
+    },
+    "com.microsoft.deviceintegrationservice": {
+      "name": "Microsoft Device Integration",
+      "whatItDoes": "Background daemon for Link to Windows.",
+      "ecosystemWarning": "Breaks: PC continuity and mirroring on Windows 11."
+    },
+    "com.microsoftsdk.crossdeviceservicebroker": {
+      "name": "Microsoft Cross-Device Broker",
+      "whatItDoes": "Nearby discovery channel for Windows PCs.",
+      "ecosystemWarning": "Breaks: auto-discovery of nearby Windows PCs."
+    },
+    "com.miui.accessibility": {
+      "name": "MIUI Accessibility Suite",
+      "whatItDoes": "Xiaomi voice, captions, and magnifier tools.",
+      "ecosystemWarning": "Breaks: built-in HyperOS accessibility helpers."
+    },
+    "com.miui.cloudservice": {
+      "name": "Xiaomi Cloud Core",
+      "whatItDoes": "Core Xiaomi Cloud storage infrastructure.",
+      "ecosystemWarning": "Breaks: Xiaomi Cloud, backups, and i.mi.com web access."
+    },
+    "com.miui.micloudsync": {
+      "name": "Xiaomi Cloud Sync",
+      "whatItDoes": "Syncs Contacts, Notes, Recordings, and Wi-Fi keys to Mi Account.",
+      "ecosystemWarning": "Breaks: automatic Xiaomi Cloud sync."
+    },
+    "com.miui.extraphoto": {
+      "name": "Gallery AI (ExtraPhoto)",
+      "whatItDoes": "Advanced AI editing modules inside Xiaomi Gallery.",
+      "ecosystemWarning": "Breaks: AI Eraser, dynamic sky, and expand in Gallery."
+    },
+    "com.miui.mediaviewer": {
+      "name": "MIUI Media Viewer",
+      "whatItDoes": "Lightweight previewer for photos/PDFs/videos in Files.",
+      "ecosystemWarning": "Breaks: quick previews inside Xiaomi Files."
+    },
+    "com.miui.mishare.connectivity": {
+      "name": "Xiaomi Share",
+      "whatItDoes": "High-speed Wi-Fi Direct transfer to Xiaomi/OPPO/vivo phones.",
+      "ecosystemWarning": "Breaks: Xiaomi Share (Google Quick Share stays intact)."
+    },
+    "com.miui.qr": {
+      "name": "Native QR Scanner",
+      "whatItDoes": "QR reader integrated in Control Center.",
+      "ecosystemWarning": "Breaks: Quick Settings Scan QR tile."
+    },
+    "com.miui.touchassistant": {
+      "name": "Quick Ball",
+      "whatItDoes": "Floating edge button with 5 customizable shortcuts.",
+      "ecosystemWarning": "Breaks: Quick Ball feature in Additional settings."
+    },
+    "com.xiaomi.aiasst.vision": {
+      "name": "HyperOS AI Vision",
+      "whatItDoes": "OCR engine to copy text from images and translate on screen.",
+      "ecosystemWarning": "Breaks: text extraction and HyperAI visual translation."
+    },
+    "com.xiaomi.aon": {
+      "name": "Smart AON Sensor",
+      "whatItDoes": "Low-power front camera gaze-to-stay-awake & air gestures.",
+      "ecosystemWarning": "Breaks: gaze attention screen lock/wake."
+    },
+    "com.xiaomi.cameramind": {
+      "name": "CameraMind (Camera AI)",
+      "whatItDoes": "Neural scene detection, focus tracking, and adaptive HDR.",
+      "ecosystemWarning": "Breaks: AI scene detection & focus tracking in Camera."
+    },
+    "com.xiaomi.cameratools": {
+      "name": "Xiaomi CameraTools",
+      "whatItDoes": "Helper library for filters, watermarks, and Camera effects.",
+      "ecosystemWarning": "Breaks: some advanced filters or custom watermarks."
+    },
+    "com.xiaomi.mi_connect_service": {
+      "name": "HyperOS Interconnectivity",
+      "whatItDoes": "Core bus for Xiaomi Pad, Smart Hub, shared audio, and PC clipboard.",
+      "ecosystemWarning": "Breaks: HyperOS Interconnectivity & Smart Hub."
+    },
+    "com.xiaomi.mirror": {
+      "name": "HyperOS Mirror",
+      "whatItDoes": "Opens and controls phone windows from a Xiaomi Pad or PC.",
+      "ecosystemWarning": "Breaks: screen projection to Xiaomi Pad / PC."
+    },
+    "com.xiaomi.simactivate.service": {
+      "name": "Xiaomi SIM Activation",
+      "whatItDoes": "Silent SMS verification for Find Device and Mi Message.",
+      "ecosystemWarning": "Breaks: SMS reactivation of Mi Cloud / Find Device after SIM swap."
+    },
+    "com.xiaomi.trustservice": {
+      "name": "Xiaomi Trust Service",
+      "whatItDoes": "Verifies trusted identity between linked Mi Account devices.",
+      "ecosystemWarning": "Breaks: trusted unlock and secure handoff."
+    },
+    "com.tencent.soter.soterserver": {
+      "name": "Soter Biometric Framework",
+      "whatItDoes": "Tencent biometric standard for Chinese payments (WeChat Pay).",
+      "ecosystemWarning": "Breaks: fingerprint payments in WeChat / CN bank apps."
+    },
+    "org.ifaa.aidl.manager": {
+      "name": "IFAA Biometric Manager",
+      "whatItDoes": "Chinese biometric auth standard (Alipay / CN ecosystem).",
+      "ecosystemWarning": "Breaks: fingerprint auth in Alipay / CN financial apps."
+    },
+    "com.xiaomi.joyose": {
+      "name": "Joyose (Game Turbo & Thermals)",
+      "whatItDoes": "Coordinates Game Turbo, FPSGO, MAGT, and 44 °C thermal cap.",
+      "ecosystemWarning": "LOCKED: Removing breaks Game Turbo and risks overheating."
+    },
+    "com.miui.powerkeeper": {
+      "name": "PowerKeeper (Power & 120 Hz)",
+      "whatItDoes": "Controls adaptive 60–120 Hz, app restrictions, and power.",
+      "ecosystemWarning": "LOCKED: Removing breaks dynamic 120 Hz and causes abnormal drain."
+    },
+    "com.miui.powerinsight": {
+      "name": "PowerInsight (HyperOS 4 Battery)",
+      "whatItDoes": "Privileged Battery menu module in HyperOS 4.",
+      "ecosystemWarning": "LOCKED: Required for battery graphs and health stats."
+    },
+    "com.miui.securitycenter": {
+      "name": "Security Center",
+      "whatItDoes": "Core permissions, app lock, Game Turbo, and battery.",
+      "ecosystemWarning": "LOCKED: Removing guarantees a bootloop in HyperOS."
+    },
+    "com.miui.guardprovider": {
+      "name": "GuardProvider",
+      "whatItDoes": "Package verification integrated inside Security.",
+      "ecosystemWarning": "LOCKED: Removing causes crashes installing or updating apps."
+    },
+    "com.xiaomi.finddevice": {
+      "name": "Find Device Framework",
+      "whatItDoes": "Boot-time Xiaomi account security framework.",
+      "ecosystemWarning": "LOCKED: Removing causes immediate bootloop."
+    },
+    "com.xiaomi.account": {
+      "name": "Xiaomi Account (Mi Account)",
+      "whatItDoes": "Mi Account auth, security, and system settings.",
+      "ecosystemWarning": "LOCKED: Breaks Security, Mi Account, and post-OTA sign-in."
+    },
+    "com.mi.android.globallauncher": {
+      "name": "POCO / HyperOS Launcher",
+      "whatItDoes": "Home screen, navigation gestures, and recents.",
+      "ecosystemWarning": "LOCKED: Causes black screen and breaks system gestures."
+    },
+    "com.mediatek.mt6989.gamedriver": {
+      "name": "MediaTek Game Driver (Mali-G720)",
+      "whatItDoes": "Dedicated MediaTek graphics driver for games and emulators.",
+      "ecosystemWarning": "HIGH RISK: Removes optimized Vulkan/GLES driver and hurts FPS."
+    },
+    "com.google.android.inputmethod.latin": {
+      "name": "Gboard (Google Keyboard)",
+      "whatItDoes": "Main system keyboard for typing passwords and text.",
+      "ecosystemWarning": "CRITICAL RISK: Without another keyboard installed first, you will have NO ON-SCREEN KEYBOARD."
+    },
+    "com.google.android.apps.messaging": {
+      "name": "Google Messages (SMS / RCS)",
+      "whatItDoes": "Default SMS and banking OTP app.",
+      "ecosystemWarning": "HIGH RISK: You will stop receiving SMS bank codes unless another SMS app is installed."
+    },
+    "com.xiaomi.bluetooth": {
+      "name": "HyperOS Bluetooth Core",
+      "whatItDoes": "Proprietary codec, low-latency, and audio profile controller.",
+      "ecosystemWarning": "HIGH RISK: May break earbuds, gamepads (GameSir), LHDC/LDAC, and watches."
+    },
+    "com.xiaomi.touchservice": {
+      "name": "HyperOS Touch Service",
+      "whatItDoes": "Manages gaming touch sampling rate and palm rejection.",
+      "ecosystemWarning": "HIGH RISK: May degrade touch response and Game Turbo."
+    },
+    "com.android.providers.downloads.ui": {
+      "name": "Downloads UI Manager",
+      "whatItDoes": "System provider for downloads, APKs, and assets.",
+      "ecosystemWarning": "CRITICAL RISK: Breaks Downloads and may crash browsers & Play Store."
+    },
+    "com.google.android.setupwizard": {
+      "name": "Google Setup Wizard",
+      "whatItDoes": "First-boot onboarding after reset or OTA.",
+      "ecosystemWarning": "CRITICAL RISK: May lock you out after a factory reset or major OTA."
+    },
+    "com.miui.cit": {
+      "name": "CIT Diagnostics Menu",
+      "whatItDoes": "Factory hardware calibration (*#*#6484#*#*).",
+      "ecosystemWarning": "MEDIUM/HIGH RISK: Prevents recalibrating gyro, proximity, or fingerprint sensors."
+    }
+  }
+}

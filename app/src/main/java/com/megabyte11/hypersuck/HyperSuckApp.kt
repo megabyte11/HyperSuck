@@ -4,6 +4,7 @@ import android.app.Application
 import android.os.Build
 import com.megabyte11.hypersuck.core.backup.SnapshotManager
 import com.megabyte11.hypersuck.core.debug.DebugLogger
+import com.megabyte11.hypersuck.core.i18n.LanguageManager
 import com.megabyte11.hypersuck.core.shizuku.ShizukuPackageManager
 import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
 import com.megabyte11.hypersuck.data.repository.AppContainmentRepository
@@ -30,6 +31,8 @@ class HyperSuckApp : Application() {
         private set
     lateinit var gamingStorageRepository: GamingStorageRepository
         private set
+    lateinit var languageManager: LanguageManager
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -37,6 +40,7 @@ class HyperSuckApp : Application() {
             runCatching { HiddenApiBypass.addHiddenApiExemptions("") }
         }
         DebugLogger.init(this)
+        languageManager = LanguageManager(this)
         shizukuClient = ShizukuShellClient(this)
         shizukuPackageManager = ShizukuPackageManager(this)
         snapshotManager = SnapshotManager(this)

@@ -25,6 +25,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.megabyte11.hypersuck.core.debug.DebugLogger
 import com.megabyte11.hypersuck.core.debug.LogLevel
+import com.megabyte11.hypersuck.core.i18n.LocalStrings
+import com.megabyte11.hypersuck.core.i18n.tr
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
 
 /**
@@ -39,6 +41,7 @@ fun DebugConsoleSheet(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val s = LocalStrings.current
     val entries by DebugLogger.entries.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
     var copiedNotice by remember { mutableStateOf(false) }
@@ -65,10 +68,10 @@ fun DebugConsoleSheet(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Rounded.Terminal, contentDescription = null, tint = ObsidianColors.CyanNeon)
                     Spacer(Modifier.width(8.dp))
-                    Text("Diagnóstico y Registro", style = MaterialTheme.typography.titleMedium, color = ObsidianColors.CyanNeon)
+                    Text(tr("dbg_title"), style = MaterialTheme.typography.titleMedium, color = ObsidianColors.CyanNeon)
                 }
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Cerrar", tint = ObsidianColors.TextSecondary)
+                    Icon(Icons.Rounded.Close, contentDescription = tr("close"), tint = ObsidianColors.TextSecondary)
                 }
             }
 
@@ -100,11 +103,11 @@ fun DebugConsoleSheet(
                         DebugLogger.exportToDownloads(context, diagnosticsLine)
                             .onSuccess { path ->
                                 exportIsError = false
-                                exportStatus = "Guardado en $path"
+                                exportStatus = s.str("dbg_saved_in", path)
                             }
                             .onFailure { err ->
                                 exportIsError = true
-                                exportStatus = "Error al exportar: ${err.message}"
+                                exportStatus = s.str("dbg_export_err", err.message.orEmpty())
                             }
                     },
                     modifier = Modifier.weight(1f),
@@ -117,7 +120,7 @@ fun DebugConsoleSheet(
                 ) {
                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Exportar .txt", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(tr("dbg_export_btn"), fontSize = 12.sp, fontWeight = FontWeight.Bold)
                 }
 
                 OutlinedButton(
@@ -132,7 +135,7 @@ fun DebugConsoleSheet(
                 ) {
                     Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp), tint = ObsidianColors.CyanNeon)
                     Spacer(Modifier.width(6.dp))
-                    Text(if (copiedNotice) "Copiado ✓" else "Copiar", fontSize = 12.sp, color = ObsidianColors.CyanNeon)
+                    Text(if (copiedNotice) tr("dbg_copied") else tr("dbg_copy_btn"), fontSize = 12.sp, color = ObsidianColors.CyanNeon)
                 }
             }
 
@@ -180,7 +183,7 @@ fun DebugConsoleSheet(
                     border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.5f)),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(8.dp)
-                ) { Text("Forzar Direct", fontSize = 11.sp, color = ObsidianColors.CyanNeon, maxLines = 1) }
+                ) { Text(tr("dbg_force_direct"), fontSize = 11.sp, color = ObsidianColors.CyanNeon, maxLines = 1) }
 
                 OutlinedButton(
                     onClick = onRunSelfTest,
@@ -188,7 +191,7 @@ fun DebugConsoleSheet(
                     border = BorderStroke(1.dp, ObsidianColors.VioletCyber.copy(alpha = 0.5f)),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(8.dp)
-                ) { Text("Test id", fontSize = 11.sp, color = ObsidianColors.VioletCyber, maxLines = 1) }
+                ) { Text(tr("dbg_test_id"), fontSize = 11.sp, color = ObsidianColors.VioletCyber, maxLines = 1) }
 
                 OutlinedButton(
                     onClick = {
@@ -199,7 +202,7 @@ fun DebugConsoleSheet(
                     border = BorderStroke(1.dp, ObsidianColors.CoralDanger.copy(alpha = 0.5f)),
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                     shape = RoundedCornerShape(8.dp)
-                ) { Text("Limpiar", fontSize = 11.sp, color = ObsidianColors.CoralDanger, maxLines = 1) }
+                ) { Text(tr("dbg_clear"), fontSize = 11.sp, color = ObsidianColors.CoralDanger, maxLines = 1) }
             }
 
             Spacer(Modifier.height(10.dp))

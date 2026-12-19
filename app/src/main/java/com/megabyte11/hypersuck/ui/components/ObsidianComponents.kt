@@ -58,6 +58,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.megabyte11.hypersuck.core.i18n.LocalStrings
+import com.megabyte11.hypersuck.core.i18n.tr
 import com.megabyte11.hypersuck.domain.model.InfoDialogContent
 import com.megabyte11.hypersuck.domain.model.TelemetrySample
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
@@ -463,9 +465,10 @@ fun TelemetryAreaChart(
     val maxAxis = (actualMax + padding).coerceAtLeast(minAxis + 1f)
     val midAxis = (minAxis + maxAxis) / 2f
 
+    val s = LocalStrings.current
     val delta = rawValues.last() - rawValues.first()
     val deltaText = when {
-        rawValues.size < 2 -> "Actual: ${formatVal(rawValues.last())} · Esperando 2ª lectura (8 s)..."
+        rawValues.size < 2 -> s.str("chart_waiting", formatVal(rawValues.last()))
         else -> {
             val sign = if (delta >= 0f) "+" else ""
             val formattedDelta = when (metric) {
@@ -473,7 +476,7 @@ fun TelemetryAreaChart(
                 ChartMetric.TEMP -> "$sign${"%.1f".format(delta)} °C"
                 ChartMetric.SERVICES -> "$sign${delta.toInt()}"
             }
-            "Actual: ${formatVal(rawValues.last())} · Cambio en sesión: $formattedDelta"
+            s.str("chart_delta", formatVal(rawValues.last()), formattedDelta)
         }
     }
 
@@ -609,7 +612,7 @@ fun TelemetryAreaChart(
                 color = ObsidianColors.TextMuted
             )
             Text(
-                text = "${samples.size} lecturas",
+                text = s.str("chart_readings", samples.size),
                 fontSize = 10.sp,
                 color = ObsidianColors.TextMuted
             )
@@ -680,11 +683,11 @@ fun ObsidianInfoSheet(
             )
             Spacer(Modifier.height(14.dp))
 
-            InfoBlock(label = "Qué hace", body = info.whatItDoes, accent = ObsidianColors.CyanNeon)
+            InfoBlock(label = tr("info_what_it_does"), body = info.whatItDoes, accent = ObsidianColors.CyanNeon)
             Spacer(Modifier.height(10.dp))
-            InfoBlock(label = "En qué afecta", body = info.whatItAffects, accent = ObsidianColors.AmberWarn)
+            InfoBlock(label = tr("info_what_it_affects"), body = info.whatItAffects, accent = ObsidianColors.AmberWarn)
             Spacer(Modifier.height(10.dp))
-            InfoBlock(label = "Cómo se revierte", body = info.howToRevert, accent = ObsidianColors.EmeraldCool)
+            InfoBlock(label = tr("info_how_to_revert"), body = info.howToRevert, accent = ObsidianColors.EmeraldCool)
 
             Spacer(Modifier.height(18.dp))
             Button(
@@ -696,7 +699,7 @@ fun ObsidianInfoSheet(
                 ),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Text("Entendido", fontWeight = FontWeight.SemiBold)
+                Text(tr("understood"), fontWeight = FontWeight.SemiBold)
             }
             Spacer(Modifier.height(12.dp))
         }

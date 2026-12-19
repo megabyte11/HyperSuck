@@ -30,11 +30,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.repeatOnLifecycle
+import com.megabyte11.hypersuck.core.i18n.LocalStrings
+import com.megabyte11.hypersuck.core.i18n.tr
 import com.megabyte11.hypersuck.ui.components.*
 import com.megabyte11.hypersuck.ui.screens.*
 import com.megabyte11.hypersuck.ui.theme.HyperSuckTheme
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
 import com.megabyte11.hypersuck.ui.viewmodel.MainViewModel
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
 
 class MainActivity : ComponentActivity() {
 
@@ -48,49 +52,59 @@ class MainActivity : ComponentActivity() {
         (application as HyperSuckApp).shizukuClient.registerListeners()
 
         setContent {
-            HyperSuckTheme {
-                val state by viewModel.state.collectAsStateWithLifecycle()
-                val snackbarHostState = remember { SnackbarHostState() }
-                var currentTab by remember { mutableStateOf(AppTab.DASHBOARD) }
-                val lifecycleOwner = LocalLifecycleOwner.current
+            val langManager = (application as HyperSuckApp).languageManager
+            val appStrings by langManager.currentStrings.collectAsStateWithLifecycle()
 
-                LaunchedEffect(lifecycleOwner) {
-                    lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                        viewModel.runForegroundLiveAuditLoop()
+            CompositionLocalProvider(LocalStrings provides appStrings) {
+                HyperSuckTheme {
+                    val state by viewModel.state.collectAsStateWithLifecycle()
+                    val snackbarHostState = remember { SnackbarHostState() }
+                    var currentTab by remember { mutableStateOf(AppTab.DASHBOARD) }
+                    var showLanguageSheet by remember { mutableStateOf(false) }
+                    val hazeState = remember { HazeState() }
+                    val lifecycleOwner = LocalLifecycleOwner.current
+
+                    LaunchedEffect(lifecycleOwner) {
+                        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                            viewModel.runForegroundLiveAuditLoop()
+                        }
                     }
-                }
 
-                LaunchedEffect(Unit) {
-                    viewModel.snackbar.collect { msg ->
-                        snackbarHostState.showSnackbar(msg)
+                    LaunchedEffect(Unit) {
+                        viewModel.snackbar.collect { msg ->
+                            snackbarHostState.showSnackbar(msg)
+                        }
                     }
-                }
 
-                ObsidianBackground(accentColor = currentTab.accent) {
-                    Scaffold(
-                        containerColor = Color.Transparent,
-                        snackbarHost = {
-                            SnackbarHost(hostState = snackbarHostState) { data ->
-                                Snackbar(
-                                    snackbarData = data,
-                                    containerColor = ObsidianColors.SurfaceGlassStrong,
-                                    contentColor = ObsidianColors.TextPrimary,
-                                    shape = RoundedCornerShape(14.dp)
+                    ObsidianBackground(accentColor = currentTab.accent) {
+                        Scaffold(
+                            containerColor = Color.Transparent,
+                            snackbarHost = {
+                                SnackbarHost(hostState = snackbarHostState) { data ->
+                                    Snackbar(
+                                        snackbarData = data,
+                                        containerColor = ObsidianColors.SurfaceGlassStrong,
+                                        contentColor = ObsidianColors.TextPrimary,
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                }
+                            },
+                            bottomBar = {
+                                ObsidianBottomNavBar(
+                                    currentTab = currentTab,
+                                    hazeState = hazeState,
+                                    currentLanguage = appStrings.pack,
+                                    onSelect = { currentTab = it },
+                                    onOpenLanguagePicker = { showLanguageSheet = true }
                                 )
                             }
-                        },
-                        bottomBar = {
-                            ObsidianBottomNavBar(
-                                currentTab = currentTab,
-                                onSelect = { currentTab = it }
-                            )
-                        }
-                    ) { innerPadding ->
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(top = innerPadding.calculateTopPadding())
-                        ) {
+                        ) { innerPadding ->
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .hazeSource(state = hazeState)
+                                    .padding(top = innerPadding.calculateTopPadding())
+                            ) {
                             AnimatedContent(
                                 targetState = currentTab,
                                 transitionSpec = {
@@ -203,7 +217,7 @@ class MainActivity : ComponentActivity() {
                                     ) {
                                         MascotSlot(
                                             drawableRes = R.drawable.mascot_working,
-                                            slotLabel = "Optimizando",
+                                            slotLabel = tr("optimizing"),
                                             size = 72.dp,
                                             accent = ObsidianColors.CyanNeon
                                         )
@@ -216,7 +230,7 @@ class MainActivity : ComponentActivity() {
                                             )
                                             Spacer(Modifier.height(6.dp))
                                             Text(
-                                                text = state.busyMessage.ifBlank { "Procesando..." },
+                                                text = state.busyMessage.ifBlank { tr("processing") },
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = ObsidianColors.TextPrimary
                                             )
@@ -239,6 +253,16 @@ class MainActivity : ComponentActivity() {
                             onDismiss = viewModel::closeDebugConsole
                         )
                     }
+
+                    if (showLanguageSheet) {
+                        LanguagePickerSheet(
+                            languages = langManager.availableLanguages,
+                            activeCode = appStrings.code,
+                            onSelect = langManager::selectLanguage,
+                            onDismiss = { showLanguageSheet = false }
+                        )
+                    }
+                }
                 }
             }
         }

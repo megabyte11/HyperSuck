@@ -116,7 +116,8 @@ class OptimizationRepository(
             echo "persist.traced.enable=${'$'}(getprop persist.traced.enable)"
             echo "persist.log.tag=${'$'}(getprop persist.log.tag)"
             echo "<<<SHELL>>>"
-            echo "looper_binder_stats=${'$'}(_lc=${'$'}(dumpsys looper_stats 2>/dev/null | wc -l); _bc=${'$'}(dumpsys binder_calls_stats 2>/dev/null | wc -l); if [ \"${'$'}_lc\" -ge 1 ] && [ \"${'$'}_lc\" -le 4 ] && [ \"${'$'}_bc\" -ge 1 ] && [ \"${'$'}_bc\" -le 7 ]; then echo off; else echo on; fi)"
+            echo "looper_binder_stats=${'$'}(_lc=${'$'}(dumpsys looper_stats 2>/dev/null | wc -l); _bc_out=${'$'}(dumpsys binder_calls_stats 2>/dev/null); _bc=${'$'}(printf '%s\n' \"${'$'}_bc_out\" | wc -l); _bz=${'$'}(printf '%s\n' \"${'$'}_bc_out\" | grep -q 'calls_count=0' && echo 1 || echo 0); if [ \"${'$'}_lc\" -ge 1 ] && [ \"${'$'}_lc\" -le 4 ] && [ \"${'$'}_bc\" -ge 1 ] && [ \"${'$'}_bc\" -le 14 ] && [ \"${'$'}_bz\" = \"1\" ]; then echo off; else echo on; fi)"
+            echo "content_capture_default=${'$'}(if cmd content_capture get default-service-enabled 0 2>/dev/null | grep -q '^false'; then echo off; else echo on; fi)"
             echo "logd_buffer_64k=${'$'}(if logcat -g 2>/dev/null | grep -m1 '^main:' | grep -q '64 KiB'; then echo 64k; else echo default; fi)"
             echo "com.android.bluetooth=${'$'}(if dumpsys package com.android.bluetooth 2>/dev/null | grep -m1 'arm64:' | grep -q 'status=speed'; then echo compiled; else echo verify; fi)"
             echo "autofill_augmented=${'$'}(if cmd autofill get default-augmented-service-enabled 0 2>/dev/null | grep -q '^false'; then echo off; else echo on; fi)"
@@ -190,7 +191,14 @@ class OptimizationRepository(
                 }
                 TweakBackend.SHELL_ACTION -> shellMap[t.key].orEmpty()
             }
-            map[t.id] = current == t.optimizedValue
+            map[t.id] = when (t.id) {
+                "content_capture" -> secureMap["content_capture_enabled"] == "0" &&
+                    globalMap["content_capture_service_explicitly_enabled"] == "0" &&
+                    shellMap["content_capture_default"] == "off"
+                "screensaver_off" -> secureMap["screensaver_enabled"] == "0" &&
+                    secureMap["screensaver_activate_on_dock"] == "0"
+                else -> current == t.optimizedValue
+            }
         }
         return map
     }
@@ -275,7 +283,13 @@ class OptimizationRepository(
     private suspend fun readSingleRaw(t: TweakItem): String {
         val readCmd = when (t.backend) {
             TweakBackend.SETTINGS_GLOBAL -> "settings get global ${t.key}"
-            TweakBackend.SETTINGS_SECURE -> "settings get secure ${t.key}"
+            TweakBackend.SETTINGS_SECURE -> when (t.id) {
+                "content_capture" ->
+                    "if [ \"\$(settings get secure content_capture_enabled)\" = \"0\" ] && [ \"\$(settings get global content_capture_service_explicitly_enabled)\" = \"0\" ] && cmd content_capture get default-service-enabled 0 2>/dev/null | grep -q '^false'; then echo 0; else echo 1; fi"
+                "screensaver_off" ->
+                    "if [ \"\$(settings get secure screensaver_enabled)\" = \"0\" ] && [ \"\$(settings get secure screensaver_activate_on_dock)\" = \"0\" ]; then echo 0; else echo 1; fi"
+                else -> "settings get secure ${t.key}"
+            }
             TweakBackend.SETTINGS_SYSTEM -> "settings get system ${t.key}"
             TweakBackend.DEVICE_CONFIG -> "cmd device_config get ${t.namespace} ${t.key}"
             TweakBackend.DEVICE_CONFIG_OVERRIDE ->
@@ -286,7 +300,7 @@ class OptimizationRepository(
             TweakBackend.APPOPS_CONTAIN ->
                 "cmd appops get ${t.key} RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -qE 'ignore|deny' && echo contained || echo allowed"
             TweakBackend.SHELL_ACTION -> when (t.key) {
-                "looper_binder_stats" -> "_lc=\$(dumpsys looper_stats 2>/dev/null | wc -l); _bc=\$(dumpsys binder_calls_stats 2>/dev/null | wc -l); if [ \"\$_lc\" -ge 1 ] && [ \"\$_lc\" -le 4 ] && [ \"\$_bc\" -ge 1 ] && [ \"\$_bc\" -le 7 ]; then echo off; else echo on; fi"
+                "looper_binder_stats" -> "_lc=\$(dumpsys looper_stats 2>/dev/null | wc -l); _bc_out=\$(dumpsys binder_calls_stats 2>/dev/null); _bc=\$(printf '%s\\n' \"\$_bc_out\" | wc -l); _bz=\$(printf '%s\\n' \"\$_bc_out\" | grep -q 'calls_count=0' && echo 1 || echo 0); if [ \"\$_lc\" -ge 1 ] && [ \"\$_lc\" -le 4 ] && [ \"\$_bc\" -ge 1 ] && [ \"\$_bc\" -le 14 ] && [ \"\$_bz\" = \"1\" ]; then echo off; else echo on; fi"
                 "logd_buffer_64k" -> "if logcat -g 2>/dev/null | grep -m1 '^main:' | grep -q '64 KiB'; then echo 64k; else echo default; fi"
                 "com.android.bluetooth" -> "if dumpsys package com.android.bluetooth 2>/dev/null | grep -m1 'arm64:' | grep -q 'status=speed'; then echo compiled; else echo verify; fi"
                 "autofill_augmented" -> "if cmd autofill get default-augmented-service-enabled 0 2>/dev/null | grep -q '^false'; then echo off; else echo on; fi"

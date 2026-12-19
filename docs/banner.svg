@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="HyperSuck - Optimizador nativo para HyperOS sin Root">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 340" width="1200" height="340" role="img" aria-label="HyperSuck - Native HyperOS Optimizer without Root">
   <defs>
     <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#050914" />
@@ -59,7 +59,7 @@
 
   <!-- Title & Tagline -->
   <text x="172" y="122" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="60" font-weight="800" letter-spacing="-1.5" fill="url(#titleGrad)">HyperSuck</text>
-  <text x="174" y="156" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="20" font-weight="500" fill="#8FB3D9">Optimizador nativo para HyperOS · Sin Root · Vía Shizuku</text>
+  <text x="174" y="156" font-family="Segoe UI, Inter, -apple-system, BlinkMacSystemFont, sans-serif" font-size="20" font-weight="500" fill="#8FB3D9">Native HyperOS Optimizer · No Root · Powered by Shizuku</text>
 
   <!-- Feature Pills -->
   <g transform="translate(64, 210)" font-family="Segoe UI, Inter, -apple-system, sans-serif" font-size="14" font-weight="600">
@@ -67,13 +67,13 @@
     <circle cx="18" cy="18" r="4.5" fill="#10F0A0" />
     <text x="32" y="23" fill="#E6F4FF">POCO X7 Pro · 12 GB RAM</text>
 
-    <rect x="246" y="0" width="182" height="36" rx="18" fill="#0D223D" stroke="#38B6FF" stroke-opacity="0.4" />
+    <rect x="246" y="0" width="184" height="36" rx="18" fill="#0D223D" stroke="#38B6FF" stroke-opacity="0.4" />
     <text x="266" y="23" fill="#B9E6FF">HyperOS 4 · Android 17</text>
 
-    <rect x="442" y="0" width="174" height="36" rx="18" fill="#18173A" stroke="#7C4DFF" stroke-opacity="0.5" />
-    <text x="462" y="23" fill="#D5C4FF">0% Segundo Plano</text>
+    <rect x="444" y="0" width="166" height="36" rx="18" fill="#18173A" stroke="#7C4DFF" stroke-opacity="0.5" />
+    <text x="466" y="23" fill="#D5C4FF">0% Background</text>
   </g>
 
   <!-- Bottom Subtle Status Line -->
-  <text x="66" y="294" font-family="Consolas, Menlo, monospace" font-size="13.5" fill="#6384A8">CERO PLACEBOS  ·  ESCUDO ANTI-BOOTLOOP  ·  BACKUP JSON REVERSIBLE  ·  APK ~3 MB</text>
+  <text x="66" y="294" font-family="Consolas, Menlo, monospace" font-size="13.5" fill="#6384A8">ZERO PLACEBOS  ·  ANTI-BOOTLOOP SHIELD  ·  REVERSIBLE JSON BACKUP  ·  ES / EN / PT-BR</text>
 </svg>

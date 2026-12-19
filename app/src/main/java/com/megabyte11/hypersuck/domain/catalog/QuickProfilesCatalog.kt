@@ -8,17 +8,18 @@ object QuickProfilesCatalog {
     val profiles: List<QuickProfile> = listOf(
         QuickProfile(
             id = "post_reboot",
-            name = "Re-aplicar Post-Reinicio",
-            tagline = "Restaura en 2 s lo que HyperOS 4 reinicia al encender",
-            badge = "POST-BOOT",
+            name = "Re-aplicar tras reiniciar",
+            tagline = "Manual: toca aquí tras encender el equipo (${VerifiedTweaksCatalog.postRebootResetIds.size} ajustes que HyperOS 4 borra al reiniciar)",
+            badge = "Tras reiniciar",
             whatItDoesList = listOf(
+                "Solo se ejecuta cuando tocas este botón (0 % segundo plano). Re-aplica los ${VerifiedTweaksCatalog.postRebootResetIds.size} ajustes verificados que HyperOS 4 resetea al encender.",
                 "Apaga de nuevo enable_ble_broadcast, fastconnect_service_cloud y miao_xiang (que com.xiaomi.bluetooth reescribe al arrancar).",
-                "Apaga wifi_wakeup_enabled, odi_captions_volume_ui_enabled, misettings_support_repost, Content Capture + Autofill IA (AiAi) y refuerza disable_voicetrigger.",
-                "Apaga profilers volátiles del sistema (cmd looper_stats disable, binder_calls_stats --disable) y reduce búferes logcat a 64 KiB (logcat -G 64K).",
-                "Saca com.xiaomi.discover, com.milink.service y com.xiaomi.aicr de Doze + purga bloatware de sys-whitelist (Facebook/Microsoft/Ambient/PowerInsight).",
-                "Aplica force-stop a demonios y bloatware contenido para dejar 0 procesos zombi."
+                "Apaga wifi_wakeup_enabled, misettings_support_repost, odi_captions_volume_ui_enabled, screensaver_activate_on_dock y refuerza disable_voicetrigger.",
+                "Re-desacopla Content Capture (3.er candado default-service-enabled=false) y Autofill IA aumentado (default-augmented-service-enabled=false).",
+                "Apaga profilers volátiles (looper_stats, binder_calls_stats) y reduce búferes logcat a 64 KiB (logcat -G 64K).",
+                "Saca com.xiaomi.discover, com.milink.service y com.xiaomi.aicr de Doze y aplica force-stop a demonios contenidos."
             ),
-            whatItDoesNotTouch = "No toca tus juegos, resolución, DPI, Circle to Search, blur visual, grabador de pantalla ni apps protegidas (WhatsApp, Telegram, bancos, BatteryGuru).",
+            whatItDoesNotTouch = "No toca tus juegos, resolución, DPI, Circle to Search, blur visual, sys-whitelist (que ya persiste), grabador de pantalla ni apps protegidas (WhatsApp, Telegram, bancos, BatteryGuru).",
             tweakIds = VerifiedTweaksCatalog.postRebootResetIds,
             runPostRebootCleanup = true
         ),

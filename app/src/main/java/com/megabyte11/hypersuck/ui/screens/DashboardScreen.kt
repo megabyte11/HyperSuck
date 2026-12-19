@@ -34,6 +34,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.megabyte11.hypersuck.R
+import com.megabyte11.hypersuck.core.i18n.LocalStrings
+import com.megabyte11.hypersuck.core.i18n.tr
 import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
 import com.megabyte11.hypersuck.domain.catalog.QuickProfilesCatalog
 import com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog
@@ -62,6 +64,7 @@ fun DashboardScreen(
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val context = LocalContext.current
+    val s = LocalStrings.current
     val tel = state.telemetry
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
     val activeTweaksCount = state.tweakStates.values.count { it }
@@ -102,7 +105,7 @@ fun DashboardScreen(
                     ) {
                         MascotSlot(
                             drawableRes = R.drawable.mascot_update,
-                            slotLabel = "Nueva actualización",
+                            slotLabel = tr("upd_mascot_label"),
                             size = 82.dp,
                             accent = ObsidianColors.EmeraldCool
                         )
@@ -113,18 +116,18 @@ fun DashboardScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                StatusPill("Nueva Release ${upd.latestTag}", ObsidianColors.EmeraldCool, Icons.Rounded.NewReleases)
+                                StatusPill(tr("upd_new_release", upd.latestTag), ObsidianColors.EmeraldCool, Icons.Rounded.NewReleases)
                                 IconButton(
                                     onClick = onDismissUpdate,
                                     modifier = Modifier.size(26.dp)
                                 ) {
-                                    Icon(Icons.Rounded.Close, contentDescription = "Ocultar", tint = ObsidianColors.TextMuted, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.Close, contentDescription = tr("upd_hide"), tint = ObsidianColors.TextMuted, modifier = Modifier.size(16.dp))
                                 }
                             }
                             Spacer(Modifier.height(4.dp))
-                            Text("HyperSuck ${upd.latestTag} disponible", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
+                            Text(tr("upd_available", upd.latestTag), style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
                             Text(
-                                text = upd.releaseNotes.ifBlank { "Toca 'Ver novedades' para revisar los cambios antes de actualizar." },
+                                text = upd.releaseNotes.ifBlank { tr("upd_default_teaser") },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ObsidianColors.TextSecondary,
                                 maxLines = 2,
@@ -145,7 +148,7 @@ fun DashboardScreen(
                                 ) {
                                     Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(15.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Novedades", fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                    Text(tr("upd_whats_new"), fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
                                 }
                                 Button(
                                     onClick = {
@@ -162,7 +165,7 @@ fun DashboardScreen(
                                 ) {
                                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(15.dp), tint = ObsidianColors.BgDeep)
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Descargar", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.BgDeep, maxLines = 1)
+                                    Text(tr("upd_download"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.BgDeep, maxLines = 1)
                                 }
                             }
                         }
@@ -196,7 +199,7 @@ fun DashboardScreen(
                 ) {
                     MascotSlot(
                         drawableRes = mascotRes,
-                        slotLabel = "Mascota HyperSuck",
+                        slotLabel = tr("dash_mascot"),
                         size = 94.dp,
                         accent = when {
                             !connected -> ObsidianColors.VioletCyber
@@ -217,7 +220,7 @@ fun DashboardScreen(
                                     if (tel.socName.isNotBlank()) append(" · ${tel.socName}")
                                 }
                             } else {
-                                "Optimizador Real HyperOS (Sin Root)"
+                                tr("dash_tagline")
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = ObsidianColors.CyanNeon
@@ -228,11 +231,11 @@ fun DashboardScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             val (statusText, statusColor) = when (state.shizukuStatus) {
-                                ShizukuStatus.CONNECTED -> "Shizuku · ${state.shizukuEngineMode.label}" to ObsidianColors.EmeraldCool
-                                ShizukuStatus.CONNECTING -> "Conectando..." to ObsidianColors.AmberWarn
-                                ShizukuStatus.PERMISSION_REQUIRED -> "Permiso pendiente" to ObsidianColors.AmberWarn
-                                ShizukuStatus.NOT_RUNNING -> "Shizuku detenido" to ObsidianColors.CoralDanger
-                                ShizukuStatus.NOT_INSTALLED -> "Instala Shizuku" to ObsidianColors.CoralDanger
+                                ShizukuStatus.CONNECTED -> tr("dash_shizuku_connected", state.shizukuEngineMode.label) to ObsidianColors.EmeraldCool
+                                ShizukuStatus.CONNECTING -> tr("dash_shizuku_connecting") to ObsidianColors.AmberWarn
+                                ShizukuStatus.PERMISSION_REQUIRED -> tr("dash_shizuku_perm") to ObsidianColors.AmberWarn
+                                ShizukuStatus.NOT_RUNNING -> tr("dash_shizuku_stopped") to ObsidianColors.CoralDanger
+                                ShizukuStatus.NOT_INSTALLED -> tr("dash_shizuku_missing") to ObsidianColors.CoralDanger
                             }
                             Row(
                                 modifier = Modifier
@@ -272,7 +275,7 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Conectar Shizuku", fontWeight = FontWeight.SemiBold)
+                            Text(tr("dash_connect_btn"), fontWeight = FontWeight.SemiBold)
                         }
                     } else {
                         Button(
@@ -286,7 +289,7 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Auditar ahora", fontWeight = FontWeight.SemiBold)
+                            Text(tr("dash_audit_btn"), fontWeight = FontWeight.SemiBold, maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = onDisconnectShizuku,
@@ -297,7 +300,7 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Rounded.PowerSettingsNew, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Desconectar", fontSize = 12.sp)
+                            Text(tr("dash_disconnect_btn"), fontSize = 12.sp, maxLines = 1)
                         }
                     }
                 }
@@ -305,7 +308,7 @@ fun DashboardScreen(
                 if (connected) {
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Ajustes verificados activos: $activeTweaksCount / $totalTweaks · DNS: ${if (tel.privateDnsMode == "hostname") tel.privateDnsHost else tel.privateDnsMode}",
+                        text = tr("dash_verified_line", activeTweaksCount, totalTweaks, if (tel.privateDnsMode == "hostname") tel.privateDnsHost else tel.privateDnsMode),
                         style = MaterialTheme.typography.bodySmall,
                         color = ObsidianColors.TextSecondary
                     )
@@ -320,12 +323,12 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 MetricTile(
-                    title = "Térmica Batería / CPU",
+                    title = tr("tile_temp_title"),
                     value = if (tel.batteryTempC > 0f) "${"%.1f".format(tel.batteryTempC)} °C" else "-- °C",
                     subValue = buildString {
-                        if (tel.cpuTempC > 0f) append("CPU ${"%.0f".format(tel.cpuTempC)}°")
-                        else append("Bat ${tel.batteryLevel}%")
-                        if (tel.thermalMarginPercent >= 0) append(" · Margen ${tel.thermalMarginPercent}%")
+                        if (tel.cpuTempC > 0f) append(s.str("tile_temp_cpu", "%.0f".format(tel.cpuTempC)))
+                        else append(s.str("tile_temp_bat", tel.batteryLevel))
+                        if (tel.thermalMarginPercent >= 0) append(" · " + s.str("tile_temp_margin", tel.thermalMarginPercent))
                         else if (tel.cpuTempC > 0f) append(" · ${tel.batteryLevel}%")
                     },
                     icon = Icons.Rounded.DeviceThermostat,
@@ -333,32 +336,33 @@ fun DashboardScreen(
                     modifier = Modifier.weight(1f),
                     onInfoClick = {
                         val headroomNote = if (tel.thermalMarginPercent >= 0) {
-                            "\n\nMargen térmico predictivo (30 s): ${tel.thermalMarginPercent}% disponible antes de throttling severo (cmd thermalservice headroom 30)."
+                            s.str("tile_temp_headroom", tel.thermalMarginPercent)
                         } else ""
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Temperatura Real + Margen Térmico",
-                                whatItDoes = "Lee sensores reales de dumpsys battery y thermalservice. Verde <38 °C (fresco), Ámbar 38–42 °C (carga moderada), Rojo >42 °C (cerca del techo de 44 °C de Joyose).$headroomNote",
-                                whatItAffects = "Solo lectura en tiempo real; no modifica frecuencias ni límites térmicos.",
-                                howToRevert = "No aplica (indicador informativo)."
+                                title = s.str("tile_temp_info_title"),
+                                whatItDoes = s.str("tile_temp_info_body") + headroomNote,
+                                whatItAffects = s.str("tile_temp_info_affects"),
+                                howToRevert = s.str("tile_temp_info_revert")
                             )
                         )
                     }
                 )
                 MetricTile(
-                    title = "RAM Física Libre",
+                    title = tr("tile_ram_title"),
                     value = if (tel.memAvailableMb > 0) "${"%.1f".format(tel.memAvailableMb / 1024f)} GB" else "-- GB",
-                    subValue = "ZRAM libre ${"%.1f".format(tel.swapFreeMb / 1024f)} GB",
+                    subValue = tr("tile_ram_sub", "%.1f".format(tel.swapFreeMb / 1024f)),
                     icon = Icons.Rounded.Memory,
                     accent = ObsidianColors.CyanNeon,
                     modifier = Modifier.weight(1f),
                     onInfoClick = {
+                        val tot = if (tel.memTotalMb > 0) s.str("tile_ram_total_detected", (tel.memTotalMb + 512) / 1024) else s.str("tile_ram_total_fallback")
                         onShowInfo(
                             InfoDialogContent(
-                                title = "RAM Física + ZRAM (/proc/meminfo)",
-                                whatItDoes = "Muestra la RAM física disponible real (${if (tel.memTotalMb > 0) "${(tel.memTotalMb + 512) / 1024} GB totales" else "total detectado"}) y la ZRAM comprimida libre sin contar la Extensión de Memoria en disco.",
-                                whatItAffects = "Con nuestras optimizaciones y contención en segundo plano suele liberar bastante memoria activa sin sacrificar notificaciones.",
-                                howToRevert = "No aplica (lectura directa del kernel)."
+                                title = s.str("tile_ram_info_title"),
+                                whatItDoes = s.str("tile_ram_info_body", tot),
+                                whatItAffects = s.str("tile_ram_info_affects"),
+                                howToRevert = s.str("tile_ram_info_revert")
                             )
                         )
                     }
@@ -372,37 +376,37 @@ fun DashboardScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 MetricTile(
-                    title = "Servicios Activos",
+                    title = tr("tile_services_title"),
                     value = if (tel.runningServicesCount > 0) "${tel.runningServicesCount}" else "--",
-                    subValue = "Procesos ServiceRecord",
+                    subValue = tr("tile_services_sub"),
                     icon = Icons.Rounded.Layers,
                     accent = ObsidianColors.CobaltElectric,
                     modifier = Modifier.weight(1f),
                     onInfoClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Servicios Vivos en Segundo Plano",
-                                whatItDoes = "Cuenta el número exacto de servicios activos (ServiceRecord) en el sistema ahora mismo.",
-                                whatItAffects = "Un HyperOS 4 sin optimizar ronda 210–240 servicios. Con HyperSuck baja a ~125–140 servicios sin romper notificaciones.",
-                                howToRevert = "No aplica (auditoría en vivo)."
+                                title = s.str("tile_services_info_title"),
+                                whatItDoes = s.str("tile_services_info_body"),
+                                whatItAffects = s.str("tile_services_info_affects"),
+                                howToRevert = s.str("tile_services_info_revert")
                             )
                         )
                     }
                 )
                 MetricTile(
-                    title = "Latencia ${tel.storageType}",
+                    title = tr("tile_latency_title", tel.storageType),
                     value = if (tel.ufsLatencyMs >= 0) "${tel.ufsLatencyMs} ms" else "-- ms",
-                    subValue = if (tel.dataFreePercent >= 0) "${tel.dataFreePercent}% libre" else "Almacenamiento",
+                    subValue = if (tel.dataFreePercent >= 0) tr("tile_latency_free", tel.dataFreePercent) else tr("tile_latency_fallback"),
                     icon = Icons.Rounded.Storage,
                     accent = ObsidianColors.EmeraldCool,
                     modifier = Modifier.weight(1f),
                     onInfoClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Latencia de Escritura ${tel.storageType}",
-                                whatItDoes = "Lee el test real de 512 B en dumpsys diskstats. 1–2 ms es el rendimiento óptimo en flash ${tel.storageType}.",
-                                whatItAffects = "Si sube de 4 ms, ejecuta TRIM + pm art cleanup en la pestaña Disco.",
-                                howToRevert = "No aplica."
+                                title = s.str("tile_latency_info_title", tel.storageType),
+                                whatItDoes = s.str("tile_latency_info_body", tel.storageType),
+                                whatItAffects = s.str("tile_latency_info_affects"),
+                                howToRevert = s.str("tile_latency_info_revert")
                             )
                         )
                     }
@@ -419,12 +423,17 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Monitor de Sesión en Vivo", style = MaterialTheme.typography.titleMedium)
+                        val metricLabel = when (selectedChartMetric) {
+                            ChartMetric.RAM -> tr("chart_metric_ram")
+                            ChartMetric.TEMP -> tr("chart_metric_temp")
+                            ChartMetric.SERVICES -> tr("chart_metric_services")
+                        }
+                        Text(tr("chart_title"), style = MaterialTheme.typography.titleMedium)
                         Text(
                             text = if (state.liveAutoAuditEnabled)
-                                "Eje Y: ${selectedChartMetric.label} · Eje X: hora (cada 8 s)"
+                                tr("chart_sub_on", metricLabel)
                             else
-                                "Auto-auditoría pausada",
+                                tr("chart_sub_off"),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -440,7 +449,7 @@ fun DashboardScreen(
                         },
                         label = {
                             Text(
-                                text = if (state.liveAutoAuditEnabled) "8s ON" else "Pausa",
+                                text = if (state.liveAutoAuditEnabled) tr("chart_chip_on") else tr("chart_chip_off"),
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
@@ -449,10 +458,10 @@ fun DashboardScreen(
                     InfoIconButton(onClick = {
                         onShowInfo(
                             InfoDialogContent(
-                                title = "Monitor de Sesión en Vivo",
-                                whatItDoes = "Muestra la evolución real en esta sesión de la métrica que elijas (RAM libre en GB, Temperatura de batería en °C o Servicios activos) frente a la hora exacta de cada lectura, más el cambio neto desde la primera lectura.",
-                                whatItAffects = "Se actualiza en silencio cada 8 s y tras cada optimización, SOLO mientras HyperSuck está abierta (0 % en segundo plano).",
-                                howToRevert = "Toca '8s ON' para pausar las lecturas automáticas."
+                                title = s.str("chart_info_title"),
+                                whatItDoes = s.str("chart_info_body"),
+                                whatItAffects = s.str("chart_info_affects"),
+                                howToRevert = s.str("chart_info_revert")
                             )
                         )
                     })
@@ -460,9 +469,9 @@ fun DashboardScreen(
                 Spacer(Modifier.height(10.dp))
                 ObsidianSegmentedBar(
                     options = listOf(
-                        SegmentOption(ChartMetric.RAM, "RAM libre", Icons.Rounded.Memory, ObsidianColors.CyanNeon),
-                        SegmentOption(ChartMetric.TEMP, "Batería", Icons.Rounded.Thermostat, ObsidianColors.AmberWarn),
-                        SegmentOption(ChartMetric.SERVICES, "Servicios", Icons.Rounded.Layers, ObsidianColors.VioletCyber)
+                        SegmentOption(ChartMetric.RAM, tr("chart_metric_ram"), Icons.Rounded.Memory, ObsidianColors.CyanNeon),
+                        SegmentOption(ChartMetric.TEMP, tr("chart_metric_temp"), Icons.Rounded.Thermostat, ObsidianColors.AmberWarn),
+                        SegmentOption(ChartMetric.SERVICES, tr("chart_metric_services"), Icons.Rounded.Layers, ObsidianColors.VioletCyber)
                     ),
                     selected = selectedChartMetric,
                     onSelect = { selectedChartMetric = it },
@@ -480,13 +489,18 @@ fun DashboardScreen(
         item {
             SectionHeader(
                 icon = Icons.Rounded.AutoAwesome,
-                title = "Perfiles Rápidos",
-                subtitle = "Preajustes completos para optimizar en 1 toque sin ir ajuste por ajuste",
+                title = tr("profiles_title"),
+                subtitle = tr("profiles_sub"),
                 accent = ObsidianColors.CyanNeon
             )
         }
 
         items(QuickProfilesCatalog.profiles, key = { it.id }) { profile ->
+            val pText = s.profile(
+                profile,
+                VerifiedTweaksCatalog.postRebootResetIds.size,
+                VerifiedTweaksCatalog.masterProfileIds.size
+            )
             val (profIcon, profAccent) = when {
                 profile.runPostRebootCleanup -> Icons.Rounded.RestartAlt to ObsidianColors.CyanNeon
                 profile.runStrictContainment -> Icons.Rounded.Bolt to ObsidianColors.CobaltElectric
@@ -500,24 +514,21 @@ fun DashboardScreen(
                     LeadingIconBadge(icon = profIcon, accent = profAccent, size = 42.dp)
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                text = profile.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontSize = 15.5.sp,
-                                maxLines = 1,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f, fill = false)
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            StatusPill(label = profile.badge, accent = profAccent)
-                        }
-                        Spacer(Modifier.height(3.dp))
                         Text(
-                            text = profile.tagline,
-                            style = MaterialTheme.typography.bodySmall,
+                            text = pText.name,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontSize = 15.sp,
                             maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        StatusPill(label = pText.badge, accent = profAccent)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = pText.tagline,
+                            style = MaterialTheme.typography.bodySmall,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -535,7 +546,7 @@ fun DashboardScreen(
                     ) {
                         Icon(Icons.Rounded.Visibility, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text("Ver cambios", fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                        Text(tr("profiles_preview_btn"), fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1)
                     }
                     Button(
                         onClick = { onPreviewProfile(profile) },
@@ -549,7 +560,7 @@ fun DashboardScreen(
                     ) {
                         Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Aplicar", fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(tr("profiles_apply_btn"), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     }
                 }
             }
@@ -571,12 +582,12 @@ fun DashboardScreen(
                         LeadingIconBadge(icon = Icons.Rounded.NotificationsPaused, accent = ObsidianColors.VioletCyber, size = 38.dp)
                         Spacer(Modifier.width(10.dp))
                         Column {
-                            Text("Auditor de Wakeups, Syncs y Jobs", style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
+                            Text(tr("audit_title"), style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
                             Text(
                                 text = if (audit.auditedAtMs > 0L)
-                                    "Sincronizaciones periódicas activas: ${audit.totalPeriodicSyncs}"
+                                    tr("audit_sub_done", audit.totalPeriodicSyncs)
                                 else
-                                    "Detecta qué app despierta más el teléfono",
+                                    tr("audit_sub_idle"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ObsidianColors.TextSecondary
                             )
@@ -593,7 +604,7 @@ fun DashboardScreen(
                     ) {
                         Icon(Icons.Rounded.QueryStats, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Auditar", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tr("audit_btn"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -604,10 +615,10 @@ fun DashboardScreen(
                 ) {
                     Column {
                         Spacer(Modifier.height(10.dp))
-                        Text("TOP 5 WAKEUPS DESDE ARRANQUE:", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.AmberWarn)
+                        Text(tr("audit_top_wakeups"), fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.AmberWarn)
                         Spacer(Modifier.height(4.dp))
                         if (audit.topWakeups.isEmpty()) {
-                            Text("Sin wakeups relevantes acumulados.", style = MaterialTheme.typography.bodySmall)
+                            Text(tr("audit_no_wakeups"), style = MaterialTheme.typography.bodySmall)
                         } else {
                             audit.topWakeups.forEach { w ->
                                 Row(
@@ -624,7 +635,7 @@ fun DashboardScreen(
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        text = "${w.wakeups} wakes (${w.runningTime})",
+                                        text = tr("audit_wakes_fmt", w.wakeups, w.runningTime),
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = ObsidianColors.AmberWarn
@@ -635,7 +646,7 @@ fun DashboardScreen(
 
                         if (audit.topPendingJobs.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
-                            Text("TOP JOBS PENDIENTES:", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.CyanNeon)
+                            Text(tr("audit_top_jobs"), fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.CyanNeon)
                             Spacer(Modifier.height(4.dp))
                             audit.topPendingJobs.forEach { (pkg, cnt) ->
                                 Row(
@@ -652,7 +663,7 @@ fun DashboardScreen(
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        text = "$cnt jobs",
+                                        text = tr("audit_jobs_fmt", cnt),
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = ObsidianColors.CyanNeon
@@ -674,12 +685,12 @@ fun DashboardScreen(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Respaldo Original (Backup JSON)", style = MaterialTheme.typography.titleMedium)
+                        Text(tr("backup_title"), style = MaterialTheme.typography.titleMedium)
                         Text(
                             text = if (state.hasBackup)
-                                "Guardado automáticamente (${state.backupDate?.take(10) ?: "OK"}). Puedes revertir en 1 toque."
+                                tr("backup_sub_exists", state.backupDate?.take(10) ?: "OK")
                             else
-                                "Se creará automáticamente antes de tu primera optimización.",
+                                tr("backup_sub_empty"),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
@@ -693,7 +704,7 @@ fun DashboardScreen(
                     ) {
                         Icon(Icons.Rounded.History, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Revertir", fontSize = 12.sp)
+                        Text(tr("backup_revert_btn"), fontSize = 12.sp)
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -707,7 +718,7 @@ fun DashboardScreen(
                 ) {
                     Icon(Icons.Rounded.SettingsBackupRestore, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Restaurar Todo (Ajustes + Apps a Libre)", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text(tr("backup_full_btn"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
@@ -729,16 +740,16 @@ fun DashboardScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         MascotSlot(
                             drawableRes = R.drawable.mascot_update,
-                            slotLabel = "Novedades ${upd.latestTag}",
+                            slotLabel = tr("upd_sheet_mascot", upd.latestTag),
                             size = 64.dp,
                             accent = ObsidianColors.EmeraldCool
                         )
                         Spacer(Modifier.width(12.dp))
                         Column {
-                            StatusPill("Release ${upd.latestTag}", ObsidianColors.EmeraldCool, Icons.Rounded.NewReleases)
+                            StatusPill(tr("upd_release_badge", upd.latestTag), ObsidianColors.EmeraldCool, Icons.Rounded.NewReleases)
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "Novedades de HyperSuck ${upd.latestTag}",
+                                text = tr("upd_sheet_title", upd.latestTag),
                                 style = MaterialTheme.typography.titleLarge,
                                 color = ObsidianColors.TextPrimary
                             )
@@ -756,7 +767,7 @@ fun DashboardScreen(
                             .padding(14.dp)
                     ) {
                         Text(
-                            text = upd.releaseNotes.ifBlank { "Mejoras de rendimiento, batería, estabilidad y optimizaciones verificadas para HyperOS." },
+                            text = upd.releaseNotes.ifBlank { tr("upd_default_notes") },
                             style = MaterialTheme.typography.bodyMedium,
                             color = ObsidianColors.TextPrimary,
                             lineHeight = 20.sp
@@ -768,7 +779,7 @@ fun DashboardScreen(
                             onClick = { showUpdateNotesSheet = false },
                             modifier = Modifier.weight(1f),
                             shape = RoundedCornerShape(12.dp)
-                        ) { Text("Cerrar") }
+                        ) { Text(tr("close")) }
                         Button(
                             onClick = {
                                 showUpdateNotesSheet = false
@@ -784,7 +795,7 @@ fun DashboardScreen(
                         ) {
                             Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(16.dp), tint = ObsidianColors.BgDeep)
                             Spacer(Modifier.width(6.dp))
-                            Text("Descargar APK", fontWeight = FontWeight.Bold, color = ObsidianColors.BgDeep)
+                            Text(tr("upd_download"), fontWeight = FontWeight.Bold, color = ObsidianColors.BgDeep)
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -797,10 +808,10 @@ fun DashboardScreen(
         AlertDialog(
             onDismissRequest = { showFullRestoreConfirm = false },
             containerColor = ObsidianColors.BgElevated,
-            title = { Text("¿Restaurar todo a estado original?", color = ObsidianColors.TextPrimary) },
+            title = { Text(tr("backup_confirm_title"), color = ObsidianColors.TextPrimary) },
             text = {
                 Text(
-                    "Se restaurará tu Backup JSON de ajustes del sistema, se limpiarán todos los overrides de Telemetry/AdServices y todas tus apps de usuario volverán a estado Libre (incluyendo red de fondo, Auto-Inicio 10008 y deshibernación).",
+                    "${tr("backup_confirm_body")}\n\n${tr("backup_confirm_note")}",
                     color = ObsidianColors.TextSecondary
                 )
             },
@@ -811,11 +822,11 @@ fun DashboardScreen(
                         onRestoreFullSystemAndApps()
                     },
                     colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.CoralDanger)
-                ) { Text("Sí, restaurar todo") }
+                ) { Text(tr("backup_confirm_btn")) }
             },
             dismissButton = {
                 TextButton(onClick = { showFullRestoreConfirm = false }) {
-                    Text("Cancelar", color = ObsidianColors.TextSecondary)
+                    Text(tr("cancel"), color = ObsidianColors.TextSecondary)
                 }
             }
         )
@@ -823,6 +834,11 @@ fun DashboardScreen(
 
     // Profile Transparency Preview BottomSheet (always explains EVERY single step before applying!)
     state.activeProfilePreview?.let { profile ->
+        val pText = s.profile(
+            profile,
+            VerifiedTweaksCatalog.postRebootResetIds.size,
+            VerifiedTweaksCatalog.masterProfileIds.size
+        )
         ModalBottomSheet(
             onDismissRequest = onDismissProfilePreview,
             containerColor = ObsidianColors.BgElevated,
@@ -834,18 +850,18 @@ fun DashboardScreen(
                     .padding(horizontal = 20.dp, vertical = 8.dp)
                     .navigationBarsPadding()
             ) {
-                Text(profile.name, style = MaterialTheme.typography.titleLarge, color = ObsidianColors.CyanNeon)
+                Text(pText.name, style = MaterialTheme.typography.titleLarge, color = ObsidianColors.CyanNeon)
                 Spacer(Modifier.height(4.dp))
-                Text(profile.tagline, style = MaterialTheme.typography.bodyMedium)
+                Text(pText.tagline, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "QUÉ CAMBIA EXACTAMENTE:",
+                    tr("profile_modal_will_do").uppercase(),
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
                     color = ObsidianColors.CyanNeon
                 )
                 Spacer(Modifier.height(6.dp))
-                profile.whatItDoesList.forEach { line ->
+                pText.whatItDoesList.forEach { line ->
                     Row(modifier = Modifier.padding(vertical = 3.dp)) {
                         Text("• ", color = ObsidianColors.CyanNeon, fontWeight = FontWeight.Bold)
                         Text(line, style = MaterialTheme.typography.bodyMedium, color = ObsidianColors.TextPrimary)
@@ -860,9 +876,9 @@ fun DashboardScreen(
                         .border(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
                         .padding(10.dp)
                 ) {
-                    Text("QUÉ NO TOCA:", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.EmeraldCool)
+                    Text(tr("profile_modal_not_touch").uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.EmeraldCool)
                     Spacer(Modifier.height(2.dp))
-                    Text(profile.whatItDoesNotTouch, style = MaterialTheme.typography.bodySmall, color = ObsidianColors.TextPrimary)
+                    Text(pText.whatItDoesNotTouch, style = MaterialTheme.typography.bodySmall, color = ObsidianColors.TextPrimary)
                 }
                 Spacer(Modifier.height(16.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -870,7 +886,7 @@ fun DashboardScreen(
                         onClick = onDismissProfilePreview,
                         modifier = Modifier.weight(1f),
                         shape = RoundedCornerShape(12.dp)
-                    ) { Text("Cancelar") }
+                    ) { Text(tr("cancel")) }
                     Button(
                         onClick = { onApplyProfile(profile) },
                         enabled = connected && !state.isBusy,
@@ -878,7 +894,7 @@ fun DashboardScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.CobaltElectric),
                         shape = RoundedCornerShape(12.dp)
                     ) {
-                        Text("Aplicar Perfil Ahora", fontWeight = FontWeight.Bold)
+                        Text(tr("profile_modal_confirm"), fontWeight = FontWeight.Bold)
                     }
                 }
                 Spacer(Modifier.height(12.dp))

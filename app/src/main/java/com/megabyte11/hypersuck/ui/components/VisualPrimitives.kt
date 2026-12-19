@@ -42,6 +42,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import com.megabyte11.hypersuck.core.i18n.tr
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -561,7 +562,7 @@ fun ObsidianSearchField(
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Limpiar búsqueda",
+                        contentDescription = tr("clear_search"),
                         tint = ObsidianColors.TextSecondary,
                         modifier = Modifier.size(18.dp)
                     )
