@@ -26,7 +26,7 @@
     "stock": "Stock",
     "optimized": "Optimized",
     "optional": "Optional",
-    "reboot_manual_badge": "After reboot",
+    "reboot_manual_badge": "Resets on reboot",
     "connect_shizuku_first": "Connect Shizuku first to run this action.",
     "error_prefix": "Error: {0}",
     "info_what_it_does": "What it does",
@@ -191,7 +191,7 @@
     "tweaks_hz_info_revert": "Tap 'Adaptive' right here.",
     "tweaks_status_opt": "Optimized",
     "tweaks_status_stock": "Stock",
-    "tweaks_badge_reboot": "After reboot",
+    "tweaks_badge_reboot": "Resets on reboot",
     "tweaks_info_reboot_note": "\n\nNote: HyperOS 4 resets this tweak on reboot. Use the manual 'Re-apply after reboot' button on Home after turning the phone back on.",
     "apps_title": "App Control",
     "apps_sub": "Sleep background apps without keeping Shizuku running",
@@ -1056,7 +1056,7 @@
     "post_reboot": {
       "name": "Re-apply after reboot",
       "tagline": "Manual: tap here after booting ({post_count} tweaks HyperOS 4 resets on reboot)",
-      "badge": "Re-apply after reboot",
+      "badge": "Resets on reboot",
       "whatItDoesList": [
         "Runs ONLY when you tap this button (0% background). Re-applies the {post_count} verified tweaks that HyperOS 4 resets on every boot.",
         "Turns off enable_ble_broadcast, fastconnect_service_cloud, and miao_xiang again (rewritten by com.xiaomi.bluetooth on boot).",

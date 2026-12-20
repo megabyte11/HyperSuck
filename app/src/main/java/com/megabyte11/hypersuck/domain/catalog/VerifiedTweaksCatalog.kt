@@ -68,7 +68,7 @@ object VerifiedTweaksCatalog {
             id = "ble_broadcast",
             title = "Apagar Difusión BLE Pasiva",
             shortDesc = "Apaga el broadcast Bluetooth de HyperOS en segundo plano.",
-            detailedInfo = "Apaga global.enable_ble_broadcast. HyperOS suele reactivarlo tras reiniciar, por eso se incluye en 'Re-aplicar Post-Reinicio'.",
+            detailedInfo = "Apaga global.enable_ble_broadcast. HyperOS suele reactivarlo tras reiniciar, por eso se incluye en 'Re-aplicar tras reiniciar'.",
             impactNote = "No afecta audífonos ni mandos Bluetooth normales.",
             revertNote = "Activar nuevamente (valor 1).",
             category = TweakCategory.BLE_ECOSYSTEM,

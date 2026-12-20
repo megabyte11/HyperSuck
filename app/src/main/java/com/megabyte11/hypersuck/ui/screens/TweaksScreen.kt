@@ -41,6 +41,7 @@ import com.megabyte11.hypersuck.ui.components.*
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
 import com.megabyte11.hypersuck.ui.viewmodel.MainUiState
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TweaksScreen(
     state: MainUiState,
@@ -278,7 +279,10 @@ fun TweaksScreen(
                             overflow = TextOverflow.Ellipsis
                         )
                         Spacer(Modifier.height(5.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
                             StatusPill(
                                 label = if (isOn) tr("tweaks_status_opt") else tr("tweaks_status_stock"),
                                 accent = if (isOn) catColor else ObsidianColors.TextMuted,

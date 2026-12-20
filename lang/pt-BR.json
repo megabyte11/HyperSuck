@@ -26,7 +26,7 @@
     "stock": "Padrão",
     "optimized": "Otimizado",
     "optional": "Opcional",
-    "reboot_manual_badge": "Após reiniciar",
+    "reboot_manual_badge": "Resetam ao reiniciar",
     "connect_shizuku_first": "Conecte o Shizuku primeiro para executar esta ação.",
     "error_prefix": "Erro: {0}",
     "info_what_it_does": "O que faz",
@@ -191,7 +191,7 @@
     "tweaks_hz_info_revert": "Toque em 'Adaptativo' aqui mesmo.",
     "tweaks_status_opt": "Otimizado",
     "tweaks_status_stock": "Padrão",
-    "tweaks_badge_reboot": "Após reiniciar",
+    "tweaks_badge_reboot": "Reseta ao reiniciar",
     "tweaks_info_reboot_note": "\n\nNota: O HyperOS 4 reseta este ajuste ao reiniciar. Use o botão manual 'Reaplicar após reiniciar' no Início depois de ligar o aparelho.",
     "apps_title": "Controle de Apps",
     "apps_sub": "Suspenda apps em 2.º plano sem manter o Shizuku ativo",
@@ -1056,7 +1056,7 @@
     "post_reboot": {
       "name": "Reaplicar após reiniciar",
       "tagline": "Manual: toque aqui após ligar ({post_count} ajustes que o HyperOS 4 reseta ao reiniciar)",
-      "badge": "Reaplicar após reiniciar",
+      "badge": "Resetam ao reiniciar",
       "whatItDoesList": [
         "Executa APENAS quando você toca neste botão (0% em segundo plano). Reaplica os {post_count} ajustes verificados que o HyperOS 4 reseta no boot.",
         "Desliga novamente enable_ble_broadcast, fastconnect_service_cloud e miao_xiang (reescritos por com.xiaomi.bluetooth ao iniciar).",

@@ -10,7 +10,7 @@ object QuickProfilesCatalog {
             id = "post_reboot",
             name = "Re-aplicar tras reiniciar",
             tagline = "Manual: toca aquí tras encender el equipo (${VerifiedTweaksCatalog.postRebootResetIds.size} ajustes que HyperOS 4 borra al reiniciar)",
-            badge = "Tras reiniciar",
+            badge = "Se restablecen al reiniciar",
             whatItDoesList = listOf(
                 "Solo se ejecuta cuando tocas este botón (0 % segundo plano). Re-aplica los ${VerifiedTweaksCatalog.postRebootResetIds.size} ajustes verificados que HyperOS 4 resetea al encender.",
                 "Apaga de nuevo enable_ble_broadcast, fastconnect_service_cloud y miao_xiang (que com.xiaomi.bluetooth reescribe al arrancar).",

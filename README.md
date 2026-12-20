@@ -85,7 +85,7 @@ HyperOS ships with aggressive passive BLE scans, background telemetry, self-waki
       <ul>
         <li>Sticky overrides for <strong>Android 17 AdServices / Privacy Sandbox</strong> (12 flags), <strong>Phantom Processes</strong>, internal profilers (<code>jank_monitor</code>, <code>latency_tracker</code>, <code>lock_profiling</code>, <code>looper/binder stats</code>), timezone/Autofill telemetry, <code>content_capture</code> 3-lock unbind, and <code>logcat -G 64K</code>.</li>
         <li>Non-destructive containment for <code>PowerInsight</code>, 7 hidden HyperOS daemons, and optional <code>xmsf</code>, plus <strong>19 BLE/HFP controls</strong>, 30 min background GPS throttle, DHCP Rapid Commit, native <strong>90 Hz / 60 Hz / Adaptive</strong> selector, and Bluetooth AOT.</li>
-        <li>Clear <code>Optimized</code> / <code>Stock</code> pills, explicit <strong>After reboot</strong> tags, and visible warning banners whenever a toggle has trade-offs.</li>
+        <li>Clear <code>Optimized</code> / <code>Stock</code> pills, explicit <strong>Resets on reboot</strong> tags, and visible warning banners whenever a toggle has trade-offs.</li>
       </ul>
     </td>
     <td width="50%" valign="top">

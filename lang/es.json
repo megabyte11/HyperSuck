@@ -26,7 +26,7 @@
     "stock": "Stock",
     "optimized": "Optimizado",
     "optional": "Opcional",
-    "reboot_manual_badge": "Tras reiniciar",
+    "reboot_manual_badge": "Se restablecen al reiniciar",
     "connect_shizuku_first": "Conecta Shizuku primero para ejecutar esta acción.",
     "error_prefix": "Error: {0}",
     "info_what_it_does": "Qué hace",
@@ -191,7 +191,7 @@
     "tweaks_hz_info_revert": "Toca 'Adaptativo' aquí mismo.",
     "tweaks_status_opt": "Optimizado",
     "tweaks_status_stock": "Stock",
-    "tweaks_badge_reboot": "Tras reiniciar",
+    "tweaks_badge_reboot": "Se restablece al reiniciar",
     "tweaks_info_reboot_note": "\n\nNota: HyperOS 4 resetea este ajuste al reiniciar. Usa el botón manual 'Re-aplicar tras reiniciar' en Inicio tras encender el equipo.",
     "apps_title": "Control de Apps",
     "apps_sub": "Duerme apps en 2.º plano sin dejar Shizuku activo",
@@ -462,7 +462,7 @@
     "ble_broadcast": {
       "title": "Apagar Difusión BLE Pasiva",
       "shortDesc": "Apaga el broadcast Bluetooth de HyperOS en segundo plano.",
-      "detailedInfo": "Apaga global.enable_ble_broadcast. HyperOS suele reactivarlo tras reiniciar, por eso se incluye en 'Re-aplicar Post-Reinicio'.",
+      "detailedInfo": "Apaga global.enable_ble_broadcast. HyperOS suele reactivarlo tras reiniciar, por eso se incluye en 'Re-aplicar tras reiniciar'.",
       "impactNote": "No afecta audífonos ni mandos Bluetooth normales.",
       "revertNote": "Activar nuevamente (valor 1).",
       "warningNote": ""
@@ -1056,7 +1056,7 @@
     "post_reboot": {
       "name": "Re-aplicar tras reiniciar",
       "tagline": "Manual: toca aquí tras encender el equipo ({post_count} ajustes que HyperOS 4 borra al reiniciar)",
-      "badge": "Tras reiniciar",
+      "badge": "Se restablecen al reiniciar",
       "whatItDoesList": [
         "Solo se ejecuta cuando tocas este botón (0 % segundo plano). Re-aplica los {post_count} ajustes verificados que HyperOS 4 resetea al encender.",
         "Apaga de nuevo enable_ble_broadcast, fastconnect_service_cloud y miao_xiang (que com.xiaomi.bluetooth reescribe al arrancar).",
