@@ -182,7 +182,8 @@ class BatteryTrackerRepository(
         for (rawLine in rawHistory.lineSequence()) {
             if (rawLine.contains("Current proc-state map")) break
 
-            TIME_REGEX.find(rawLine)?.let { tm ->
+            val tm = TIME_REGEX.find(rawLine)
+            if (tm != null) {
                 year = tm.groupValues[1].toIntOrNull() ?: year
                 lastMonth = tm.groupValues[2].toIntOrNull() ?: lastMonth
                 continue

@@ -117,14 +117,16 @@ class MainActivity : ComponentActivity() {
                             AnimatedContent(
                                 targetState = if (showBatteryTracker) null else currentTab,
                                 transitionSpec = {
-                                    if (targetState == null) {
+                                    val target = targetState
+                                    val initial = initialState
+                                    if (target == null) {
                                         (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 8 } + fadeIn(tween(220))) togetherWith
                                             (slideOutHorizontally(tween(180)) { -it / 12 } + fadeOut(tween(150)))
-                                    } else if (initialState == null) {
+                                    } else if (initial == null) {
                                         (slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { -it / 12 } + fadeIn(tween(200))) togetherWith
                                             (slideOutHorizontally(tween(200)) { it / 8 } + fadeOut(tween(160)))
                                     } else {
-                                        val forward = targetState.ordinal >= initialState.ordinal
+                                        val forward = target.ordinal >= initial.ordinal
                                         if (forward) {
                                             (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 10 } + fadeIn(tween(240))) togetherWith
                                                 (slideOutHorizontally(tween(190)) { -it / 12 } + fadeOut(tween(160)))
