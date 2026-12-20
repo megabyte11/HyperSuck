@@ -48,6 +48,7 @@ fun MaintenanceScreen(
     onLoadCompiledApps: () -> Unit,
     onCompileApp: (String, String, String) -> Unit,
     onCompileAllApps: (String) -> Unit,
+    onOpenBatteryTracker: () -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
@@ -68,7 +69,33 @@ fun MaintenanceScreen(
                 icon = Icons.Rounded.Storage,
                 title = tr("disk_title"),
                 subtitle = tr("disk_sub", tel.storageType),
-                accent = ObsidianColors.AmberWarn
+                accent = ObsidianColors.AmberWarn,
+                trailing = {
+                    Row(
+                        modifier = Modifier
+                            .tactilePressScale()
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(ObsidianColors.EmeraldCool.copy(alpha = 0.14f))
+                            .border(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                            .clickable(onClick = onOpenBatteryTracker)
+                            .padding(horizontal = 9.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(
+                            Icons.Rounded.Battery5Bar,
+                            contentDescription = tr("bat_open_btn"),
+                            tint = ObsidianColors.EmeraldCool,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = tr("bat_short_label"),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ObsidianColors.EmeraldCool
+                        )
+                    }
+                }
             )
         }
 

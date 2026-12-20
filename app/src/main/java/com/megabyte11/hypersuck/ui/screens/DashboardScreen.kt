@@ -58,6 +58,7 @@ fun DashboardScreen(
     onRestoreBackup: () -> Unit,
     onRestoreFullSystemAndApps: () -> Unit,
     onRunBackgroundAudit: () -> Unit,
+    onOpenBatteryTracker: () -> Unit,
     onDismissUpdate: () -> Unit,
     onToggleLiveAudit: () -> Unit,
     onOpenDebugConsole: () -> Unit,
@@ -209,10 +210,45 @@ fun DashboardScreen(
                     )
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = if (connected) tel.deviceModel else "HyperSuck",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = if (connected) tel.deviceModel else "HyperSuck",
+                                style = MaterialTheme.typography.headlineMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Row(
+                                modifier = Modifier
+                                    .tactilePressScale()
+                                    .clip(CircleShape)
+                                    .background(ObsidianColors.EmeraldCool.copy(alpha = 0.14f))
+                                    .border(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.5f), CircleShape)
+                                    .clickable(onClick = onOpenBatteryTracker)
+                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    Icons.Rounded.Battery5Bar,
+                                    contentDescription = tr("bat_open_btn"),
+                                    tint = ObsidianColors.EmeraldCool,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(Modifier.width(3.dp))
+                                Text(
+                                    text = if (tel.batteryLevel > 0) "${tel.batteryLevel}% · ${tr("bat_short_label")}" else tr("bat_short_label"),
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ObsidianColors.EmeraldCool,
+                                    maxLines = 1
+                                )
+                            }
+                        }
                         Text(
                             text = if (connected) {
                                 buildString {
@@ -569,6 +605,19 @@ fun DashboardScreen(
         // ==================== LIVE WAKEUPS, SYNCS & JOBS AUDITOR ====================
         item {
             val audit = state.backgroundAudit
+            var auditFilter by remember { mutableStateOf("USER") }
+            var expandWakeups by remember { mutableStateOf(false) }
+            var expandJobs by remember { mutableStateOf(false) }
+
+            val filteredWakeups = remember(audit.wakeups, auditFilter) {
+                if (auditFilter == "USER") audit.wakeups.filter { !it.isSystemApp } else audit.wakeups
+            }
+            val filteredJobs = remember(audit.pendingJobs, auditFilter) {
+                if (auditFilter == "USER") audit.pendingJobs.filter { !it.isSystemApp } else audit.pendingJobs
+            }
+            val shownWakeups = if (expandWakeups) filteredWakeups else filteredWakeups.take(15)
+            val shownJobs = if (expandJobs) filteredJobs else filteredJobs.take(15)
+
             ObsidianGlassCard(
                 modifier = Modifier.animateContentSize(),
                 accentBorder = ObsidianColors.VioletCyber.copy(alpha = 0.45f)
@@ -615,27 +664,83 @@ fun DashboardScreen(
                 ) {
                     Column {
                         Spacer(Modifier.height(10.dp))
-                        Text(tr("audit_top_wakeups"), fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.AmberWarn)
-                        Spacer(Modifier.height(4.dp))
-                        if (audit.topWakeups.isEmpty()) {
-                            Text(tr("audit_no_wakeups"), style = MaterialTheme.typography.bodySmall)
+                        ObsidianSegmentedBar(
+                            options = listOf(
+                                SegmentOption("USER", tr("audit_filter_user"), Icons.Rounded.Person, ObsidianColors.EmeraldCool),
+                                SegmentOption("ALL", tr("audit_filter_all"), Icons.Rounded.Layers, ObsidianColors.VioletCyber)
+                            ),
+                            selected = auditFilter,
+                            compact = true,
+                            onSelect = {
+                                auditFilter = it
+                                expandWakeups = false
+                                expandJobs = false
+                            }
+                        )
+
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = "${tr("audit_top_wakeups")} (${filteredWakeups.size})",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ObsidianColors.AmberWarn
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        if (shownWakeups.isEmpty()) {
+                            Text(
+                                text = if (auditFilter == "USER") tr("audit_no_user_wakeups") else tr("audit_no_wakeups"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ObsidianColors.TextMuted
+                            )
                         } else {
-                            audit.topWakeups.forEach { w ->
+                            shownWakeups.forEach { w ->
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = w.packageName,
-                                        fontSize = 12.sp,
-                                        color = ObsidianColors.TextPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
+                                    RealAppIcon(
+                                        packageName = w.packageName,
+                                        fallbackIcon = if (w.isSystemApp) Icons.Rounded.Memory else Icons.Rounded.Apps,
+                                        accent = ObsidianColors.AmberWarn,
+                                        size = 34.dp
                                     )
+                                    Spacer(Modifier.width(9.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = w.appLabel.ifBlank { w.packageName },
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = ObsidianColors.TextPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = w.packageName,
+                                            fontSize = 10.sp,
+                                            color = ObsidianColors.TextMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                     Spacer(Modifier.width(8.dp))
                                     Text(
                                         text = tr("audit_wakes_fmt", w.wakeups, w.runningTime),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ObsidianColors.AmberWarn,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            if (filteredWakeups.size > 15) {
+                                TextButton(
+                                    onClick = { expandWakeups = !expandWakeups },
+                                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                                ) {
+                                    Text(
+                                        text = if (expandWakeups) tr("audit_show_less") else tr("audit_show_all", filteredWakeups.size),
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = ObsidianColors.AmberWarn
@@ -644,26 +749,69 @@ fun DashboardScreen(
                             }
                         }
 
-                        if (audit.topPendingJobs.isNotEmpty()) {
-                            Spacer(Modifier.height(8.dp))
-                            Text(tr("audit_top_jobs"), fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.CyanNeon)
-                            Spacer(Modifier.height(4.dp))
-                            audit.topPendingJobs.forEach { (pkg, cnt) ->
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            text = "${tr("audit_top_jobs")} (${filteredJobs.size})",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ObsidianColors.CyanNeon
+                        )
+                        Spacer(Modifier.height(5.dp))
+                        if (shownJobs.isEmpty()) {
+                            Text(
+                                text = tr("audit_no_jobs"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ObsidianColors.TextMuted
+                            )
+                        } else {
+                            shownJobs.forEach { j ->
                                 Row(
-                                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = 4.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Text(
-                                        text = pkg,
-                                        fontSize = 12.sp,
-                                        color = ObsidianColors.TextSecondary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.weight(1f)
+                                    RealAppIcon(
+                                        packageName = j.packageName,
+                                        fallbackIcon = if (j.isSystemApp) Icons.Rounded.Memory else Icons.Rounded.WorkHistory,
+                                        accent = ObsidianColors.CyanNeon,
+                                        size = 34.dp
                                     )
+                                    Spacer(Modifier.width(9.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = j.appLabel.ifBlank { j.packageName },
+                                            fontSize = 12.5.sp,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = ObsidianColors.TextPrimary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        Text(
+                                            text = j.packageName,
+                                            fontSize = 10.sp,
+                                            color = ObsidianColors.TextMuted,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        text = tr("audit_jobs_fmt", cnt),
+                                        text = tr("audit_jobs_fmt", j.jobCount),
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ObsidianColors.CyanNeon,
+                                        maxLines = 1
+                                    )
+                                }
+                            }
+                            if (filteredJobs.size > 15) {
+                                TextButton(
+                                    onClick = { expandJobs = !expandJobs },
+                                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                                ) {
+                                    Text(
+                                        text = if (expandJobs) tr("audit_show_less") else tr("audit_show_all", filteredJobs.size),
                                         fontSize = 11.5.sp,
                                         fontWeight = FontWeight.SemiBold,
                                         color = ObsidianColors.CyanNeon

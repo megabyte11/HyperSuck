@@ -8,6 +8,7 @@ import com.megabyte11.hypersuck.core.i18n.LanguageManager
 import com.megabyte11.hypersuck.core.shizuku.ShizukuPackageManager
 import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
 import com.megabyte11.hypersuck.data.repository.AppContainmentRepository
+import com.megabyte11.hypersuck.data.repository.BatteryTrackerRepository
 import com.megabyte11.hypersuck.data.repository.DebloatRepository
 import com.megabyte11.hypersuck.data.repository.GamingStorageRepository
 import com.megabyte11.hypersuck.data.repository.OptimizationRepository
@@ -31,6 +32,8 @@ class HyperSuckApp : Application() {
         private set
     lateinit var gamingStorageRepository: GamingStorageRepository
         private set
+    lateinit var batteryTrackerRepository: BatteryTrackerRepository
+        private set
     lateinit var languageManager: LanguageManager
         private set
 
@@ -44,10 +47,11 @@ class HyperSuckApp : Application() {
         shizukuClient = ShizukuShellClient(this)
         shizukuPackageManager = ShizukuPackageManager(this)
         snapshotManager = SnapshotManager(this)
-        telemetryRepository = SystemTelemetryRepository(shizukuClient)
+        telemetryRepository = SystemTelemetryRepository(this, shizukuClient)
         optimizationRepository = OptimizationRepository(shizukuClient, snapshotManager)
         debloatRepository = DebloatRepository(shizukuClient, shizukuPackageManager)
         containmentRepository = AppContainmentRepository(this, shizukuClient)
         gamingStorageRepository = GamingStorageRepository(this, shizukuClient)
+        batteryTrackerRepository = BatteryTrackerRepository(this, shizukuClient)
     }
 }

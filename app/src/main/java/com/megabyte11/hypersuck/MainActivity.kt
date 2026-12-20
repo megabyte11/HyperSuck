@@ -2,6 +2,7 @@ package com.megabyte11.hypersuck
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -60,7 +61,12 @@ class MainActivity : ComponentActivity() {
                     val state by viewModel.state.collectAsStateWithLifecycle()
                     val snackbarHostState = remember { SnackbarHostState() }
                     var currentTab by remember { mutableStateOf(AppTab.DASHBOARD) }
+                    var showBatteryTracker by remember { mutableStateOf(false) }
                     var showLanguageSheet by remember { mutableStateOf(false) }
+
+                    BackHandler(enabled = showBatteryTracker) {
+                        showBatteryTracker = false
+                    }
                     val hazeState = remember { HazeState() }
                     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -94,7 +100,10 @@ class MainActivity : ComponentActivity() {
                                     currentTab = currentTab,
                                     hazeState = hazeState,
                                     currentLanguage = appStrings.pack,
-                                    onSelect = { currentTab = it },
+                                    onSelect = {
+                                        showBatteryTracker = false
+                                        currentTab = it
+                                    },
                                     onOpenLanguagePicker = { showLanguageSheet = true }
                                 )
                             }
@@ -106,20 +115,38 @@ class MainActivity : ComponentActivity() {
                                     .padding(top = innerPadding.calculateTopPadding())
                             ) {
                             AnimatedContent(
-                                targetState = currentTab,
+                                targetState = if (showBatteryTracker) null else currentTab,
                                 transitionSpec = {
-                                    val forward = targetState.ordinal >= initialState.ordinal
-                                    if (forward) {
-                                        (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 10 } + fadeIn(tween(240))) togetherWith
-                                            (slideOutHorizontally(tween(190)) { -it / 12 } + fadeOut(tween(160)))
+                                    if (targetState == null) {
+                                        (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 8 } + fadeIn(tween(220))) togetherWith
+                                            (slideOutHorizontally(tween(180)) { -it / 12 } + fadeOut(tween(150)))
+                                    } else if (initialState == null) {
+                                        (slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { -it / 12 } + fadeIn(tween(200))) togetherWith
+                                            (slideOutHorizontally(tween(200)) { it / 8 } + fadeOut(tween(160)))
                                     } else {
-                                        (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { -it / 10 } + fadeIn(tween(240))) togetherWith
-                                            (slideOutHorizontally(tween(190)) { it / 12 } + fadeOut(tween(160)))
+                                        val forward = targetState.ordinal >= initialState.ordinal
+                                        if (forward) {
+                                            (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { it / 10 } + fadeIn(tween(240))) togetherWith
+                                                (slideOutHorizontally(tween(190)) { -it / 12 } + fadeOut(tween(160)))
+                                        } else {
+                                            (slideInHorizontally(tween(260, easing = FastOutSlowInEasing)) { -it / 10 } + fadeIn(tween(240))) togetherWith
+                                                (slideOutHorizontally(tween(190)) { it / 12 } + fadeOut(tween(160)))
+                                        }
                                     }
                                 },
                                 label = "tabTransition"
                             ) { activeTab ->
                                 when (activeTab) {
+                                    null -> BatteryTrackerScreen(
+                                        state = state,
+                                        onBack = { showBatteryTracker = false },
+                                        onRefresh = viewModel::refreshBatteryTracker,
+                                        onSelectCycle = viewModel::selectBatteryCycle,
+                                        onDeleteCycle = viewModel::deleteBatteryCycle,
+                                        onClearAll = viewModel::clearBatteryCycles,
+                                        onShowInfo = viewModel::showInfo
+                                    )
+
                                     AppTab.DASHBOARD -> DashboardScreen(
                                         state = state,
                                         onConnectShizuku = viewModel::requestShizukuConnect,
@@ -131,6 +158,7 @@ class MainActivity : ComponentActivity() {
                                         onRestoreBackup = viewModel::restoreOriginalBackup,
                                         onRestoreFullSystemAndApps = viewModel::restoreFullSystemAndApps,
                                         onRunBackgroundAudit = viewModel::runBackgroundAudit,
+                                        onOpenBatteryTracker = { showBatteryTracker = true },
                                         onDismissUpdate = viewModel::dismissUpdateBanner,
                                         onToggleLiveAudit = viewModel::toggleLiveAutoAudit,
                                         onOpenDebugConsole = viewModel::openDebugConsole,
@@ -190,6 +218,7 @@ class MainActivity : ComponentActivity() {
                                         onLoadCompiledApps = viewModel::loadCompiledApps,
                                         onCompileApp = viewModel::compileApp,
                                         onCompileAllApps = viewModel::compileAllApps,
+                                        onOpenBatteryTracker = { showBatteryTracker = true },
                                         onShowInfo = viewModel::showInfo
                                     )
                                 }

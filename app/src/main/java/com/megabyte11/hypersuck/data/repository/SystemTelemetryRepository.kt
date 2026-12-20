@@ -1,12 +1,45 @@
 package com.megabyte11.hypersuck.data.repository
 
+import android.content.Context
+import android.content.pm.ApplicationInfo
 import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
 import com.megabyte11.hypersuck.domain.model.BackgroundAuditReport
 import com.megabyte11.hypersuck.domain.model.DeviceTelemetry
 import com.megabyte11.hypersuck.domain.model.JoyoseLiveInfo
+import com.megabyte11.hypersuck.domain.model.PendingJobEntry
 import com.megabyte11.hypersuck.domain.model.WakeupEntry
+import java.util.concurrent.ConcurrentHashMap
 
-class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
+class SystemTelemetryRepository(
+    private val context: Context,
+    private val shell: ShizukuShellClient
+) {
+    private val appMetaCache = ConcurrentHashMap<String, Pair<String, Boolean>>()
+
+    private fun resolveAppMeta(packageName: String): Pair<String, Boolean> {
+        appMetaCache[packageName]?.let { return it }
+        val resolved = runCatching {
+            if (packageName == "android") {
+                "Android System" to true
+            } else {
+                val pm = context.packageManager
+                val info = pm.getApplicationInfo(packageName, 0)
+                val label = pm.getApplicationLabel(info).toString().ifBlank { packageName }
+                val isCore = packageName in CORE_SYSTEM_PACKAGES ||
+                    CORE_SYSTEM_PREFIXES.any { packageName.startsWith(it) } ||
+                    ((info.flags and ApplicationInfo.FLAG_SYSTEM) != 0 &&
+                        pm.getLaunchIntentForPackage(packageName) == null)
+                label to isCore
+            }
+        }.getOrElse {
+            val isCore = packageName in CORE_SYSTEM_PACKAGES ||
+                CORE_SYSTEM_PREFIXES.any { packageName.startsWith(it) }
+            val fallbackLabel = if (packageName == "android") "Android System" else packageName
+            fallbackLabel to isCore
+        }
+        appMetaCache[packageName] = resolved
+        return resolved
+    }
 
     suspend fun readTelemetry(): DeviceTelemetry {
         val script = """
@@ -187,55 +220,118 @@ class SystemTelemetryRepository(private val shell: ShizukuShellClient) {
     suspend fun readBackgroundAuditReport(): BackgroundAuditReport {
         val script = """
             echo "<<<WAKEUPS>>>"
-            dumpsys alarm 2>/dev/null | awk '/Alarm Stats:/,0' | grep -E "^  (u0a[0-9]+|1000|system):" | sed 's/^  //;s/:$//'
+            dumpsys alarm 2>/dev/null | awk '/Alarm Stats:/,0' | grep -E "^  (u0a[0-9]+|[0-9]+|system):" | sed 's/^  //;s/:${'$'}//'
             echo "<<<SYNCS>>>"
             dumpsys content 2>/dev/null | grep -c '] PERIODIC'
             echo "<<<JOBS>>>"
-            dumpsys jobscheduler 2>/dev/null | grep -E "JOB #[a-z0-9_]+/" | grep -oE "[a-zA-Z0-9_]+\.[a-zA-Z0-9_.]+" | grep -vE "^android\.app\.job" | sort | uniq -c | sort -rn | head -n 5
+            dumpsys jobscheduler 2>/dev/null | grep -E "^  JOB "
         """.trimIndent()
         val res = shell.exec(script)
-        if (!res.isSuccess && res.stdout.isBlank()) return BackgroundAuditReport(auditedAtMs = System.currentTimeMillis())
+        if (!res.isSuccess && res.stdout.isBlank()) {
+            return BackgroundAuditReport(auditedAtMs = System.currentTimeMillis())
+        }
 
-        val wakeups = mutableListOf<WakeupEntry>()
+        val wakeupMap = mutableMapOf<String, WakeupEntry>()
         var totalSyncs = 0
-        val jobs = mutableListOf<Pair<String, Int>>()
+        val jobCounts = mutableMapOf<String, Int>()
         var section = ""
 
         val wakeupRegex = Regex("^[^:]+:(\\S+)\\s+(\\S+)\\s+running,\\s+(\\d+)\\s+wakeups")
-        val jobRegex = Regex("^\\s*(\\d+)\\s+(\\S+)")
 
-        res.stdout.lines().forEach { line ->
-            when (line.trim()) {
+        res.stdout.lineSequence().forEach { rawLine ->
+            val line = rawLine.trim()
+            when (line) {
                 "<<<WAKEUPS>>>" -> section = "W"
                 "<<<SYNCS>>>" -> section = "S"
                 "<<<JOBS>>>" -> section = "J"
                 else -> when (section) {
-                    "W" -> wakeupRegex.find(line.trim())?.let { m ->
+                    "W" -> wakeupRegex.find(line)?.let { m ->
+                        val pkg = m.groupValues[1]
+                        val runTime = m.groupValues[2]
                         val count = m.groupValues[3].toIntOrNull() ?: 0
                         if (count > 0) {
-                            wakeups.add(
-                                WakeupEntry(
-                                    packageName = m.groupValues[1],
-                                    runningTime = m.groupValues[2],
-                                    wakeups = count
+                            val existing = wakeupMap[pkg]
+                            if (existing != null) {
+                                wakeupMap[pkg] = existing.copy(wakeups = existing.wakeups + count)
+                            } else {
+                                val (label, isSys) = resolveAppMeta(pkg)
+                                wakeupMap[pkg] = WakeupEntry(
+                                    packageName = pkg,
+                                    wakeups = count,
+                                    runningTime = runTime,
+                                    appLabel = label,
+                                    isSystemApp = isSys
                                 )
-                            )
+                            }
                         }
                     }
-                    "S" -> line.trim().toIntOrNull()?.let { totalSyncs = it }
-                    "J" -> jobRegex.find(line)?.let { m ->
-                        val cnt = m.groupValues[1].toIntOrNull() ?: 0
-                        if (cnt > 0) jobs.add(m.groupValues[2] to cnt)
+                    "S" -> line.toIntOrNull()?.let { totalSyncs = it }
+                    "J" -> if (line.startsWith("JOB ")) {
+                        val pkg = extractJobPackageName(line)
+                        if (pkg.isNotBlank()) {
+                            jobCounts[pkg] = (jobCounts[pkg] ?: 0) + 1
+                        }
                     }
                 }
             }
         }
 
+        val jobs = jobCounts.entries
+            .map { (pkg, cnt) ->
+                val (label, isSys) = resolveAppMeta(pkg)
+                PendingJobEntry(
+                    packageName = pkg,
+                    jobCount = cnt,
+                    appLabel = label,
+                    isSystemApp = isSys
+                )
+            }
+            .sortedByDescending { it.jobCount }
+
         return BackgroundAuditReport(
-            topWakeups = wakeups.sortedByDescending { it.wakeups }.take(5),
+            wakeups = wakeupMap.values.sortedByDescending { it.wakeups },
             totalPeriodicSyncs = totalSyncs,
-            topPendingJobs = jobs.take(5),
+            pendingJobs = jobs,
             auditedAtMs = System.currentTimeMillis()
+        )
+    }
+
+    private fun extractJobPackageName(jobLine: String): String {
+        val tok = jobLine.substringAfterLast(' ').trim()
+        if (tok.isBlank()) return ""
+        val beforeSlash = tok.substringBefore('/').substringAfterLast('@').trim()
+        if (beforeSlash.contains('.')) return beforeSlash
+        val afterColon = tok.substringAfterLast(':').trim()
+        if (afterColon == "android" || afterColon.contains('.')) return afterColon
+        return "android"
+    }
+
+    companion object {
+        private val CORE_SYSTEM_PACKAGES = setOf(
+            "android",
+            "com.android.systemui",
+            "com.google.android.gms",
+            "com.xiaomi.xmsf",
+            "com.miui.securitycenter",
+            "com.miui.powerkeeper",
+            "com.android.settings",
+            "com.android.phone",
+            "com.android.bluetooth",
+            "com.android.permissioncontroller",
+            "com.android.verifier",
+            "com.google.android.permissioncontroller",
+            "com.google.android.verifier",
+            "com.google.android.as",
+            "com.google.android.aicore",
+            "com.xiaomi.joyose",
+            "com.miui.aod",
+            "com.miui.daemon"
+        )
+        private val CORE_SYSTEM_PREFIXES = listOf(
+            "com.android.providers.",
+            "com.android.networkstack",
+            "com.google.android.networkstack",
+            "com.google.android.providers."
         )
     }
 }

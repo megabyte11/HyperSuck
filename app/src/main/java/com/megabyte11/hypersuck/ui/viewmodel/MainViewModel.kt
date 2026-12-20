@@ -38,6 +38,7 @@ data class MainUiState(
     val showCelebrationMascot: Boolean = false,
     val availableUpdate: AppUpdateInfo? = null,
     val backgroundAudit: BackgroundAuditReport = BackgroundAuditReport(),
+    val batteryTracker: BatteryTrackerUiState = BatteryTrackerUiState(),
     val fixedPerformanceMode: Boolean = false
 )
 
@@ -71,6 +72,19 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         viewModelScope.launch {
             app.shizukuClient.engineMode.collect { mode ->
                 _state.update { it.copy(shizukuEngineMode = mode) }
+            }
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val saved = app.batteryTrackerRepository.loadSavedCycles()
+            if (saved.isNotEmpty()) {
+                _state.update { cur ->
+                    cur.copy(
+                        batteryTracker = cur.batteryTracker.copy(
+                            cycles = saved,
+                            selectedCycleId = cur.batteryTracker.selectedCycleId ?: saved.first().id
+                        )
+                    )
+                }
             }
         }
         viewModelScope.launch(Dispatchers.IO) {
@@ -218,6 +232,73 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
     fun runBackgroundAudit() = runBusy(s("vm_auditing_bg")) {
         val report = app.telemetryRepository.readBackgroundAuditReport()
         _state.update { it.copy(backgroundAudit = report) }
+    }
+
+    fun refreshBatteryTracker() {
+        if (_state.value.shizukuStatus != ShizukuStatus.CONNECTED) {
+            _snackbar.tryEmit(s("connect_shizuku_first"))
+            return
+        }
+        if (_state.value.batteryTracker.isLoading) return
+        viewModelScope.launch(Dispatchers.IO) {
+            _state.update { it.copy(batteryTracker = it.batteryTracker.copy(isLoading = true, errorMessage = null)) }
+            try {
+                val res = app.batteryTrackerRepository.refreshCyclesFromSystem()
+                _state.update { cur ->
+                    val prevSel = cur.batteryTracker.selectedCycleId
+                    val newSel = when {
+                        prevSel != null && res.cycles.any { it.id == prevSel } -> prevSel
+                        else -> res.cycles.firstOrNull { it.dropPct >= 10 }?.id ?: res.cycles.firstOrNull()?.id
+                    }
+                    cur.copy(
+                        batteryTracker = BatteryTrackerUiState(
+                            isLoading = false,
+                            isCurrentlyPlugged = res.isCurrentlyPlugged,
+                            currentBatteryPct = res.currentBatteryPct,
+                            cycles = res.cycles,
+                            selectedCycleId = newSel,
+                            lastUpdatedMs = System.currentTimeMillis(),
+                            errorMessage = res.errorMessage
+                        )
+                    )
+                }
+            } catch (t: Throwable) {
+                _state.update {
+                    it.copy(
+                        batteryTracker = it.batteryTracker.copy(
+                            isLoading = false,
+                            errorMessage = t.message
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    fun selectBatteryCycle(cycleId: String) {
+        _state.update { cur ->
+            cur.copy(batteryTracker = cur.batteryTracker.copy(selectedCycleId = cycleId))
+        }
+    }
+
+    fun deleteBatteryCycle(cycleId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val updated = app.batteryTrackerRepository.deleteCycle(cycleId)
+            _state.update { cur ->
+                val sel = cur.batteryTracker.selectedCycleId?.takeIf { id -> updated.any { it.id == id } }
+                    ?: updated.firstOrNull()?.id
+                cur.copy(batteryTracker = cur.batteryTracker.copy(cycles = updated, selectedCycleId = sel))
+            }
+        }
+    }
+
+    fun clearBatteryCycles() {
+        viewModelScope.launch(Dispatchers.IO) {
+            val updated = app.batteryTrackerRepository.clearAllCycles()
+            _state.update { cur ->
+                cur.copy(batteryTracker = cur.batteryTracker.copy(cycles = updated, selectedCycleId = null))
+            }
+        }
     }
 
     fun loadCompiledApps() = runBusy(s("vm_loading_art")) {

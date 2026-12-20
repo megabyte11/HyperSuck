@@ -68,13 +68,22 @@ data class JoyoseLiveInfo(
 data class WakeupEntry(
     val packageName: String,
     val wakeups: Int,
-    val runningTime: String
+    val runningTime: String,
+    val appLabel: String = "",
+    val isSystemApp: Boolean = false
+)
+
+data class PendingJobEntry(
+    val packageName: String,
+    val jobCount: Int,
+    val appLabel: String = "",
+    val isSystemApp: Boolean = false
 )
 
 data class BackgroundAuditReport(
-    val topWakeups: List<WakeupEntry> = emptyList(),
+    val wakeups: List<WakeupEntry> = emptyList(),
     val totalPeriodicSyncs: Int = 0,
-    val topPendingJobs: List<Pair<String, Int>> = emptyList(),
+    val pendingJobs: List<PendingJobEntry> = emptyList(),
     val auditedAtMs: Long = 0L
 )
 
