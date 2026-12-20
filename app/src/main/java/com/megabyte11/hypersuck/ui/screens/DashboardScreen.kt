@@ -182,9 +182,11 @@ fun DashboardScreen(
                 cornerRadius = 20.dp
             ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier.clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
                         ) {
@@ -195,19 +197,19 @@ fun DashboardScreen(
                                 secretTapCount = 0
                                 onOpenDebugConsole()
                             }
-                        },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    MascotSlot(
-                        drawableRes = mascotRes,
-                        slotLabel = tr("dash_mascot"),
-                        size = 94.dp,
-                        accent = when {
-                            !connected -> ObsidianColors.VioletCyber
-                            state.showCelebrationMascot -> ObsidianColors.EmeraldCool
-                            else -> ObsidianColors.CyanNeon
                         }
-                    )
+                    ) {
+                        MascotSlot(
+                            drawableRes = mascotRes,
+                            slotLabel = tr("dash_mascot"),
+                            size = 94.dp,
+                            accent = when {
+                                !connected -> ObsidianColors.VioletCyber
+                                state.showCelebrationMascot -> ObsidianColors.EmeraldCool
+                                else -> ObsidianColors.CyanNeon
+                            }
+                        )
+                    }
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(

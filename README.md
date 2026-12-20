@@ -14,7 +14,7 @@
 ![Tested on POCO X7 Pro 12GB](https://img.shields.io/badge/Tested_on-POCO_X7_Pro_(12_GB_RAM)-10B981?style=flat-square&logo=xiaomi&logoColor=white)
 ![HyperOS 4](https://img.shields.io/badge/HyperOS-4.0_%7C_Android_17-0EA5E9?style=flat-square)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
-![APK Size](https://img.shields.io/badge/Release_APK-~4.0_MB-F59E0B?style=flat-square)
+![APK Size](https://img.shields.io/badge/Release_APK-~4.1_MB-F59E0B?style=flat-square)
 ![Languages](https://img.shields.io/badge/i18n-ES_%7C_EN_%7C_PT--BR-00C896?style=flat-square)
 
 <br />
@@ -64,7 +64,8 @@ HyperOS ships with aggressive passive BLE scans, background telemetry, self-waki
       <h3>📊 1. Home & Live Auditor</h3>
       <ul>
         <li>Live hardware telemetry (SoC, GPU, flash type), Battery/CPU temperature, <strong>Predictive Thermal Headroom (30 s)</strong>, physical RAM + ZRAM, and active <code>ServiceRecord</code> count.</li>
-        <li><strong>Wakeups, Syncs & Jobs Auditor</strong> to pinpoint which apps wake your CPU most often since boot.</li>
+        <li><strong>Dedicated Battery / SOT Tracker (0% background):</strong> 1-tap pill in the Hero HUD &amp; Disk header opens a standalone screen reading native <code>dumpsys batterystats --history</code> on demand for 10% drop breakdowns, active/idle drain rates, and local saved cycle history.</li>
+        <li><strong>Upgraded Wakeups, Syncs &amp; Jobs Auditor:</strong> real cached app icons, readable labels, accurate WorkManager/SyncManager job parsing, <em>User Apps | All (System)</em> filter, Top 15 view, and expandable full list.</li>
         <li><strong>Quick Profiles:</strong> manual <em>Re-apply after reboot</em> (15 verified tweaks HyperOS 4 resets on boot), <em>Master Plan Battery + Smoothness</em>, and <em>Privacy & Zero Scans Only</em>.</li>
         <li>Automatic JSON backup, <strong>1-tap Full Restore</strong> (tweaks + apps back to Free), and lightweight GitHub Releases update checker (0% background).</li>
       </ul>
@@ -136,7 +137,7 @@ HyperOS ships with aggressive passive BLE scans, background telemetry, self-waki
    - Enable *Developer options* → *Wireless debugging* and follow the pairing steps inside Shizuku until it says **"Shizuku is running"**.
    - *(On Xiaomi/POCO, also enable **"USB debugging (Security settings)"** if prompted).*
 3. **Download & install HyperSuck:**
-   - Grab **`HyperSuck-vX.X.X.apk`** (~4.0 MB) from [**Releases**](https://github.com/megabyte11/HyperSuck/releases/latest).
+   - Grab **`HyperSuck-vX.X.X.apk`** (~4.1 MB) from [**Releases**](https://github.com/megabyte11/HyperSuck/releases/latest).
 4. **Connect, optimize, and disconnect:**
    - Open HyperSuck, tap **Connect Shizuku**, grant permission, review any changes, and disconnect Shizuku when done.
 
