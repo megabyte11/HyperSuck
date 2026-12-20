@@ -915,20 +915,6 @@ object VerifiedTweaksCatalog {
 
         // ==================== 5. ANDROID 17 ENGINE & DOZE ====================
         TweakItem(
-            id = "abusive_drain_restrict",
-            title = "Activar Auto-Restricción de Drenaje",
-            shortDesc = "Activa la protección nativa de AOSP que Xiaomi traía en false.",
-            detailedInfo = "Aplica device_config put activity_manager bg_current_drain_auto_restrict_abusive_apps_enabled true. Verificado aceptado y persistente tras reinicio en HyperOS 4.",
-            impactNote = "Si una app drena batería de forma anormal en segundo plano, Android la frena automáticamente.",
-            revertNote = "Cambiar a false.",
-            category = TweakCategory.ANDROID_ENGINE,
-            backend = TweakBackend.DEVICE_CONFIG,
-            namespace = "activity_manager",
-            key = "bg_current_drain_auto_restrict_abusive_apps_enabled",
-            optimizedValue = "true",
-            defaultValue = "false"
-        ),
-        TweakItem(
             id = "phantom_procs_off",
             title = "Liberar Phantom Processes (Sticky Android 17)",
             shortDesc = "Sube el límite real de subprocesos de 32 a 2147483647 (inmune a reinicios).",

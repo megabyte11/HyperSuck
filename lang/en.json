@@ -955,14 +955,6 @@
       "revertNote": "Toggle off to restore blur instantly (0).",
       "warningNote": "Visual: turns Control Center & dialogs solid gray (no blur)"
     },
-    "abusive_drain_restrict": {
-      "title": "Auto-Restrict Abusive Drain",
-      "shortDesc": "Enables AOSP's native battery abuse protection (stock false on Xiaomi).",
-      "detailedInfo": "Sets device_config activity_manager bg_current_drain_auto_restrict_abusive_apps_enabled=true. Persists across reboots.",
-      "impactNote": "Automatically throttles runaway background drainers.",
-      "revertNote": "Switch back to false.",
-      "warningNote": ""
-    },
     "phantom_procs_off": {
       "title": "Unlock Phantom Processes (Sticky)",
       "shortDesc": "Raises child-process cap from 32 to 2147483647 (reboot-proof).",
@@ -1081,7 +1073,7 @@
       "badge": "FULL",
       "whatItDoesList": [
         "Automatically creates a JSON backup of your original values first if one doesn't exist yet.",
-        "Applies {master_count} verified tweaks: BLE/Offline Find, 12 sticky AdServices/Privacy Sandbox overrides, jank/latency/lock profilers OFF, looper/binder stats OFF, logd 64 KiB, timezone/Autofill telemetry, 30 min GPS throttle, 250 ms touch, and Android 17 auto-restriction.",
+        "Applies {master_count} verified tweaks: BLE/Offline Find, 12 sticky AdServices/Privacy Sandbox overrides, jank/latency/lock profilers OFF, looper/binder stats OFF, logd 64 KiB, timezone/Autofill telemetry, 30 min GPS throttle, and 250 ms touch.",
         "Contains PowerInsight (#2 wakeups) and hidden daemons using Xiaomi Auto-Start 10008 + netpolicy, and compiles the Bluetooth stack with speed-profile.",
         "Contains drain-heavy apps with appops + 10008 + kernel netpolicy without force-stopping Sleeping apps (lets native freezer and greezer work).",
         "Runs fstrim and pm art cleanup to keep flash storage latency optimal."

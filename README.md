@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/banner.svg" alt="HyperSuck Banner" width="100%" />
+<img src="docs/banner.png" alt="HyperSuck Banner" width="100%" />
 
 <br /><br />
 
@@ -14,7 +14,7 @@
 ![Tested on POCO X7 Pro 12GB](https://img.shields.io/badge/Tested_on-POCO_X7_Pro_(12_GB_RAM)-10B981?style=flat-square&logo=xiaomi&logoColor=white)
 ![HyperOS 4](https://img.shields.io/badge/HyperOS-4.0_%7C_Android_17-0EA5E9?style=flat-square)
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
-![APK Size](https://img.shields.io/badge/Release_APK-~3.7_MB-F59E0B?style=flat-square)
+![APK Size](https://img.shields.io/badge/Release_APK-~4.0_MB-F59E0B?style=flat-square)
 ![Languages](https://img.shields.io/badge/i18n-ES_%7C_EN_%7C_PT--BR-00C896?style=flat-square)
 
 <br />
@@ -81,7 +81,7 @@ HyperOS ships with aggressive passive BLE scans, background telemetry, self-waki
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>⚡ 3. System Tweaks (79 Verified Controls)</h3>
+      <h3>⚡ 3. System Tweaks (78 Verified Controls)</h3>
       <ul>
         <li>Sticky overrides for <strong>Android 17 AdServices / Privacy Sandbox</strong> (12 flags), <strong>Phantom Processes</strong>, internal profilers (<code>jank_monitor</code>, <code>latency_tracker</code>, <code>lock_profiling</code>, <code>looper/binder stats</code>), timezone/Autofill telemetry, <code>content_capture</code> 3-lock unbind, and <code>logcat -G 64K</code>.</li>
         <li>Non-destructive containment for <code>PowerInsight</code>, 7 hidden HyperOS daemons, and optional <code>xmsf</code>, plus <strong>19 BLE/HFP controls</strong>, 30 min background GPS throttle, DHCP Rapid Commit, native <strong>90 Hz / 60 Hz / Adaptive</strong> selector, and Bluetooth AOT.</li>
@@ -136,7 +136,7 @@ HyperOS ships with aggressive passive BLE scans, background telemetry, self-waki
    - Enable *Developer options* → *Wireless debugging* and follow the pairing steps inside Shizuku until it says **"Shizuku is running"**.
    - *(On Xiaomi/POCO, also enable **"USB debugging (Security settings)"** if prompted).*
 3. **Download & install HyperSuck:**
-   - Grab **`HyperSuck-vX.X.X.apk`** (~3.7 MB) from [**Releases**](https://github.com/megabyte11/HyperSuck/releases/latest).
+   - Grab **`HyperSuck-vX.X.X.apk`** (~4.0 MB) from [**Releases**](https://github.com/megabyte11/HyperSuck/releases/latest).
 4. **Connect, optimize, and disconnect:**
    - Open HyperSuck, tap **Connect Shizuku**, grant permission, review any changes, and disconnect Shizuku when done.
 

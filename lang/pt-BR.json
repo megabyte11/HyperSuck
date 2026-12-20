@@ -955,14 +955,6 @@
       "revertNote": "Desative para restaurar blur (0).",
       "warningNote": "Visual: deixa Central de Controle e painéis cinza sólido"
     },
-    "abusive_drain_restrict": {
-      "title": "Auto-Restrição de Drenagem",
-      "shortDesc": "Ativa proteção nativa do AOSP que vinha false na Xiaomi.",
-      "detailedInfo": "Define device_config activity_manager bg_current_drain_auto_restrict_abusive_apps_enabled=true. Persiste ao reiniciar.",
-      "impactNote": "Freia automaticamente apps com gasto anormal em fundo.",
-      "revertNote": "Volte para false.",
-      "warningNote": ""
-    },
     "phantom_procs_off": {
       "title": "Liberar Phantom Processes (Sticky)",
       "shortDesc": "Aumenta limite de subprocessos de 32 para 2147483647.",
@@ -1081,7 +1073,7 @@
       "badge": "COMPLETO",
       "whatItDoesList": [
         "Salva primeiro um Backup JSON automático dos seus valores originais se ainda não existir.",
-        "Aplica {master_count} ajustes verificados: BLE/Offline Find, 12 overrides sticky AdServices/Privacy Sandbox, profilers jank/latency/lock OFF, looper/binder stats OFF, logd 64 KiB, telemetria de fuso/Autofill, GPS 30 min, toque 250 ms e auto-restrição Android 17.",
+        "Aplica {master_count} ajustes verificados: BLE/Offline Find, 12 overrides sticky AdServices/Privacy Sandbox, profilers jank/latency/lock OFF, looper/binder stats OFF, logd 64 KiB, telemetria de fuso/Autofill, GPS 30 min e toque 250 ms.",
         "Contém PowerInsight (#2 wakeups) e daemons ocultos com Auto-Início Xiaomi 10008 + netpolicy, e compila o stack Bluetooth em speed-profile.",
         "Contém apps drenadores com appops + 10008 + firewall kernel netpolicy sem forçar parada em apps em Dormindo (deixa o freezer nativo e greezer agirem).",
         "Executa fstrim e pm art cleanup para manter a latência do armazenamento flash ideal."

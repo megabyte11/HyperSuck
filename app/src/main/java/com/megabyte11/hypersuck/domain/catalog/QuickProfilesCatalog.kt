@@ -30,7 +30,7 @@ object QuickProfilesCatalog {
             badge = "COMPLETO",
             whatItDoesList = listOf(
                 "Guarda primero un Backup JSON automático de tus valores originales si aún no existe.",
-                "Aplica ${VerifiedTweaksCatalog.masterProfileIds.size} ajustes verificados: BLE/Offline Find, 12 overrides sticky AdServices/Privacy Sandbox, jank/latency/lock profilers OFF, looper/binder stats OFF, logd 64 KiB, telemetría zona horaria/Autofill, GPS 30 min, táctil 250 ms y auto-restricción Android 17.",
+                "Aplica ${VerifiedTweaksCatalog.masterProfileIds.size} ajustes verificados: BLE/Offline Find, 12 overrides sticky AdServices/Privacy Sandbox, jank/latency/lock profilers OFF, looper/binder stats OFF, logd 64 KiB, telemetría zona horaria/Autofill, GPS 30 min y táctil 250 ms.",
                 "Contiene PowerInsight (#2 wakeups) y demonios ocultos con Auto-Inicio Xiaomi 10008 + netpolicy, y compila stack Bluetooth en speed-profile.",
                 "Contiene apps drenadoras con appops + 10008 + cortafuegos kernel netpolicy sin forzar cierre a apps en Dormida (deja actuar al freezer nativo y greezer).",
                 "Ejecuta fstrim y pm art cleanup para mantener la latencia del almacenamiento flash en rango óptimo."
