@@ -257,6 +257,34 @@ object DebloatCatalog {
             ecosystemWarning = "Ninguno en uso diario."
         ),
         DebloatEntry(
+            packageName = "com.jiiov.fingerprint_factorytest",
+            name = "Test Fábrica Huella (JIIOV)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Aplicación residual de diagnóstico biométrico de fábrica (/odm/app/JVFactoryTest).",
+            ecosystemWarning = "100 % seguro; no afecta el lector de huella normal."
+        ),
+        DebloatEntry(
+            packageName = "com.mediatek.engineermode",
+            name = "Modo Ingeniería MediaTek",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Suite interna MTK con 21 servicios y 10 receptores de arranque.",
+            ecosystemWarning = "Solo desactiva el menú oculto *#*#3646633#*#*."
+        ),
+        DebloatEntry(
+            packageName = "com.xiaomi.ugd",
+            name = "Stub Updatable Game Driver",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Paquete vacío de 25 KB sin servicios ni código activo (el SoC usa el driver nativo de /vendor).",
+            ecosystemWarning = "100 % seguro."
+        ),
+        DebloatEntry(
+            packageName = "com.android.webapp.service",
+            name = "Servicio WebApps del Sistema",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Servicio auxiliar para instalar mini-aplicaciones web del navegador nativo.",
+            ecosystemWarning = "Seguro si usas Chrome, Brave, Firefox u otros navegadores."
+        ),
+        DebloatEntry(
             packageName = "com.bsp.catchlog",
             name = "Capturador de Logs BSP",
             tier = DebloatTier.SAFE,

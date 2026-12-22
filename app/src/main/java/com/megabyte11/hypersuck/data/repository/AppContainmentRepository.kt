@@ -211,7 +211,6 @@ class AppContainmentRepository(
             "io.homeassistant.companion.android",
 
             // Cloud, Work, Connectivity & User Personal Apps
-            "com.google.android.apps.docs",
             "com.dropbox.android",
             "mega.privacy.android.app",
             "com.nextcloud.client",
@@ -222,6 +221,8 @@ class AppContainmentRepository(
             "com.dusky.streamingmanager",
 
             // Xiaomi Essential Utilities & Core
+            "com.miui.gallery",
+            "com.miui.misound",
             "com.miui.notes",
             "com.xiaomi.calendar",
             "com.miui.weather2",
@@ -283,6 +284,13 @@ class AppContainmentRepository(
             "com.cleanmaster.mguard"
         )
 
+        val CONTAINABLE_PREINSTALLED_PACKAGES = setOf(
+            "com.google.android.apps.photos",
+            "com.google.android.apps.docs",
+            "com.miui.gallery",
+            "com.miui.misound"
+        )
+
         val UNUSED_SYSTEM_DAEMONS = listOf(
             "com.xiaomi.continuity.sdkapp",
             "com.xiaomi.hypercomm",
@@ -301,7 +309,8 @@ class AppContainmentRepository(
             "com.google.android.apps.setupwizard.searchselector",
             "com.android.dreams.phototable",
             "com.android.bookmarkprovider",
-            "com.google.android.partnersetup"
+            "com.google.android.partnersetup",
+            "com.miui.securityadd"
         )
 
         val KNOWN_GAME_PACKAGES = setOf(
@@ -392,7 +401,10 @@ class AppContainmentRepository(
             .let { out -> Regex("\\b\\d{4,6}\\b").findAll(out).map { it.value.toInt() }.toSet() }
 
         val installedApps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
-            .filter { (it.flags and ApplicationInfo.FLAG_SYSTEM) == 0 }
+            .filter {
+                (it.flags and ApplicationInfo.FLAG_SYSTEM) == 0 ||
+                    it.packageName in CONTAINABLE_PREINSTALLED_PACKAGES
+            }
             .sortedBy { pm.getApplicationLabel(it).toString().lowercase() }
 
         val sb = StringBuilder()
@@ -428,7 +440,7 @@ class AppContainmentRepository(
             AppContainmentItem(
                 packageName = pkg,
                 label = pm.getApplicationLabel(app).toString(),
-                isSystem = false,
+                isSystem = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
                 isProtectedCritical = isProtected,
                 isGame = isGame,
                 recommendedLevel = recommended,
@@ -472,6 +484,7 @@ class AppContainmentRepository(
                     appendLine("cmd appops set $p WAKE_LOCK ignore")
                 }
                 appendLine("am set-standby-bucket $p rare")
+                appendLine("cmd deviceidle whitelist -$p 2>/dev/null")
                 if (uid > 0) appendLine("cmd netpolicy remove restrict-background-blacklist $uid 2>/dev/null")
             }
 
@@ -485,6 +498,7 @@ class AppContainmentRepository(
                     appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM ignore")
                 }
                 appendLine("am set-standby-bucket $p restricted")
+                appendLine("cmd deviceidle whitelist -$p 2>/dev/null")
                 if (uid > 0 && !item.isProtectedCritical) {
                     appendLine("cmd netpolicy add restrict-background-blacklist $uid 2>/dev/null")
                 }
@@ -492,7 +506,7 @@ class AppContainmentRepository(
             }
 
             ContainmentLevel.HIBERNATED -> buildString {
-                if (!item.isProtectedCritical && !item.isGame) {
+                if (!item.isProtectedCritical && !item.isGame && !item.isSystem) {
                     appendLine("cmd app_hibernation set-state $p true 2>/dev/null")
                     appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore")
                     appendLine("cmd appops set $p RUN_IN_BACKGROUND ignore")
@@ -502,6 +516,7 @@ class AppContainmentRepository(
                         appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM ignore")
                     }
                     appendLine("am set-standby-bucket $p restricted")
+                    appendLine("cmd deviceidle whitelist -$p 2>/dev/null")
                     if (uid > 0) appendLine("cmd netpolicy add restrict-background-blacklist $uid 2>/dev/null")
                     appendLine("am force-stop $p")
                 }
@@ -540,6 +555,7 @@ class AppContainmentRepository(
             val uid = runCatching { context.packageManager.getApplicationInfo(p, 0).uid }.getOrDefault(-1)
             sb.appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore 2>/dev/null")
             sb.appendLine("cmd appops set $p RUN_IN_BACKGROUND ignore 2>/dev/null")
+            sb.appendLine("cmd deviceidle whitelist -$p 2>/dev/null")
             if (!item.isGame) {
                 sb.appendLine("cmd appops set $p WAKE_LOCK ignore 2>/dev/null")
             }

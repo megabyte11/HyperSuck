@@ -43,6 +43,7 @@ fun GamingLabScreen(
     onToggleFixedPerf: (Boolean) -> Unit,
     onSetRefreshRate: (String) -> Unit,
     onToggleRestrictBackground: (Boolean) -> Unit,
+    onPurgePageCache: () -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
@@ -331,6 +332,35 @@ fun GamingLabScreen(
                     Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(tr("gaming_power_menu"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedButton(
+                        onClick = onPurgePageCache,
+                        enabled = connected && !state.isBusy,
+                        modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).weight(1f),
+                        border = BorderStroke(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.5f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.EmeraldCool),
+                        shape = RoundedCornerShape(11.dp)
+                    ) {
+                        Icon(Icons.Rounded.CleaningServices, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(tr("gaming_purge_cache_btn"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                    Spacer(Modifier.width(4.dp))
+                    InfoIconButton(onClick = {
+                        onShowInfo(
+                            InfoDialogContent(
+                                title = s.str("gaming_purge_info_title"),
+                                whatItDoes = s.str("gaming_purge_info_body"),
+                                whatItAffects = s.str("gaming_purge_info_affects"),
+                                howToRevert = s.str("gaming_purge_info_revert")
+                            )
+                        )
+                    })
                 }
             }
         }

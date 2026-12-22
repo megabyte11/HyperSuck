@@ -397,6 +397,13 @@ fun ContainmentScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     StatusPill(label = statusLabel, accent = statusColor, icon = statusIcon)
+                                    if (item.isSystem) {
+                                        StatusPill(
+                                            label = tr("apps_preinstalled_badge"),
+                                            accent = ObsidianColors.TextMuted,
+                                            icon = Icons.Rounded.Android
+                                        )
+                                    }
                                     if (item.isGame) {
                                         MicroIconBadge(
                                             icon = Icons.Rounded.SportsEsports,
@@ -420,7 +427,7 @@ fun ContainmentScreen(
                                     }
                                 }
 
-                                if (!item.isProtectedCritical && !item.isGame) {
+                                if (!item.isProtectedCritical && !item.isGame && !item.isSystem) {
                                     val hibernated = currentLevel == ContainmentLevel.HIBERNATED
                                     Row(
                                         modifier = Modifier

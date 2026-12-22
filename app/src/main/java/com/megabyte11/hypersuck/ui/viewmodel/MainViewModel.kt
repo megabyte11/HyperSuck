@@ -549,6 +549,12 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         _snackbar.tryEmit(if (enable) s("vm_angle_on", game.label) else s("vm_angle_off", game.label))
     }
 
+    fun purgeGamingPageCache() = runBusy(s("vm_purge_cache_busy"), celebrate = true) {
+        val (ok, freedMb) = app.gamingStorageRepository.purgeKernelPageCache()
+        silentRefreshTelemetryOnly()
+        _snackbar.tryEmit(if (ok) s("vm_purge_cache_ok", freedMb) else s("vm_purge_cache_fail"))
+    }
+
     fun setCmdGameProfile(game: GameEntry, downscale: String, fps: Int) =
         runBusy(s("vm_cmdgame_busy", game.label), celebrate = true) {
             val (_, msg) = app.gamingStorageRepository.applyCmdGameProfile(game.packageName, downscale, fps)

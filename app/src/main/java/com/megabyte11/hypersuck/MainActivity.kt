@@ -209,6 +209,7 @@ class MainActivity : ComponentActivity() {
                                         onToggleFixedPerf = viewModel::toggleFixedPerformanceMode,
                                         onSetRefreshRate = viewModel::setRefreshRatePreset,
                                         onToggleRestrictBackground = viewModel::toggleGamingRestrictBackground,
+                                        onPurgePageCache = viewModel::purgeGamingPageCache,
                                         onShowInfo = viewModel::showInfo
                                     )
 

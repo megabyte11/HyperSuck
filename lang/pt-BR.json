@@ -469,7 +469,16 @@
     "bat_col_on": "Ligada",
     "bat_col_off": "Desligada",
     "bat_col_idle": "Repouso",
-    "bat_table_empty": "É necessária ao menos 1% de queda para gerar a tabela."
+    "bat_table_empty": "É necessária ao menos 1% de queda para gerar a tabela.",
+    "apps_preinstalled_badge": "Pré-instalado",
+    "gaming_purge_cache_btn": "Limpar Cache RAM Pré-Jogo",
+    "gaming_purge_info_title": "Limpar Cache RAM Pré-Jogo (perf.drop_caches=3)",
+    "gaming_purge_info_body": "Executa sync + setprop perf.drop_caches 3 (e volta a 0 após 1 s) para liberar Page Cache, dentries e inodes limpos do kernel sob demanda (medido: até ~1,3 GB extra de MemFree).",
+    "gaming_purge_info_affects": "Útil apenas logo antes de abrir emuladores ou ports pesados (Winlator, ARMSX2, GTA V). Não é necessário no uso diário com 12 GB de RAM, pois o kernel refaz o cache via UFS.",
+    "gaming_purge_info_revert": "Não precisa reverter: o Android preenche o cache novamente em segundos ou minutos.",
+    "vm_purge_cache_busy": "Limpando Page Cache do kernel...",
+    "vm_purge_cache_ok": "Cache limpo: +{0} MB de RAM livre.",
+    "vm_purge_cache_fail": "Não foi possível limpar o cache nesta ROM."
   },
   "tweaks": {
     "offline_find_scan": {
@@ -673,12 +682,11 @@
       "warningNote": ""
     },
     "sla_notif": {
-      "title": "Desligar Monitor SLA (LinkTurbo)",
-      "shortDesc": "Desativa monitoramento dual Wi-Fi + Dados.",
-      "detailedInfo": "Define system.sla_notification_state=0.",
-      "impactNote": "Evita monitoramento redundante de rede.",
-      "revertNote": "Reative (valor 1).",
-      "warningNote": ""
+      "title": "Desativar LinkTurbo e Monitor SLA",
+      "shortDesc": "Desliga o modo dual Wi-Fi+Dados (LinkTurbo) e seu monitoramento SLA.",
+      "detailedInfo": "Define system.sla_notification_state=0 e system.link_turbo_mode=0 (verificado em Settings.apk).",
+      "impactNote": "Elimina monitoramento redundante e troca simultânea Wi-Fi+Dados.",
+      "revertNote": "Desmarque para restaurar valor 1 nas duas chaves."
     },
     "wifi_dhcp_rapid_commit": {
       "title": "Acelerar Wi-Fi (DHCP Rapid Commit)",
@@ -1025,12 +1033,11 @@
       "warningNote": "Afeta: detalhe do gráfico nativo em Ajustes > Bateria (carga e BatteryGuru intactos)"
     },
     "contain_hidden_daemons": {
-      "title": "Conter 7 Daemons Ocultos HyperOS",
-      "shortDesc": "Freia settings.intelligence, htmlviewer, discover, milink, aicr, aiservice e thememanager.",
-      "detailedInfo": "Aplica appops ignore, Auto-Início 10008 ignore, standby restricted e force-stop.",
-      "impactNote": "Elimina jobs cloud sem quebrar Ajustes, Galeria nem temas.",
-      "revertNote": "Desative para restaurar todos os 7.",
-      "warningNote": ""
+      "title": "Conter 8 Daemons Ocultos do HyperOS",
+      "shortDesc": "Contém settings.intelligence, htmlviewer, discover, milink, aicr, aiservice, thememanager e securityadd.",
+      "detailedInfo": "Aplica RUN_ANY_IN_BACKGROUND, WAKE_LOCK, SCHEDULE_EXACT_ALARM, Auto-Início 10008 em ignore + standby restricted + force-stop nos 8 daemons auditados do HyperOS 4 (inclui anúncios/telemetria do securityadd sem afetar Game Turbo).",
+      "impactNote": "Elimina jobs na nuvem e dezenas de MB residentes sem quebrar Ajustes, Galeria, Game Turbo ou temas aplicados.",
+      "revertNote": "Desmarque para devolver os 8 pacotes a allow/active."
     },
     "bt_aot_compile": {
       "title": "Acelerar Bluetooth (Compilação AOT)",
@@ -1049,12 +1056,11 @@
       "warningNote": "Afeta: Legendas ao Vivo e sugestões inteligentes"
     },
     "doze_sys_whitelist_bloat": {
-      "title": "Limpar Bloat da Lista Sistema Doze",
-      "shortDesc": "Remove Facebook Services, Link to Windows, Ambient Streaming e PowerInsight.",
-      "detailedInfo": "Executa cmd deviceidle sys-whitelist -<pkgs>. Persiste após reiniciar no HyperOS 4.",
-      "impactNote": "Impede esses serviços de burlar o Doze profundo.",
-      "revertNote": "Desative para readicionar via sys-whitelist +.",
-      "warningNote": ""
+      "title": "Remover Bloat da Lista Sistema do Doze",
+      "shortDesc": "Tira Facebook Services, Link to Windows, Ambient Streaming, PowerInsight e Updater da sys-whitelist.",
+      "detailedInfo": "Executa cmd deviceidle sys-whitelist -com.facebook.services -com.microsoft.appmanager -com.google.ambient.streaming -com.miui.powerinsight -com.android.updater. Verificado ao vivo no HyperOS 4 que remove isenções 'system,'.",
+      "impactNote": "Impede que esses 5 serviços mantenham isenção de rede/alarmes no Doze profundo. Atualizações manuais nos Ajustes seguem funcionando.",
+      "revertNote": "Desmarque para readicioná-los via cmd deviceidle sys-whitelist +."
     },
     "app_hibernation_pre_s": {
       "title": "Auto-Hibernação para Apps Antigos",
@@ -1095,6 +1101,55 @@
       "impactNote": "Menos despertares noturnos sem quebrar a Galeria.",
       "revertNote": "cmd deviceidle whitelist +com.xiaomi.aicr.",
       "warningNote": ""
+    },
+    "gnss_gpo_v4": {
+      "title": "Ativar Xiaomi GNSS Power Optimize v4",
+      "shortDesc": "Evita partidas frias do chip GPS por apps em 2º plano quando há localização por rede.",
+      "detailedInfo": "Define global.select_gpo_version=4 (stock: 0), ativando Gpo4Client em GnssPowerOptimizeImpl (miui-services.jar). Apps de navegação real (Google Maps, Waze) continuam usando GNSS completo.",
+      "impactNote": "Menos despertares do GPS em segundo plano; em apps fora de navegação a primeira localização pode usar rede (~1–2 s).",
+      "revertNote": "Desmarque para voltar select_gpo_version para 0."
+    },
+    "wifi_ra_min_lft_180": {
+      "title": "Restaurar Filtro APF Wi-Fi RA (180 s)",
+      "shortDesc": "Filtra no chip Wi-Fi anúncios repetitivos do roteador para conter wakeups wlan0 noturnos.",
+      "detailedInfo": "Aplica cmd device_config override connectivity ipclient_accept_ra_min_lft 180 (valor padrão AOSP no IpClient), corrigindo o override 0 que deixava Router Advertisements curtos acordarem a CPU.",
+      "impactNote": "Reduz drasticamente wakeups IRQ wlan0 durante a noite sem atrasar WhatsApp, Telegram ou VoWiFi.",
+      "revertNote": "Desmarque para executar clear_override connectivity ipclient_accept_ra_min_lft."
+    },
+    "wifi_apf_v4_offload": {
+      "title": "Ativar Offloads Hardware Wi-Fi APF v4",
+      "shortDesc": "Delega IGMP, MLD, ND e Ping IPv4/IPv6 ao filtro APF do chip Wi-Fi em repouso.",
+      "detailedInfo": "Aplica 6 overrides sticky no NetworkStack (connectivity): apf_handle_{igmp,mld,nd,ping4,ping6}_offload=true e ipclient_apf_counter_polling_interval_secs=600 (stock: 300 s). Não altera dtim_multiplier para latência zero em push.",
+      "impactNote": "Menos interrupções multicast/broadcast na CPU com tela apagada e zero atraso em notificações.",
+      "revertNote": "Desmarque para executar clear_override nos 6 flags."
+    },
+    "dropbox_max_files_100": {
+      "title": "Limitar Histórico DropBox a 100 Arquivos",
+      "shortDesc": "Reduz em 10× o acúmulo de logs antigos em /data/system/dropbox (stock: 1000).",
+      "detailedInfo": "Define global.dropbox_max_files=100 (verificado em dumpsys dropbox: Max entries 1000 → 100), mantendo os registros recentes.",
+      "impactNote": "Menos gravação de diagnósticos antigos sem afetar o sistema.",
+      "revertNote": "Desmarque para apagar a chave (settings delete global dropbox_max_files → volta a 1000)."
+    },
+    "media_metrics_off": {
+      "title": "Cortar Exportação MediaMetrics (statsd)",
+      "shortDesc": "Bloqueia o envio de telemetria multimídia por app no MediaMetricsManagerService.",
+      "detailedInfo": "Aplica cmd device_config override media media_metrics_mode 0 (MEDIA_METRICS_MODE_OFF em services.jar, stock: 2).",
+      "impactNote": "Zero impacto em áudio, vídeo, Bluetooth, codecs ou Dolby Atmos.",
+      "revertNote": "Desmarque para executar clear_override media media_metrics_mode."
+    },
+    "odp_telemetry_kill_switch": {
+      "title": "Fechar On-Device Personalization Residual (6 Flags)",
+      "shortDesc": "Desliga tarefas de elegibilidade, busca de chaves e logging ODP/FCP restantes.",
+      "detailedInfo": "Aplica 6 overrides sticky em false em on_device_personalization: odp_background_jobs_logging_enabled, fcp_enable_background_jobs_logging, odp_enable_client_error_logging, fcp_enable_client_error_logging, enable_eligibility_task e enable_background_encryption_key_fetch.",
+      "impactNote": "Remove jobs e logs auxiliares de personalização de anúncios sem afetar o Play Services.",
+      "revertNote": "Desmarque para executar clear_override nos 6 flags."
+    },
+    "wifi_bugreport_storage_maint": {
+      "title": "Sem Bugreports Wi-Fi + Smart Idle Flash 4h",
+      "shortDesc": "Evita dumps pesados em quedas rápidas de Wi-Fi e espaça em 4× o check idle UFS.",
+      "detailedInfo": "Aplica cmd device_config override wifi abnormal_connection_failure_bugreport_enabled false e storage_native_boot smart_idle_maint_period 240 (stock: 60 min em StorageManagerService).",
+      "impactNote": "Menos picos de I/O e CPU em 2º plano; o TRIM manual em Disco segue igual.",
+      "revertNote": "Desmarque para executar clear_override nos dois flags."
     }
   },
   "profiles": {
@@ -1118,10 +1173,10 @@
       "badge": "COMPLETO",
       "whatItDoesList": [
         "Salva primeiro um Backup JSON automático dos seus valores originais se ainda não existir.",
-        "Aplica {master_count} ajustes verificados: BLE/Offline Find, 12 overrides sticky AdServices/Privacy Sandbox, profilers jank/latency/lock OFF, looper/binder stats OFF, logd 64 KiB, telemetria de fuso/Autofill, GPS 30 min e toque 250 ms.",
-        "Contém PowerInsight (#2 wakeups) e daemons ocultos com Auto-Início Xiaomi 10008 + netpolicy, e compila o stack Bluetooth em speed-profile.",
-        "Contém apps drenadores com appops + 10008 + firewall kernel netpolicy sem forçar parada em apps em Dormindo (deixa o freezer nativo e greezer agirem).",
-        "Executa fstrim e pm art cleanup para manter a latência do armazenamento flash ideal."
+        "Aplica {master_count} ajustes verificados: BLE/Offline Find, Xiaomi GNSS GPO v4, filtro Wi-Fi RA 180 s + APF v4 offloads, LinkTurbo OFF, 12 overrides AdServices + 6 ODP, MediaMetrics OFF, DropBox 100, bugreports Wi-Fi OFF + Smart Idle UFS 4 h, profilers OFF, logd 64 KiB e toque 250 ms.",
+        "Contém PowerInsight (#2 wakeups) e 8 daemons ocultos (incl. securityadd ads/analytics) com Auto-Início Xiaomi 10008 + netpolicy, e tira 5 bloats da sys-whitelist do Doze (incl. updater).",
+        "Contém apps gastadores com appops + 10008 + Doze whitelist + firewall kernel netpolicy sem force-stop em apps em Dormida (deixa o freezer nativo e greezer agirem).",
+        "Executa fstrim e pm art cleanup para manter a latência da memória flash ideal."
       ],
       "whatItDoesNotTouch": "NÃO desativa blur visual, Circule para Pesquisar, Assistente nem Legendas ao Vivo. NÃO toca em xmsf, Joyose/PowerKeeper/GMS nem no Gravador de Tela nativo."
     },
@@ -1130,10 +1185,10 @@
       "tagline": "Corta BLE passivo, AdServices e telemetria Xiaomi sem tocar em apps",
       "badge": "LEVE",
       "whatItDoesList": [
-        "Desliga os 18 escaneios passivos BLE/Offline Find/XiaoAi/TV/Óculos/AirPods/Sony.",
-        "Aplica os kill switches sticky de Android 17 AdServices / Privacy Sandbox / Cobalt.",
-        "Corta send_action_app_error (Global + Secure), relatórios de segurança, quality_service, smart_replies e misettings_repost.",
-        "Desativa Content Capture, gancho residente de Legendas ao Vivo, Feed de notícias, Perfetto e limita logcat a erros (E)."
+        "Desliga os 18 escaneamentos BLE/Offline Find/XiaoAi/TV/Óculos/AirPods/Sony.",
+        "Aplica os 12 kill switches sticky do AdServices / Privacy Sandbox / Cobalt + 6 flags residuais ODP.",
+        "Corta send_action_app_error (Global + Secure), MediaMetrics (statsd), DropBox (100 entradas), relatórios de segurança, quality_service, smart_replies e misettings_repost.",
+        "Desativa Content Capture, Live Captions residente, Feed de notícias, Perfetto e reduz o logcat a erros (E)."
       ],
       "whatItDoesNotTouch": "Não restringe apps de usuário, não altera tela/blur, Circule para Pesquisar nem jogos."
     }
@@ -1955,6 +2010,26 @@
       "name": "Menu Técnico CIT",
       "whatItDoes": "Diagnóstico de fábrica e calibração (*#*#6484#*#*).",
       "ecosystemWarning": "RISCO MÉDIO/ALTO: Impede recalibrar giroscópio, proximidade ou digital."
+    },
+    "com.jiiov.fingerprint_factorytest": {
+      "name": "Teste de Fábrica Digital (JIIOV)",
+      "whatItDoes": "Aplicativo residual de diagnóstico biométrico de fábrica (/odm/app/JVFactoryTest).",
+      "ecosystemWarning": "100% seguro; não afeta o leitor de digitais normal."
+    },
+    "com.mediatek.engineermode": {
+      "name": "Modo Engenharia MediaTek",
+      "whatItDoes": "Suíte interna MTK com 21 serviços e 10 receivers de inicialização.",
+      "ecosystemWarning": "Apenas desativa o menu oculto *#*#3646633#*#*."
+    },
+    "com.xiaomi.ugd": {
+      "name": "Stub Updatable Game Driver",
+      "whatItDoes": "Pacote vazio de 25 KB sem serviços nem código ativo (o SoC usa o driver nativo de /vendor).",
+      "ecosystemWarning": "100% seguro."
+    },
+    "com.android.webapp.service": {
+      "name": "Serviço WebApps do Sistema",
+      "whatItDoes": "Serviço auxiliar para instalar mini-apps web pelo navegador nativo.",
+      "ecosystemWarning": "Seguro se você usa Chrome, Brave, Firefox ou outros navegadores."
     }
   }
 }

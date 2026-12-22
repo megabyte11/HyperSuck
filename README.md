@@ -71,7 +71,7 @@ HyperOS ships with aggressive passive BLE scans, background telemetry, self-waki
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>🧹 2. Smart Debloat (143 Packages)</h3>
+      <h3>🧹 2. Smart Debloat (147 Packages)</h3>
       <ul>
         <li>🟢 <strong>Safe:</strong> telemetry, system ads, and preinstalled stubs with zero side effects.</li>
         <li>🟡 <strong>Ecosystem:</strong> optional Xiaomi/Google features labeled with exact impact warnings.</li>
@@ -82,10 +82,10 @@ HyperOS ships with aggressive passive BLE scans, background telemetry, self-waki
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>⚡ 3. System Tweaks (78 Verified Controls)</h3>
+      <h3>⚡ 3. System Tweaks (85 Verified Controls)</h3>
       <ul>
-        <li>Sticky overrides for <strong>Android 17 AdServices / Privacy Sandbox</strong> (12 flags), <strong>Phantom Processes</strong>, internal profilers (<code>jank_monitor</code>, <code>latency_tracker</code>, <code>lock_profiling</code>, <code>looper/binder stats</code>), timezone/Autofill telemetry, <code>content_capture</code> 3-lock unbind, and <code>logcat -G 64K</code>.</li>
-        <li>Non-destructive containment for <code>PowerInsight</code>, 7 hidden HyperOS daemons, and optional <code>xmsf</code>, plus <strong>19 BLE/HFP controls</strong>, 30 min background GPS throttle, DHCP Rapid Commit, native <strong>90 Hz / 60 Hz / Adaptive</strong> selector, and Bluetooth AOT.</li>
+        <li>Sticky overrides for <strong>Android 17 AdServices / Privacy Sandbox</strong> (12 flags), <strong>On-Device Personalization</strong> (6 flags), <strong>MediaMetrics OFF</strong>, <strong>DropBox 100 entries</strong>, <strong>Wi-Fi bugreport OFF + Smart Idle 4 h</strong>, <strong>Phantom Processes</strong>, internal profilers (<code>jank_monitor</code>, <code>latency_tracker</code>, <code>lock_profiling</code>, <code>looper/binder stats</code>), timezone/Autofill telemetry, <code>content_capture</code> 3-lock unbind, and <code>logcat -G 64K</code>.</li>
+        <li>Non-destructive containment for <code>PowerInsight</code>, 8 hidden HyperOS daemons (incl. <code>securityadd</code> ads/analytics), and optional <code>xmsf</code>; <strong>Xiaomi GNSS Power Optimize v4</strong>, <strong>Wi-Fi APF v4 offloads + 180 s RA filter</strong>, <strong>LinkTurbo OFF</strong>, <strong>19 BLE/HFP controls</strong>, 30 min background GPS throttle, DHCP Rapid Commit, native <strong>90 Hz / 60 Hz / Adaptive</strong> selector, and Bluetooth AOT.</li>
         <li>Clear <code>Optimized</code> / <code>Stock</code> pills, explicit <strong>Resets on reboot</strong> tags, and visible warning banners whenever a toggle has trade-offs.</li>
       </ul>
     </td>
@@ -94,7 +94,7 @@ HyperOS ships with aggressive passive BLE scans, background telemetry, self-waki
       <ul>
         <li>Clean 3-state selector (<strong>Free | Sleep | Freeze</strong>) plus a dedicated <strong>Hibernate</strong> chip automatically hidden for games to protect shaders/cache.</li>
         <li>Freeze applies Android 17 background restrictions + <strong>Xiaomi Auto-Start <code>10008</code> OFF</strong> + <strong>kernel <code>cmd netpolicy</code> firewall</strong>; Hibernate adds <code>cmd app_hibernation</code>.</li>
-        <li>Instant search, automatic keyboard/SMS detection, editable per-app shield (+270 recognized apps), RAM lock cleaner (<code>locked_apps</code>), and direct Xiaomi Battery settings shortcut.</li>
+        <li>Instant search, automatic keyboard/SMS detection, editable per-app shield (+270 recognized apps), RAM lock cleaner (<code>locked_apps</code>), curated preinstalled drainer support (Google Photos/Drive recommended Sleep, Gallery/MiSound shielded), Doze whitelist sync, and direct Xiaomi Battery settings shortcut.</li>
       </ul>
     </td>
   </tr>
@@ -104,7 +104,7 @@ HyperOS ships with aggressive passive BLE scans, background telemetry, self-waki
       <ul>
         <li><strong>Gaming Efficiency (&lt; 44 °C):</strong> <code>cmd game set --mode 4</code> presets (<code>Eco 45·0.90</code>, <code>45·0.85</code>, <code>60·0.85</code>), real panel Hz sync (<code>secure.miui_refresh_rate</code>), optional background net silence, and foreground thermal traffic light (<code>headroom 30</code>).</li>
         <li>Single-active Resolution/FPS profile guarantee across both rows, discreet ART row when already compiled to <code>speed</code>, and one-time <code>perf_proc_game_List</code> + <code>turbo_sched_core_app_list</code> cleanup.</li>
-        <li>Optional <strong>Google ANGLE</strong> (OpenGL → Vulkan), cooler-only <strong>Fixed Performance Mode</strong>, and live <strong>Joyose / FPSGO / MAGT / TurboSched v2</strong> inspector.</li>
+        <li>Optional <strong>Google ANGLE</strong> (OpenGL → Vulkan), cooler-only <strong>Fixed Performance Mode</strong>, manual <strong>Pre-Game RAM Cache Purge</strong> (<code>perf.drop_caches=3</code>), and live <strong>Joyose / FPSGO / MAGT / TurboSched v2</strong> inspector.</li>
       </ul>
     </td>
     <td width="50%" valign="top">

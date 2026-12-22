@@ -35,6 +35,24 @@ class OptimizationRepository(
             "android.timezone.flags.enable_time_zone_transition_telemetry_logging" to "false"
         )
 
+        private val APF_OFFLOAD_FLAGS = listOf(
+            "apf_handle_igmp_offload" to "true",
+            "apf_handle_mld_offload" to "true",
+            "apf_handle_nd_offload" to "true",
+            "apf_handle_ping4_offload" to "true",
+            "apf_handle_ping6_offload" to "true",
+            "ipclient_apf_counter_polling_interval_secs" to "600"
+        )
+
+        private val ODP_TELEMETRY_FLAGS = listOf(
+            "odp_background_jobs_logging_enabled" to "false",
+            "fcp_enable_background_jobs_logging" to "false",
+            "odp_enable_client_error_logging" to "false",
+            "fcp_enable_client_error_logging" to "false",
+            "enable_eligibility_task" to "false",
+            "enable_background_encryption_key_fetch" to "false"
+        )
+
         private val HIDDEN_DAEMONS_LIST = listOf(
             "com.android.settings.intelligence",
             "com.android.htmlviewer",
@@ -42,14 +60,16 @@ class OptimizationRepository(
             "com.milink.service",
             "com.xiaomi.aicr",
             "com.xiaomi.aiservice",
-            "com.android.thememanager"
+            "com.android.thememanager",
+            "com.miui.securityadd"
         )
 
         private val SYS_WHITELIST_BLOAT = listOf(
             "com.facebook.services",
             "com.microsoft.appmanager",
             "com.google.ambient.streaming",
-            "com.miui.powerinsight"
+            "com.miui.powerinsight",
+            "com.android.updater"
         )
 
         private val COMPANION_SETTINGS_KEYS = listOf(
@@ -65,6 +85,7 @@ class OptimizationRepository(
             "secure" to "miui_refresh_rate",
             "secure" to "user_refresh_rate",
             "system" to "is_smart_fps",
+            "system" to "link_turbo_mode",
             "secure" to "auto_download",
             "secure" to "auto_update",
             "global" to "ambient_tilt_to_wake",
@@ -121,7 +142,7 @@ class OptimizationRepository(
             echo "logd_buffer_64k=${'$'}(if logcat -g 2>/dev/null | grep -m1 '^main:' | grep -q '64 KiB'; then echo 64k; else echo default; fi)"
             echo "com.android.bluetooth=${'$'}(if dumpsys package com.android.bluetooth 2>/dev/null | grep -m1 'arm64:' | grep -q 'status=speed'; then echo compiled; else echo verify; fi)"
             echo "autofill_augmented=${'$'}(if cmd autofill get default-augmented-service-enabled 0 2>/dev/null | grep -q '^false'; then echo off; else echo on; fi)"
-            echo "doze_sys_whitelist_bloat=${'$'}(if cmd deviceidle sys-whitelist 2>/dev/null | grep -qE 'com\.facebook\.services|com\.microsoft\.appmanager|com\.google\.ambient\.streaming|com\.miui\.powerinsight'; then echo default; else echo cleaned; fi)"
+            echo "doze_sys_whitelist_bloat=${'$'}(if cmd deviceidle sys-whitelist 2>/dev/null | grep -qE 'com\.facebook\.services|com\.microsoft\.appmanager|com\.google\.ambient\.streaming|com\.miui\.powerinsight|com\.android\.updater'; then echo default; else echo cleaned; fi)"
             echo "<<<APPOPS>>>"
             $containChecks
         """.trimIndent()
@@ -197,6 +218,17 @@ class OptimizationRepository(
                     shellMap["content_capture_default"] == "off"
                 "screensaver_off" -> secureMap["screensaver_enabled"] == "0" &&
                     secureMap["screensaver_activate_on_dock"] == "0"
+                "sla_notif" -> systemMap["sla_notification_state"] == "0" &&
+                    systemMap["link_turbo_mode"] == "0"
+                "wifi_apf_v4_offload" -> APF_OFFLOAD_FLAGS.all { (k, v) ->
+                    dcoMap["connectivity/$k"] == v
+                }
+                "odp_telemetry_kill_switch" -> ODP_TELEMETRY_FLAGS.all { (k, v) ->
+                    dcoMap["on_device_personalization/$k"] == v
+                }
+                "wifi_bugreport_storage_maint" ->
+                    dcoMap["wifi/abnormal_connection_failure_bugreport_enabled"] == "false" &&
+                        dcoMap["storage_native_boot/smart_idle_maint_period"] == "240"
                 else -> current == t.optimizedValue
             }
         }
@@ -214,7 +246,11 @@ class OptimizationRepository(
             val cmd = when (t.backend) {
                 TweakBackend.SETTINGS_GLOBAL -> "settings get global ${t.key}"
                 TweakBackend.SETTINGS_SECURE -> "settings get secure ${t.key}"
-                TweakBackend.SETTINGS_SYSTEM -> "settings get system ${t.key}"
+                TweakBackend.SETTINGS_SYSTEM -> when (t.id) {
+                "sla_notif" ->
+                    "if [ \"\$(settings get system sla_notification_state)\" = \"0\" ] && [ \"\$(settings get system link_turbo_mode)\" = \"0\" ]; then echo 0; else echo 1; fi"
+                else -> "settings get system ${t.key}"
+            }
                 TweakBackend.DEVICE_CONFIG, TweakBackend.DEVICE_CONFIG_OVERRIDE ->
                     "cmd device_config get ${t.namespace} ${t.key}"
                 TweakBackend.SYSPROP -> "getprop ${t.key}"
@@ -267,10 +303,12 @@ class OptimizationRepository(
         val cmd = buildFullCommandWithCompanions(tweak, target, enableOptimized)
         val res = shell.exec(cmd)
         val after = readSingleRaw(tweak)
-        val verified = if (tweak.backend == TweakBackend.DEVICE_CONFIG_OVERRIDE && !enableOptimized) {
-            after != tweak.optimizedValue
-        } else {
-            after == target
+        val verified = when {
+            tweak.backend == TweakBackend.DEVICE_CONFIG_OVERRIDE && !enableOptimized ->
+                after != tweak.optimizedValue
+            tweak.id == "dropbox_max_files_100" && !enableOptimized ->
+                after.isEmpty() || after == tweak.defaultValue
+            else -> after == target
         }
         if (verified) {
             DebugLogger.ok("Tweak", "${tweak.id} (${tweak.key}): '$before' -> '$after' [VERIFICADO]")
@@ -290,7 +328,11 @@ class OptimizationRepository(
                     "if [ \"\$(settings get secure screensaver_enabled)\" = \"0\" ] && [ \"\$(settings get secure screensaver_activate_on_dock)\" = \"0\" ]; then echo 0; else echo 1; fi"
                 else -> "settings get secure ${t.key}"
             }
-            TweakBackend.SETTINGS_SYSTEM -> "settings get system ${t.key}"
+            TweakBackend.SETTINGS_SYSTEM -> when (t.id) {
+                "sla_notif" ->
+                    "if [ \"\$(settings get system sla_notification_state)\" = \"0\" ] && [ \"\$(settings get system link_turbo_mode)\" = \"0\" ]; then echo 0; else echo 1; fi"
+                else -> "settings get system ${t.key}"
+            }
             TweakBackend.DEVICE_CONFIG -> "cmd device_config get ${t.namespace} ${t.key}"
             TweakBackend.DEVICE_CONFIG_OVERRIDE ->
                 "cmd device_config list_local_overrides 2>/dev/null | grep '^${t.namespace}/${t.key}=' | head -n1 | cut -d'=' -f2"
@@ -304,7 +346,7 @@ class OptimizationRepository(
                 "logd_buffer_64k" -> "if logcat -g 2>/dev/null | grep -m1 '^main:' | grep -q '64 KiB'; then echo 64k; else echo default; fi"
                 "com.android.bluetooth" -> "if dumpsys package com.android.bluetooth 2>/dev/null | grep -m1 'arm64:' | grep -q 'status=speed'; then echo compiled; else echo verify; fi"
                 "autofill_augmented" -> "if cmd autofill get default-augmented-service-enabled 0 2>/dev/null | grep -q '^false'; then echo off; else echo on; fi"
-                "doze_sys_whitelist_bloat" -> "if cmd deviceidle sys-whitelist 2>/dev/null | grep -qE 'com\\.facebook\\.services|com\\.microsoft\\.appmanager|com\\.google\\.ambient\\.streaming|com\\.miui\\.powerinsight'; then echo default; else echo cleaned; fi"
+                "doze_sys_whitelist_bloat" -> "if cmd deviceidle sys-whitelist 2>/dev/null | grep -qE 'com\\.facebook\\.services|com\\.microsoft\\.appmanager|com\\.google\\.ambient\\.streaming|com\\.miui\\.powerinsight|com\\.android\\.updater'; then echo default; else echo cleaned; fi"
                 else -> "echo unknown"
             }
         }
@@ -419,6 +461,12 @@ class OptimizationRepository(
         TIMEZONE_LOCATION_FLAGS.forEach { (flag, _) ->
             sb.appendLine("cmd device_config clear_override location $flag 2>/dev/null")
         }
+        APF_OFFLOAD_FLAGS.forEach { (flag, _) ->
+            sb.appendLine("cmd device_config clear_override connectivity $flag 2>/dev/null")
+        }
+        ODP_TELEMETRY_FLAGS.forEach { (flag, _) ->
+            sb.appendLine("cmd device_config clear_override on_device_personalization $flag 2>/dev/null")
+        }
         listOf(
             "interaction_jank_monitor" to "enabled",
             "latency_tracker" to "enabled",
@@ -431,7 +479,11 @@ class OptimizationRepository(
             "telephony" to "is_telephony_anomaly_report_enabled",
             "app_hibernation" to "app_hibernation_targets_pre_s_apps",
             "connectivity" to "dhcp_rapid_commit_enabled",
-            "connectivity" to "dhcp_init_reboot_enabled"
+            "connectivity" to "dhcp_init_reboot_enabled",
+            "connectivity" to "ipclient_accept_ra_min_lft",
+            "media" to "media_metrics_mode",
+            "wifi" to "abnormal_connection_failure_bugreport_enabled",
+            "storage_native_boot" to "smart_idle_maint_period"
         ).forEach { (ns, flag) ->
             sb.appendLine("cmd device_config clear_override $ns $flag 2>/dev/null")
         }
@@ -637,6 +689,39 @@ class OptimizationRepository(
                     sb.appendLine("cmd device_config clear_override connectivity dhcp_init_reboot_enabled")
                 }
             }
+            "sla_notif" -> {
+                val v = if (enableOptimized) "0" else "1"
+                sb.appendLine("settings put system link_turbo_mode $v")
+            }
+            "wifi_apf_v4_offload" -> {
+                APF_OFFLOAD_FLAGS.forEach { (flag, optVal) ->
+                    if (flag != tweak.key) {
+                        if (enableOptimized) {
+                            sb.appendLine("cmd device_config override connectivity $flag '$optVal'")
+                        } else {
+                            sb.appendLine("cmd device_config clear_override connectivity $flag")
+                        }
+                    }
+                }
+            }
+            "odp_telemetry_kill_switch" -> {
+                ODP_TELEMETRY_FLAGS.forEach { (flag, optVal) ->
+                    if (flag != tweak.key) {
+                        if (enableOptimized) {
+                            sb.appendLine("cmd device_config override on_device_personalization $flag '$optVal'")
+                        } else {
+                            sb.appendLine("cmd device_config clear_override on_device_personalization $flag")
+                        }
+                    }
+                }
+            }
+            "wifi_bugreport_storage_maint" -> {
+                if (enableOptimized) {
+                    sb.appendLine("cmd device_config override storage_native_boot smart_idle_maint_period 240")
+                } else {
+                    sb.appendLine("cmd device_config clear_override storage_native_boot smart_idle_maint_period")
+                }
+            }
         }
         return sb.toString().trim()
     }
@@ -644,7 +729,13 @@ class OptimizationRepository(
     private fun buildWriteCommand(tweak: TweakItem, value: String, enableOptimized: Boolean): String {
         val escaped = value.replace("'", "'\\''")
         return when (tweak.backend) {
-            TweakBackend.SETTINGS_GLOBAL -> "settings put global ${tweak.key} '$escaped'"
+            TweakBackend.SETTINGS_GLOBAL -> {
+                if (tweak.id == "dropbox_max_files_100" && !enableOptimized) {
+                    "settings delete global ${tweak.key}"
+                } else {
+                    "settings put global ${tweak.key} '$escaped'"
+                }
+            }
             TweakBackend.SETTINGS_SECURE -> {
                 if (tweak.id == "content_capture" && !enableOptimized) {
                     "settings delete secure ${tweak.key}"

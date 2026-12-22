@@ -176,6 +176,27 @@ class GamingStorageRepository(
         return res.isSuccess
     }
 
+    suspend fun purgeKernelPageCache(): Pair<Boolean, Int> {
+        val script = """
+            _b=${'$'}(grep -m1 '^MemFree:' /proc/meminfo | awk '{print ${'$'}2}')
+            sync 2>/dev/null
+            setprop perf.drop_caches 3
+            _rc=${'$'}?
+            sleep 1
+            setprop perf.drop_caches 0 2>/dev/null
+            _a=${'$'}(grep -m1 '^MemFree:' /proc/meminfo | awk '{print ${'$'}2}')
+            echo "${'$'}_b|${'$'}_a|${'$'}_rc"
+        """.trimIndent()
+        val res = shell.exec(script)
+        val parts = res.stdout.trim().lines().lastOrNull().orEmpty().split("|")
+        val beforeKb = parts.getOrNull(0)?.toLongOrNull() ?: 0L
+        val afterKb = parts.getOrNull(1)?.toLongOrNull() ?: 0L
+        val rc = parts.getOrNull(2)?.toIntOrNull() ?: res.exitCode
+        val freedMb = (((afterKb - beforeKb) / 1024L).toInt()).coerceAtLeast(0)
+        DebugLogger.ok("Gaming", "perf.drop_caches=3 -> +${freedMb} MB MemFree (rc=$rc)")
+        return (rc == 0) to freedMb
+    }
+
     suspend fun toggleAngleForPackage(packageName: String, enable: Boolean): Boolean {
         val pkgs = shell.exec("settings get global angle_gl_driver_selection_pkgs").stdout
             .split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toMutableList()
