@@ -952,14 +952,6 @@
       "revertNote": "Ajuste em Tela > Taxa de atualização.",
       "warningNote": ""
     },
-    "perf_re_asynchronous_enable": {
-      "title": "Ativar RenderEngine Assíncrono (Experimental 1.5.1)",
-      "shortDesc": "Habilita o modo assíncrono do RenderEngine do SurfaceFlinger via MultiSence.",
-      "detailedInfo": "Define system.perf_re_asynchronous_enable=1. MultiSenceConfig define debug.sf.mi_asynchronous_re.enable=true e notifica o SurfaceFlinger com transact(34020). Ajuste global de composição: pode reduzir microtravamentos quando o SurfaceFlinger compõe por GPU, mas o efeito é sutil e não foi medido em FPS.",
-      "impactNote": "Experimental: afeta todo o sistema, não apenas jogos. Não altera Hz, governor, resolução nem limites térmicos. Pode ser neutro ou quase imperceptível conforme a cena.",
-      "revertNote": "Desativar define system.perf_re_asynchronous_enable=0 e devolve o SurfaceFlinger ao modo normal.",
-      "warningNote": "Experimental 1.5.1: efeito sutil e não medido em FPS; aplica-se a todo o sistema"
-    },
     "disable_bubbles": {
       "title": "Desativar Bolhas de Chat",
       "shortDesc": "Impede Telegram/chats de abrir bolhas flutuantes.",
