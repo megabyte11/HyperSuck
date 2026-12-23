@@ -433,12 +433,34 @@ class OptimizationRepository(
         snap.settingsValues.forEach { (compoundKey, value) ->
             val table = compoundKey.substringBefore(":")
             val key = compoundKey.substringAfter(":")
-            if (value == null || value == "null") {
+            if (compoundKey == "system:perf_re_asynchronous_enable") {
+                // MultiSenceConfig parses this value with Integer.parseInt(); deleting it
+                // directly from an active value throws and leaves the SurfaceFlinger prop stale.
+                // First force 0 (which disables the native RE async path), then restore absence.
+                sb.appendLine("settings put system perf_re_asynchronous_enable 0")
+                if (value == null || value == "null" || value.isBlank()) {
+                    sb.appendLine("sleep 1")
+                    sb.appendLine("settings delete system perf_re_asynchronous_enable")
+                    sb.appendLine("sleep 1")
+                    sb.appendLine("setprop debug.sf.mi_asynchronous_re.enable ''")
+                } else {
+                    sb.appendLine("sleep 1")
+                    sb.appendLine("settings put system perf_re_asynchronous_enable '${value.replace("'", "'\\''")}'")
+                }
+            } else if (value == null || value == "null") {
                 sb.appendLine("settings delete $table $key")
             } else {
                 sb.appendLine("settings put $table $key '${value.replace("'", "'\\''")}'")
             }
             count++
+        }
+        if (!snap.settingsValues.containsKey("system:perf_re_asynchronous_enable")) {
+            // Legacy backups from before v1.5.1 do not contain this key; the stock state is absent.
+            sb.appendLine("settings put system perf_re_asynchronous_enable 0")
+            sb.appendLine("sleep 1")
+            sb.appendLine("settings delete system perf_re_asynchronous_enable")
+            sb.appendLine("sleep 1")
+            sb.appendLine("setprop debug.sf.mi_asynchronous_re.enable ''")
         }
         val overrideCompoundKeys = VerifiedTweaksCatalog.allTweaks
             .filter { it.backend == TweakBackend.DEVICE_CONFIG_OVERRIDE }

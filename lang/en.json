@@ -952,6 +952,14 @@
       "revertNote": "Change in Display > Refresh rate.",
       "warningNote": ""
     },
+    "perf_re_asynchronous_enable": {
+      "title": "Enable Asynchronous RenderEngine (Experimental 1.5.1)",
+      "shortDesc": "Enables SurfaceFlinger RenderEngine asynchronous mode via MultiSence.",
+      "detailedInfo": "Sets system.perf_re_asynchronous_enable=1. MultiSenceConfig sets debug.sf.mi_asynchronous_re.enable=true and notifies SurfaceFlinger with transact(34020). Global composition tweak: may reduce micro-stutters when SurfaceFlinger composes on GPU, but the effect is subtle and FPS gain is not measured.",
+      "impactNote": "Experimental: affects the whole system, not only games. Does not change Hz, governor, resolution or thermal limits. May be neutral or nearly imperceptible depending on the scene.",
+      "revertNote": "Turning off sets system.perf_re_asynchronous_enable=0 and returns SurfaceFlinger to normal mode.",
+      "warningNote": "Experimental 1.5.1: subtle effect, FPS gain not measured; applies system-wide"
+    },
     "disable_bubbles": {
       "title": "Disable Floating Chat Bubbles",
       "shortDesc": "Prevents Telegram/chat apps from opening floating bubbles.",

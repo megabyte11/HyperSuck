@@ -994,6 +994,21 @@ object VerifiedTweaksCatalog {
             warningNote = "Visual: pone el Centro de Control y paneles en gris sólido (sin blur)",
             includeInMasterProfile = false
         ),
+        TweakItem(
+            id = "perf_re_asynchronous_enable",
+            title = "Activar RenderEngine Asíncrono (Experimental 1.5.1)",
+            shortDesc = "Habilita el modo asíncrono del RenderEngine de SurfaceFlinger vía MultiSence.",
+            detailedInfo = "Pone system.perf_re_asynchronous_enable=1. MultiSenceConfig fija debug.sf.mi_asynchronous_re.enable=true y notifica a SurfaceFlinger con transact(34020). Ajuste global de composición: puede reducir microtirones cuando SurfaceFlinger compone por GPU, pero el efecto es sutil y no está medido en FPS.",
+            impactNote = "Experimental: afecta a todo el sistema, no solo a juegos. No cambia Hz, governor, resolución ni límites térmicos. Puede ser neutro o casi imperceptible según la escena.",
+            revertNote = "Desactivar fija system.perf_re_asynchronous_enable=0 y devuelve SurfaceFlinger a su modo normal.",
+            category = TweakCategory.DISPLAY_UX,
+            backend = TweakBackend.SETTINGS_SYSTEM,
+            key = "perf_re_asynchronous_enable",
+            optimizedValue = "1",
+            defaultValue = "0",
+            warningNote = "Experimental 1.5.1: efecto sutil y no medido en FPS; se aplica a todo el sistema",
+            includeInMasterProfile = false
+        ),
 
         // ==================== 5. ANDROID 17 ENGINE & DOZE ====================
         TweakItem(
