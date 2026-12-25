@@ -529,7 +529,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
     }
 
     fun openRunningServicesRam() = runBusy(s("vm_ram_apps_busy")) {
-        val res = app.shizukuClient.exec("am start -n 'com.android.settings/.Settings\$RunningServicesActivity'")
+        val res = app.shizukuClient.exec("am start -f 0x10008000 -n com.android.settings/.SubSettings --es :settings:show_fragment com.android.settings.applications.RunningServices")
         if (!res.isSuccess || res.stdout.contains("Error", ignoreCase = true) || res.stderr.contains("Exception", ignoreCase = true)) {
             _snackbar.tryEmit(s("vm_ram_apps_fail"))
         }
