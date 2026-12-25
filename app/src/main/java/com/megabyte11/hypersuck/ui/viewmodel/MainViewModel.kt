@@ -492,6 +492,49 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         _snackbar.tryEmit(s("vm_opt_apps_done", count))
     }
 
+    fun toggleAppTotalFirewall(item: AppContainmentItem) {
+        if (item.isProtectedCritical) return
+        val block = !item.isTotalNetBlocked
+        runBusy(s(if (block) "vm_fw_on_busy" else "vm_fw_off_busy", item.label), celebrate = true) {
+            val updated = app.containmentRepository.toggleTotalFirewall(item, block)
+            _state.update { cur ->
+                cur.copy(containmentApps = cur.containmentApps.map { if (it.packageName == updated.packageName) updated else it })
+            }
+            _snackbar.tryEmit(s(if (updated.isTotalNetBlocked) "vm_fw_on_done" else "vm_fw_off_done", item.label))
+        }
+    }
+
+    fun toggleAppSensorsIdle(item: AppContainmentItem) {
+        if (item.isProtectedCritical) return
+        val idle = !item.isSensorsIdle
+        runBusy(s(if (idle) "vm_sens_on_busy" else "vm_sens_off_busy", item.label), celebrate = true) {
+            val updated = app.containmentRepository.toggleSensorsIdle(item, idle)
+            _state.update { cur ->
+                cur.copy(containmentApps = cur.containmentApps.map { if (it.packageName == updated.packageName) updated else it })
+            }
+            _snackbar.tryEmit(s(if (updated.isSensorsIdle) "vm_sens_on_done" else "vm_sens_off_done", item.label))
+        }
+    }
+
+    fun toggleAppPrivacyHardening(item: AppContainmentItem) {
+        if (item.isProtectedCritical) return
+        val harden = !item.isPrivacyHardened
+        runBusy(s(if (harden) "vm_priv_on_busy" else "vm_priv_off_busy", item.label), celebrate = true) {
+            val updated = app.containmentRepository.togglePrivacyHardening(item, harden)
+            _state.update { cur ->
+                cur.copy(containmentApps = cur.containmentApps.map { if (it.packageName == updated.packageName) updated else it })
+            }
+            _snackbar.tryEmit(s(if (updated.isPrivacyHardened) "vm_priv_on_done" else "vm_priv_off_done", item.label))
+        }
+    }
+
+    fun openRunningServicesRam() = runBusy(s("vm_ram_apps_busy")) {
+        val res = app.shizukuClient.exec("am start -n 'com.android.settings/.Settings\$RunningServicesActivity'")
+        if (!res.isSuccess || res.stdout.contains("Error", ignoreCase = true) || res.stderr.contains("Exception", ignoreCase = true)) {
+            _snackbar.tryEmit(s("vm_ram_apps_fail"))
+        }
+    }
+
     fun cleanLockedAppsKeepBatteryGuru() = runBusy(s("vm_clean_locks_busy"), celebrate = true) {
         app.containmentRepository.cleanLockedAppsKeepingOnly(listOf("com.paget96.batteryguru"))
         refreshDashboardInternal()

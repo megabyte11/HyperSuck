@@ -68,7 +68,6 @@ class OptimizationRepository(
             "com.facebook.services",
             "com.microsoft.appmanager",
             "com.google.ambient.streaming",
-            "com.miui.powerinsight",
             "com.android.updater"
         )
 
@@ -142,7 +141,7 @@ class OptimizationRepository(
             echo "logd_buffer_64k=${'$'}(if logcat -g 2>/dev/null | grep -m1 '^main:' | grep -q '64 KiB'; then echo 64k; else echo default; fi)"
             echo "com.android.bluetooth=${'$'}(if dumpsys package com.android.bluetooth 2>/dev/null | grep -m1 'arm64:' | grep -q 'status=speed'; then echo compiled; else echo verify; fi)"
             echo "autofill_augmented=${'$'}(if cmd autofill get default-augmented-service-enabled 0 2>/dev/null | grep -q '^false'; then echo off; else echo on; fi)"
-            echo "doze_sys_whitelist_bloat=${'$'}(if cmd deviceidle sys-whitelist 2>/dev/null | grep -qE 'com\.facebook\.services|com\.microsoft\.appmanager|com\.google\.ambient\.streaming|com\.miui\.powerinsight|com\.android\.updater'; then echo default; else echo cleaned; fi)"
+            echo "doze_sys_whitelist_bloat=${'$'}(if cmd deviceidle sys-whitelist 2>/dev/null | grep -qE 'com\.facebook\.services|com\.microsoft\.appmanager|com\.google\.ambient\.streaming|com\.android\.updater'; then echo default; else echo cleaned; fi)"
             echo "<<<APPOPS>>>"
             $containChecks
         """.trimIndent()
@@ -346,7 +345,7 @@ class OptimizationRepository(
                 "logd_buffer_64k" -> "if logcat -g 2>/dev/null | grep -m1 '^main:' | grep -q '64 KiB'; then echo 64k; else echo default; fi"
                 "com.android.bluetooth" -> "if dumpsys package com.android.bluetooth 2>/dev/null | grep -m1 'arm64:' | grep -q 'status=speed'; then echo compiled; else echo verify; fi"
                 "autofill_augmented" -> "if cmd autofill get default-augmented-service-enabled 0 2>/dev/null | grep -q '^false'; then echo off; else echo on; fi"
-                "doze_sys_whitelist_bloat" -> "if cmd deviceidle sys-whitelist 2>/dev/null | grep -qE 'com\\.facebook\\.services|com\\.microsoft\\.appmanager|com\\.google\\.ambient\\.streaming|com\\.miui\\.powerinsight|com\\.android\\.updater'; then echo default; else echo cleaned; fi"
+                "doze_sys_whitelist_bloat" -> "if cmd deviceidle sys-whitelist 2>/dev/null | grep -qE 'com\\.facebook\\.services|com\\.microsoft\\.appmanager|com\\.google\\.ambient\\.streaming|com\\.android\\.updater'; then echo default; else echo cleaned; fi"
                 else -> "echo unknown"
             }
         }
@@ -498,6 +497,7 @@ class OptimizationRepository(
             sb.appendLine("settings put secure voice_interaction_service 'com.google.android.googlequicksearchbox/com.google.android.voiceinteraction.GsaVoiceInteractionService'")
         }
         // Restore all contained system daemons + UNUSED_SYSTEM_DAEMONS to default allow + active + remove netpolicy
+        // Also ensure com.miui.powerinsight stays healthy in sys-whitelist & allow (prevents BackgroundServiceStartNotAllowedException).
         (listOf(
             "com.xiaomi.xmsf",
             "com.miui.powerinsight",
@@ -515,7 +515,7 @@ class OptimizationRepository(
         listOf("com.xiaomi.xmsf", "com.xiaomi.discover", "com.milink.service", "com.xiaomi.aicr").forEach { pkg ->
             sb.appendLine("cmd deviceidle whitelist +$pkg 2>/dev/null")
         }
-        sb.appendLine("cmd deviceidle sys-whitelist ${SYS_WHITELIST_BLOAT.joinToString(" ") { "+$it" }} 2>/dev/null")
+        sb.appendLine("cmd deviceidle sys-whitelist +com.miui.powerinsight ${SYS_WHITELIST_BLOAT.joinToString(" ") { "+$it" }} 2>/dev/null")
         sb.appendLine("cmd content_capture set default-service-enabled 0 true 2>/dev/null")
         sb.appendLine("cmd autofill set default-augmented-service-enabled 0 true 2>/dev/null")
         sb.appendLine("cmd netpolicy set restrict-background false 2>/dev/null")
@@ -631,15 +631,6 @@ class OptimizationRepository(
                 } else {
                     sb.appendLine("if [ -n \"\$_xuid\" ]; then cmd netpolicy remove restrict-background-blacklist \"\$_xuid\" 2>/dev/null; fi")
                     sb.appendLine("am set-standby-bucket --user 0 com.xiaomi.xmsf 10 2>/dev/null")
-                }
-            }
-            "contain_powerinsight" -> {
-                sb.appendLine("_puid=\$(dumpsys package com.miui.powerinsight 2>/dev/null | grep -m1 -oE '(userId|appId)=[0-9]+' | sed 's/.*=//')")
-                if (enableOptimized) {
-                    sb.appendLine("if [ -n \"\$_puid\" ]; then cmd netpolicy add restrict-background-blacklist \"\$_puid\" 2>/dev/null; fi")
-                    sb.appendLine("am force-stop com.miui.powerinsight 2>/dev/null")
-                } else {
-                    sb.appendLine("if [ -n \"\$_puid\" ]; then cmd netpolicy remove restrict-background-blacklist \"\$_puid\" 2>/dev/null; fi")
                 }
             }
             "contain_hidden_daemons" -> {

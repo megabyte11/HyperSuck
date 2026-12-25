@@ -231,7 +231,7 @@
     "apps_protect_add": "Proteger app",
     "apps_protect_remove": "Remover proteção",
     "apps_xiaomi_battery": "Bateria Xiaomi",
-    "apps_info_body": "Estado atual: {0}.\nPacote: {1}\nTécnico: 2.º plano={2} · Auto-Início Xiaomi(10008)={3} · WakeLock={4} · Standby={5} · Firewall={6} · Hibernado={7}.",
+    "apps_info_body": "Estado atual: {0}.\nPacote: {1}\nTécnico: 2º plano={2} · Auto-Início Xiaomi(10008)={3} · WakeLock={4} · Standby={5} · Rede 2ºp={6} · Hibernado={7}\nExtras: Sem Rede Total (chain3)={8} · Sensores Off={9} · Privacidade (6 appops)={10}.",
     "apps_info_blocked": "Bloqueado",
     "apps_info_free": "Livre",
     "apps_info_game_affects": "Por ser jogo, o HyperSuck mantém o WakeLock ativo para a tela não apagar jogando.",
@@ -478,7 +478,42 @@
     "gaming_purge_info_revert": "Não precisa reverter: o Android preenche o cache novamente em segundos ou minutos.",
     "vm_purge_cache_busy": "Limpando Page Cache do kernel...",
     "vm_purge_cache_ok": "Cache limpo: +{0} MB de RAM livre.",
-    "vm_purge_cache_fail": "Não foi possível limpar o cache nesta ROM."
+    "vm_purge_cache_fail": "Não foi possível limpar o cache nesta ROM.",
+    "apps_guide_chain3": "• Sem Rede (chain3): firewall BPF nativo do Android 17 que corta 100% da internet mesmo em primeiro plano (sem VPN, 0% segundo plano).",
+    "apps_guide_sensors": "• Sensores Off: executa cmd sensorservice set-uid-state idle para pausar acelerômetro/giroscópio (reseta ao reiniciar).",
+    "apps_guide_privacy": "• Privacidade: bloqueia em 1 toque READ_CLIPBOARD, ACCESS_LOCAL_NETWORK, BLUETOOTH_SCAN, NEARBY_WIFI_DEVICES, ACTIVITY_RECOGNITION e GET_USAGE_STATS.",
+    "apps_chain3_badge": "Sem internet total (chain3)",
+    "apps_sensors_badge": "Sensores em pausa",
+    "apps_privacy_badge": "Privacidade reforçada",
+    "apps_chip_hib_short": "Hibernar",
+    "apps_chip_chain3": "Sem Rede",
+    "apps_chip_sensors": "Sensores",
+    "apps_chip_privacy": "Privac.",
+    "vm_fw_on_busy": "Bloqueando internet total de {0}...",
+    "vm_fw_off_busy": "Restaurando internet de {0}...",
+    "vm_fw_on_done": "{0}: Sem Rede total ativo (chain3).",
+    "vm_fw_off_done": "{0}: Internet restaurada.",
+    "vm_sens_on_busy": "Pausando sensores de {0}...",
+    "vm_sens_off_busy": "Reativando sensores de {0}...",
+    "vm_sens_on_done": "{0}: Sensores em pausa (reseta ao reiniciar).",
+    "vm_sens_off_done": "{0}: Sensores reativados.",
+    "vm_priv_on_busy": "Aplicando escudo de privacidade em {0}...",
+    "vm_priv_off_busy": "Restaurando permissões de privacidade de {0}...",
+    "vm_priv_on_done": "{0}: 6 permissões de privacidade bloqueadas.",
+    "vm_priv_off_done": "{0}: Privacidade restaurada.",
+    "vm_ram_apps_busy": "Abrindo Serviços em execução...",
+    "vm_ram_apps_fail": "Não foi possível abrir Serviços em execução nesta ROM.",
+    "tile_ram_apps_hint": "Ver apps →",
+    "tile_temp_zones": "ThermalHAL ao vivo: CPU {0}° · Pele {1}° · PA {2}°",
+    "hw_strip_summary": "CPU {0} GHz · I/O {1}",
+    "hw_strip_turbo": "Turbo",
+    "hw_strip_greezer": "Greezer",
+    "hw_strip_cores": "FREQUÊNCIAS POR NÚCLEO (LIVE)",
+    "hw_strip_zone_cpu": "CPU {0}°",
+    "hw_strip_zone_skin": "Pele {0}°",
+    "hw_strip_zone_pa": "PA {0}°",
+    "hw_strip_engine_state": "{0}: {1}",
+    "backup_full_short": "Restaurar tudo"
   },
   "tweaks": {
     "offline_find_scan": {
@@ -1024,14 +1059,6 @@
       "revertNote": "Desative para restaurar permissões, rede e Doze.",
       "warningNote": "Afeta: push em repouso Xiaomi / Buscar Dispositivo (WhatsApp/Telegram/bancos intactos)"
     },
-    "contain_powerinsight": {
-      "title": "Conter PowerInsight (#2 Wakeups)",
-      "shortDesc": "Corta 110 wakeups via appops, Auto-Início 10008 e netpolicy sem remover.",
-      "detailedInfo": "Aplica appops ignore + netpolicy + force-stop em com.miui.powerinsight. Persiste após reiniciar.",
-      "impactNote": "Carga rápida, % e BatteryGuru intactos. Apenas espaça o gráfico nativo de Bateria.",
-      "revertNote": "Desative para restaurar PowerInsight.",
-      "warningNote": "Afeta: detalhe do gráfico nativo em Ajustes > Bateria (carga e BatteryGuru intactos)"
-    },
     "contain_hidden_daemons": {
       "title": "Conter 8 Daemons Ocultos do HyperOS",
       "shortDesc": "Contém settings.intelligence, htmlviewer, discover, milink, aicr, aiservice, thememanager e securityadd.",
@@ -1056,11 +1083,11 @@
       "warningNote": "Afeta: Legendas ao Vivo e sugestões inteligentes"
     },
     "doze_sys_whitelist_bloat": {
-      "title": "Remover Bloat da Lista Sistema do Doze",
-      "shortDesc": "Tira Facebook Services, Link to Windows, Ambient Streaming, PowerInsight e Updater da sys-whitelist.",
-      "detailedInfo": "Executa cmd deviceidle sys-whitelist -com.facebook.services -com.microsoft.appmanager -com.google.ambient.streaming -com.miui.powerinsight -com.android.updater. Verificado ao vivo no HyperOS 4 que remove isenções 'system,'.",
-      "impactNote": "Impede que esses 5 serviços mantenham isenção de rede/alarmes no Doze profundo. Atualizações manuais nos Ajustes seguem funcionando.",
-      "revertNote": "Desmarque para readicioná-los via cmd deviceidle sys-whitelist +."
+      "title": "Purgar Bloatware da Lista Sistema Doze",
+      "shortDesc": "Tira Facebook Services, Link to Windows, Ambient Streaming e Updater da sys-whitelist.",
+      "detailedInfo": "Executa cmd deviceidle sys-whitelist -com.facebook.services -com.microsoft.appmanager -com.google.ambient.streaming -com.android.updater. Verificado ao vivo no HyperOS 4 que remove isenções 'system,' (PowerInsight fica protegido para evitar crashes).",
+      "impactNote": "Impede que esses 4 serviços mantenham isenção de rede/alarmes no Doze profundo. Atualizações manuais em Ajustes seguem normais.",
+      "revertNote": "Desative para readicionar com cmd deviceidle sys-whitelist +."
     },
     "app_hibernation_pre_s": {
       "title": "Auto-Hibernação para Apps Antigos",
@@ -1174,7 +1201,7 @@
       "whatItDoesList": [
         "Salva primeiro um Backup JSON automático dos seus valores originais se ainda não existir.",
         "Aplica {master_count} ajustes verificados: BLE/Offline Find, Xiaomi GNSS GPO v4, filtro Wi-Fi RA 180 s + APF v4 offloads, LinkTurbo OFF, 12 overrides AdServices + 6 ODP, MediaMetrics OFF, DropBox 100, bugreports Wi-Fi OFF + Smart Idle UFS 4 h, profilers OFF, logd 64 KiB e toque 250 ms.",
-        "Contém PowerInsight (#2 wakeups) e 8 daemons ocultos (incl. securityadd ads/analytics) com Auto-Início Xiaomi 10008 + netpolicy, e tira 5 bloats da sys-whitelist do Doze (incl. updater).",
+        "Contém 8 daemons ocultos (incl. securityadd ads/analytics) com Auto-Início Xiaomi 10008 + netpolicy, e tira 4 bloats da sys-whitelist do Doze (incl. updater).",
         "Contém apps gastadores com appops + 10008 + Doze whitelist + firewall kernel netpolicy sem force-stop em apps em Dormida (deixa o freezer nativo e greezer agirem).",
         "Executa fstrim e pm art cleanup para manter a latência da memória flash ideal."
       ],
@@ -1235,9 +1262,9 @@
       "explanation": "Congela todas as atualizações globais do Phenotype. No Android 17 o correto é 'device_config override' (sticky apenas para as flags escolhidas)."
     },
     "8": {
-      "claim": "Remover Facebook Services / PowerInsight com 'deviceidle whitelist -'",
+      "claim": "Remover Facebook Services / Link to Windows / Updater com 'deviceidle whitelist -'",
       "verdict": "USE SYS-WHITELIST",
-      "explanation": "Pacotes em sysconfig 'system,' ignoram 'deviceidle whitelist -' sem root. O HyperSuck usa 'cmd deviceidle sys-whitelist -<pkg>' no Android 17 junto de appops/netpolicy."
+      "explanation": "Pacotes em sysconfig 'system,' ignoram 'deviceidle whitelist -' sem root. No Android 17 o HyperSuck usa 'cmd deviceidle sys-whitelist -<pkg>' (verificado ao vivo) apenas nos 4 bloats seguros."
     },
     "9": {
       "claim": "setprop persist.sys.enable_miui_coredump / perfdebug / computility sem root",
@@ -1293,6 +1320,11 @@
       "claim": "Updatable Game Driver (UGD) com SUPPORT_UGD=false / stub 8 KB",
       "verdict": "NATIVO EM /VENDOR",
       "explanation": "No POCO X7 Pro (OS4.0.2.0), SUPPORT_UGD=false e o APK GpuGameDriver é um stub de 8,6 KB: a Mali-G720 já usa o driver nativo de /vendor."
+    },
+    "20": {
+      "claim": "Tirar com.miui.powerinsight da sys-whitelist ou restringir em segundo plano",
+      "verdict": "CAUSA CRASHES",
+      "explanation": "PIApplication.onCreate() chama startService(DataCollectService) ao acordar; sem sys-whitelist, o Android 17 mata o processo com BackgroundServiceStartNotAllowedException e exibe diálogos de erro."
     }
   },
   "debloat": {
@@ -2030,6 +2062,11 @@
       "name": "Serviço WebApps do Sistema",
       "whatItDoes": "Serviço auxiliar para instalar mini-apps web pelo navegador nativo.",
       "ecosystemWarning": "Seguro se você usa Chrome, Brave, Firefox ou outros navegadores."
+    },
+    "com.android.devicediagnostics": {
+      "name": "Device Diagnostics (AOSP)",
+      "whatItDoes": "Ferramenta do sistema para testes e diagnóstico de fábrica (appId não-UID1000).",
+      "ecosystemWarning": "Seguro suspender ou remover; sem dependências de boot nem impacto diário."
     }
   }
 }

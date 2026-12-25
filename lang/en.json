@@ -231,7 +231,7 @@
     "apps_protect_add": "Protect app",
     "apps_protect_remove": "Remove protection",
     "apps_xiaomi_battery": "Xiaomi Battery",
-    "apps_info_body": "Current state: {0}.\nPackage: {1}\nTechnical: background={2} · Xiaomi Auto-Start(10008)={3} · WakeLock={4} · Standby={5} · Firewall={6} · Hibernated={7}.",
+    "apps_info_body": "Current status: {0}.\nPackage: {1}\nTechnical: Background={2} · Xiaomi Auto-Start(10008)={3} · WakeLock={4} · Standby={5} · Bg Net={6} · Hibernated={7}\nExtras: Total Net Block (chain3)={8} · Sensors Idle={9} · Privacy (6 appops)={10}.",
     "apps_info_blocked": "Blocked",
     "apps_info_free": "Open",
     "apps_info_game_affects": "Because this is a game, HyperSuck keeps WakeLock active so your screen won't dim mid-match.",
@@ -478,7 +478,42 @@
     "gaming_purge_info_revert": "No revert needed: Android refills the cache automatically within seconds or minutes.",
     "vm_purge_cache_busy": "Purging kernel Page Cache...",
     "vm_purge_cache_ok": "Cache purged: +{0} MB free RAM.",
-    "vm_purge_cache_fail": "Could not purge cache on this ROM."
+    "vm_purge_cache_fail": "Could not purge cache on this ROM.",
+    "apps_guide_chain3": "• No Net (chain3): Android 17 native BPF firewall blocking 100% of internet even in foreground (no VPN, 0% background).",
+    "apps_guide_sensors": "• Sensors Idle: runs cmd sensorservice set-uid-state idle to stop accelerometer/gyroscope reads (resets on reboot).",
+    "apps_guide_privacy": "• Privacy: 1-tap ignore for READ_CLIPBOARD, ACCESS_LOCAL_NETWORK, BLUETOOTH_SCAN, NEARBY_WIFI_DEVICES, ACTIVITY_RECOGNITION, and GET_USAGE_STATS.",
+    "apps_chain3_badge": "Total internet blocked (chain3)",
+    "apps_sensors_badge": "Sensors paused",
+    "apps_privacy_badge": "Privacy hardened",
+    "apps_chip_hib_short": "Hibernate",
+    "apps_chip_chain3": "No Net",
+    "apps_chip_sensors": "Sensors",
+    "apps_chip_privacy": "Privacy",
+    "vm_fw_on_busy": "Blocking all internet for {0}...",
+    "vm_fw_off_busy": "Restoring internet for {0}...",
+    "vm_fw_on_done": "{0}: Total net block active (chain3).",
+    "vm_fw_off_done": "{0}: Internet restored.",
+    "vm_sens_on_busy": "Pausing sensors for {0}...",
+    "vm_sens_off_busy": "Resuming sensors for {0}...",
+    "vm_sens_on_done": "{0}: Sensors paused (resets on reboot).",
+    "vm_sens_off_done": "{0}: Sensors restored.",
+    "vm_priv_on_busy": "Applying privacy shield to {0}...",
+    "vm_priv_off_busy": "Restoring privacy appops for {0}...",
+    "vm_priv_on_done": "{0}: 6 privacy appops blocked.",
+    "vm_priv_off_done": "{0}: Privacy appops restored.",
+    "vm_ram_apps_busy": "Opening Running Services...",
+    "vm_ram_apps_fail": "Could not open Running Services on this ROM.",
+    "tile_ram_apps_hint": "Apps RAM →",
+    "tile_temp_zones": "Live ThermalHAL: CPU {0}° · Skin {1}° · PA {2}°",
+    "hw_strip_summary": "CPU {0} GHz · I/O {1}",
+    "hw_strip_turbo": "Turbo",
+    "hw_strip_greezer": "Greezer",
+    "hw_strip_cores": "PER-CORE FREQUENCIES (LIVE)",
+    "hw_strip_zone_cpu": "CPU {0}°",
+    "hw_strip_zone_skin": "Skin {0}°",
+    "hw_strip_zone_pa": "PA {0}°",
+    "hw_strip_engine_state": "{0}: {1}",
+    "backup_full_short": "Restore all"
   },
   "tweaks": {
     "offline_find_scan": {
@@ -1024,14 +1059,6 @@
       "revertNote": "Toggle off to restore allow, net, and Doze whitelist.",
       "warningNote": "Affects: idle Xiaomi ecosystem push / Find Device (WhatsApp/Telegram/banks unaffected)"
     },
-    "contain_powerinsight": {
-      "title": "Contain PowerInsight (#2 Wakeups)",
-      "shortDesc": "Cuts 110 wakeups using appops, Auto-Start 10008 & netpolicy without removing it.",
-      "detailedInfo": "Applies appops ignore + kernel netpolicy + force-stop on com.miui.powerinsight. Survives reboots.",
-      "impactNote": "Fast charge, percentage, and BatteryGuru remain intact. Only slows native Battery chart updates.",
-      "revertNote": "Toggle off to restore PowerInsight instantly.",
-      "warningNote": "Affects: native Settings > Battery graph detail (charging & BatteryGuru unaffected)"
-    },
     "contain_hidden_daemons": {
       "title": "Contain 8 Hidden HyperOS Daemons",
       "shortDesc": "Throttles settings.intelligence, htmlviewer, discover, milink, aicr, aiservice, thememanager, and securityadd.",
@@ -1056,11 +1083,11 @@
       "warningNote": "Affects: Live Caption and smart text suggestions"
     },
     "doze_sys_whitelist_bloat": {
-      "title": "Purge Bloat from System Doze Whitelist",
-      "shortDesc": "Removes Facebook Services, Link to Windows, Ambient Streaming, PowerInsight, and Updater from sys-whitelist.",
-      "detailedInfo": "Runs cmd deviceidle sys-whitelist -com.facebook.services -com.microsoft.appmanager -com.google.ambient.streaming -com.miui.powerinsight -com.android.updater. Verified live on HyperOS 4 to strip 'system,' exemptions.",
-      "impactNote": "Prevents these 5 services from holding network/alarm exemptions in Deep Doze. Manual updates in Settings keep working normally.",
-      "revertNote": "Toggle off to re-add them via cmd deviceidle sys-whitelist +."
+      "title": "Purge Bloatware from Doze System Whitelist",
+      "shortDesc": "Removes Facebook Services, Link to Windows, Ambient Streaming, and Updater from sys-whitelist.",
+      "detailedInfo": "Runs cmd deviceidle sys-whitelist -com.facebook.services -com.microsoft.appmanager -com.google.ambient.streaming -com.android.updater. Verified live on HyperOS 4 to strip 'system,' exemptions (PowerInsight stays shielded to prevent crashes).",
+      "impactNote": "Prevents these 4 services from keeping network/alarm exemptions in Deep Doze. Manual updates in Settings continue working normally.",
+      "revertNote": "Toggle off to re-add them with cmd deviceidle sys-whitelist +."
     },
     "app_hibernation_pre_s": {
       "title": "Auto-Hibernate Legacy Apps (<Android 12)",
@@ -1174,7 +1201,7 @@
       "whatItDoesList": [
         "Saves an automatic JSON backup of your original values first if one does not exist yet.",
         "Applies {master_count} verified tweaks: BLE/Offline Find, Xiaomi GNSS GPO v4, Wi-Fi RA 180 s filter + APF v4 offloads, LinkTurbo OFF, 12 AdServices + 6 ODP overrides, MediaMetrics OFF, DropBox 100, Wi-Fi bugreports OFF + 4h Smart Idle UFS, profilers OFF, logd 64 KiB, and 250 ms touch.",
-        "Contains PowerInsight (#2 wakeups) and 8 hidden daemons (incl. securityadd ads/analytics) with Xiaomi Auto-Start 10008 + netpolicy, and removes 5 bloat packages from Doze sys-whitelist (incl. updater).",
+        "Contains 8 hidden daemons (incl. securityadd ads/analytics) with Xiaomi Auto-Start 10008 + netpolicy, and removes 4 bloat packages from Doze sys-whitelist (incl. updater).",
         "Contains draining apps with appops + 10008 + Doze whitelist + kernel netpolicy firewall without force-stopping Sleeping apps (lets native freezer and greezer work).",
         "Runs fstrim and pm art cleanup to keep flash storage latency optimal."
       ],
@@ -1235,9 +1262,9 @@
       "explanation": "Freezes all global Phenotype updates. On Android 17 the right approach is 'device_config override' (sticky only for your chosen flags)."
     },
     "8": {
-      "claim": "Removing Facebook Services / PowerInsight with 'deviceidle whitelist -'",
+      "claim": "Removing Facebook Services / Link to Windows / Updater with 'deviceidle whitelist -'",
       "verdict": "USE SYS-WHITELIST",
-      "explanation": "Packages under sysconfig 'system,' ignore 'deviceidle whitelist -' without root. HyperSuck uses 'cmd deviceidle sys-whitelist -<pkg>' on Android 17 alongside appops/netpolicy."
+      "explanation": "Packages in sysconfig 'system,' ignore 'deviceidle whitelist -' without root. On Android 17 HyperSuck uses 'cmd deviceidle sys-whitelist -<pkg>' (verified live) only on the 4 safe bloat packages."
     },
     "9": {
       "claim": "setprop persist.sys.enable_miui_coredump / perfdebug / computility without root",
@@ -1293,6 +1320,11 @@
       "claim": "Updatable Game Driver (UGD) when SUPPORT_UGD=false / 8 KB stub",
       "verdict": "NATIVE IN /VENDOR",
       "explanation": "On POCO X7 Pro (OS4.0.2.0), SUPPORT_UGD=false and the GpuGameDriver APK is an empty 8.6 KB stub: Mali-G720 already uses the native /vendor driver."
+    },
+    "20": {
+      "claim": "Removing com.miui.powerinsight from sys-whitelist or restricting it in background",
+      "verdict": "CAUSES CRASHES",
+      "explanation": "PIApplication.onCreate() calls startService(DataCollectService) on wake; without sys-whitelist, Android 17 kills it with BackgroundServiceStartNotAllowedException and pops recurring crash dialogs."
     }
   },
   "debloat": {
@@ -2030,6 +2062,11 @@
       "name": "System WebApps Service",
       "whatItDoes": "Helper service used to install mini web apps from the native browser.",
       "ecosystemWarning": "Safe if you use Chrome, Brave, Firefox, or other browsers."
+    },
+    "com.android.devicediagnostics": {
+      "name": "Device Diagnostics (AOSP)",
+      "whatItDoes": "Factory/hardware diagnostics system tool (non-UID1000 appId).",
+      "ecosystemWarning": "Safe to suspend or remove; no boot dependencies or daily impact."
     }
   }
 }

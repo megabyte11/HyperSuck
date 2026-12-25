@@ -273,12 +273,15 @@ fun MetricTile(
     icon: ImageVector,
     accent: Color,
     modifier: Modifier = Modifier,
+    actionHint: String? = null,
+    onClick: (() -> Unit)? = null,
     onInfoClick: (() -> Unit)? = null
 ) {
     ObsidianGlassCard(
         modifier = modifier,
         accentBorder = accent.copy(alpha = 0.55f),
-        cornerRadius = 16.dp
+        cornerRadius = 16.dp,
+        onClick = onClick
     ) {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -302,13 +305,30 @@ fun MetricTile(
         AnimatedMetricValue(text = value, style = TabularMetricStyle, color = ObsidianColors.TextPrimary)
         Spacer(Modifier.height(2.dp))
         Text(text = title, style = MaterialTheme.typography.labelMedium, color = ObsidianColors.TextSecondary, maxLines = 1)
-        Text(
-            text = subValue,
-            style = MaterialTheme.typography.bodySmall,
-            color = accent.copy(alpha = 0.9f),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = subValue,
+                style = MaterialTheme.typography.bodySmall,
+                color = accent.copy(alpha = 0.9f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            if (actionHint != null) {
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = actionHint,
+                    fontSize = 9.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = accent,
+                    maxLines = 1
+                )
+            }
+        }
     }
 }
 

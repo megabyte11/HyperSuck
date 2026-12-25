@@ -1027,20 +1027,6 @@ object VerifiedTweaksCatalog {
             includeInMasterProfile = false
         ),
         TweakItem(
-            id = "contain_powerinsight",
-            title = "Contener PowerInsight (#2 Wakeups)",
-            shortDesc = "Corta los 110 wakeups con appops, Auto-Inicio 10008 y netpolicy sin desinstalarlo.",
-            detailedInfo = "Aplica appops ignore (RUN_ANY_IN_BACKGROUND, WAKE_LOCK, SCHEDULE_EXACT_ALARM, MIUIOP 10008) + cortafuegos kernel netpolicy + force-stop a com.miui.powerinsight. Sobrevive reinicios.",
-            impactNote = "No afecta carga rápida, porcentaje ni BatteryGuru. Solo espacia la actualización de la gráfica nativa de Ajustes > Batería.",
-            revertNote = "Desactivar restaura permisos y red de PowerInsight al instante.",
-            category = TweakCategory.ANDROID_ENGINE,
-            backend = TweakBackend.APPOPS_CONTAIN,
-            key = "com.miui.powerinsight",
-            optimizedValue = "contained",
-            defaultValue = "allowed",
-            warningNote = "Afecta: detalle de gráfica nativa en Ajustes > Batería (carga y BatteryGuru siguen igual)"
-        ),
-        TweakItem(
             id = "contain_hidden_daemons",
             title = "Contener 8 Demonios Ocultos HyperOS",
             shortDesc = "Frena settings.intelligence, htmlviewer, discover, milink, aicr, aiservice, thememanager y securityadd.",
@@ -1084,8 +1070,8 @@ object VerifiedTweaksCatalog {
         TweakItem(
             id = "doze_sys_whitelist_bloat",
             title = "Purga Bloatware de Lista Sistema Doze",
-            shortDesc = "Saca Facebook Services, Link to Windows, Ambient Streaming, PowerInsight y Updater de sys-whitelist.",
-            detailedInfo = "Ejecuta cmd deviceidle sys-whitelist -com.facebook.services -com.microsoft.appmanager -com.google.ambient.streaming -com.miui.powerinsight -com.android.updater. Comprobado en vivo en HyperOS 4 que sí remueve exenciones 'system,'.",
+            shortDesc = "Saca Facebook Services, Link to Windows, Ambient Streaming y Updater de sys-whitelist.",
+            detailedInfo = "Ejecuta cmd deviceidle sys-whitelist -com.facebook.services -com.microsoft.appmanager -com.google.ambient.streaming -com.android.updater. Comprobado en vivo en HyperOS 4 que sí remueve exenciones 'system,' (PowerInsight se conserva protegido para evitar crashes).",
             impactNote = "Impide que estos 5 servicios conserven exención de red/alarmas en Doze profundo. Las actualizaciones manuales desde Ajustes siguen funcionando normal.",
             revertNote = "Desactivar los vuelve a añadir con cmd deviceidle sys-whitelist +.",
             category = TweakCategory.ANDROID_ENGINE,

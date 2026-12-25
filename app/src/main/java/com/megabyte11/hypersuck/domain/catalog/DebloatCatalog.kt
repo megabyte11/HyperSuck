@@ -299,6 +299,13 @@ object DebloatCatalog {
             ecosystemWarning = "Ninguno; ahorra RAM y ciclos en segundo plano."
         ),
         DebloatEntry(
+            packageName = "com.android.devicediagnostics",
+            name = "Device Diagnostics (AOSP)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Herramienta del sistema para pruebas y diagnóstico de fábrica (appId no-UID1000).",
+            ecosystemWarning = "Seguro suspender o quitar; sin dependencias de arranque ni impacto diario."
+        ),
+        DebloatEntry(
             packageName = "com.google.android.adservices.api",
             name = "Google Privacy Sandbox / AdServices",
             tier = DebloatTier.SAFE,

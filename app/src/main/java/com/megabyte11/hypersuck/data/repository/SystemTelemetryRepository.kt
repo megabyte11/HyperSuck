@@ -50,7 +50,14 @@ class SystemTelemetryRepository(
             echo "KERNEL=${'$'}(uname -r)"
             echo "BAT_LVL=${'$'}(dumpsys battery | grep -m1 'level:' | awk '{print ${'$'}2}')"
             echo "BAT_TEMP=${'$'}(dumpsys battery | grep -m1 'temperature:' | awk '{print ${'$'}2}')"
-            echo "CPU_TEMP=${'$'}(dumpsys thermalservice | grep -m1 'mName=CPU' | sed 's/.*mValue=//;s/,.*//')"
+            echo "CPU_TEMP=${'$'}(dumpsys thermalservice | grep 'mName=CPU' | tail -n1 | sed 's/.*mValue=//;s/,.*//')"
+            echo "SKIN_TEMP=${'$'}(dumpsys thermalservice | grep 'mName=SKIN' | tail -n1 | sed 's/.*mValue=//;s/,.*//')"
+            echo "PA_TEMP=${'$'}(dumpsys thermalservice | grep 'mName=POWER_AMPLIFIER' | tail -n1 | sed 's/.*mValue=//;s/,.*//')"
+            echo "CPU_FREQS=${'$'}(for c in /sys/devices/system/cpu/cpu[0-7]/cpufreq/scaling_cur_freq; do [ -r \"${'$'}c\" ] && cat \"${'$'}c\" | tr '\\n' ' '; done)"
+            echo "PSI_IO=${'$'}(grep -m1 '^some ' /proc/pressure/io 2>/dev/null | sed 's/.*avg10=//;s/ .*//')"
+            echo "TURBO_ON=${'$'}(dumpsys turbosched 2>/dev/null | grep -qiE 'enable.*true|local\.enable_v2.*true' && echo 1 || getprop persist.sys.turbosched.enable_v2 | grep -q true && echo 1 || echo 0)"
+            echo "GREEZER_ON=${'$'}(dumpsys greezer 2>/dev/null | grep -m1 'enable=' | grep -q 'true' && echo 1 || echo 0)"
+            echo "SMARTPWR_ON=${'$'}(dumpsys smartpower 2>/dev/null | grep -qiE 'smart power|enable.*true' && echo 1 || echo 0)"
             echo "MEM_TOTAL=${'$'}(grep -m1 'MemTotal:' /proc/meminfo | awk '{print ${'$'}2}')"
             echo "MEM_AVAIL=${'$'}(grep -m1 'MemAvailable:' /proc/meminfo | awk '{print ${'$'}2}')"
             echo "SWAP_TOTAL=${'$'}(grep -m1 'SwapTotal:' /proc/meminfo | awk '{print ${'$'}2}')"
@@ -91,6 +98,13 @@ class SystemTelemetryRepository(
         val rawBatTemp = map["BAT_TEMP"]?.toFloatOrNull() ?: 0f
         val batTempC = if (rawBatTemp > 100f) rawBatTemp / 10f else rawBatTemp
         val cpuTempC = map["CPU_TEMP"]?.toFloatOrNull() ?: 0f
+        val skinTempC = map["SKIN_TEMP"]?.toFloatOrNull() ?: 0f
+        val paTempC = map["PA_TEMP"]?.toFloatOrNull() ?: 0f
+        val cpuFreqsMhz = map["CPU_FREQS"].orEmpty()
+            .split(Regex("\\s+"))
+            .mapNotNull { it.toIntOrNull()?.div(1000) }
+            .filter { it > 0 }
+        val psiIoAvg10 = map["PSI_IO"]?.trim()?.toFloatOrNull() ?: -1f
 
         return DeviceTelemetry(
             deviceModel = marketName,
@@ -122,7 +136,14 @@ class SystemTelemetryRepository(
             storageType = map["STORAGE"].orEmpty().ifBlank { "UFS" },
             refreshRateMode = map["REFRESH_MODE"]?.toIntOrNull() ?: 0,
             userRefreshRate = map["USER_REFRESH"]?.toIntOrNull() ?: 120,
-            restrictBackgroundEnabled = map["RESTRICT_BG"] == "1"
+            restrictBackgroundEnabled = map["RESTRICT_BG"] == "1",
+            skinTempC = skinTempC,
+            paTempC = paTempC,
+            cpuFreqsMhz = cpuFreqsMhz,
+            psiIoAvg10 = psiIoAvg10,
+            turboSchedActive = map["TURBO_ON"] == "1",
+            greezerActive = map["GREEZER_ON"] == "1",
+            smartPowerActive = map["SMARTPWR_ON"] == "1"
         )
     }
 
@@ -133,7 +154,8 @@ class SystemTelemetryRepository(
         val script = """
             echo "BAT_LVL=${'$'}(dumpsys battery | grep -m1 'level:' | awk '{print ${'$'}2}')"
             echo "BAT_TEMP=${'$'}(dumpsys battery | grep -m1 'temperature:' | awk '{print ${'$'}2}')"
-            echo "CPU_TEMP=${'$'}(dumpsys thermalservice | grep -m1 'mName=CPU' | sed 's/.*mValue=//;s/,.*//')"
+            echo "CPU_TEMP=${'$'}(dumpsys thermalservice | grep 'mName=CPU' | tail -n1 | sed 's/.*mValue=//;s/,.*//')"
+            echo "CPU_FREQS=${'$'}(for c in /sys/devices/system/cpu/cpu[0-7]/cpufreq/scaling_cur_freq; do [ -r \"${'$'}c\" ] && cat \"${'$'}c\" | tr '\\n' ' '; done)"
             echo "MEM_AVAIL=${'$'}(grep -m1 'MemAvailable:' /proc/meminfo | awk '{print ${'$'}2}')"
             echo "SWAP_FREE=${'$'}(grep -m1 'SwapFree:' /proc/meminfo | awk '{print ${'$'}2}')"
             echo "SERVICES=${'$'}(dumpsys activity services | grep -c 'ServiceRecord{')"
@@ -147,6 +169,10 @@ class SystemTelemetryRepository(
         }
         val rawBatTemp = map["BAT_TEMP"]?.toFloatOrNull() ?: (previous.batteryTempC * 10f)
         val batTempC = if (rawBatTemp > 100f) rawBatTemp / 10f else rawBatTemp
+        val cpuFreqsMhz = map["CPU_FREQS"].orEmpty()
+            .split(Regex("\\s+"))
+            .mapNotNull { it.toIntOrNull()?.div(1000) }
+            .filter { it > 0 }
         return previous.copy(
             batteryLevel = map["BAT_LVL"]?.toIntOrNull() ?: previous.batteryLevel,
             batteryTempC = batTempC,
@@ -154,7 +180,8 @@ class SystemTelemetryRepository(
             memAvailableMb = (map["MEM_AVAIL"]?.toLongOrNull()?.div(1024)?.toInt()) ?: previous.memAvailableMb,
             swapFreeMb = (map["SWAP_FREE"]?.toLongOrNull()?.div(1024)?.toInt()) ?: previous.swapFreeMb,
             runningServicesCount = map["SERVICES"]?.toIntOrNull() ?: previous.runningServicesCount,
-            thermalHeadroom30s = map["HEADROOM"]?.trim()?.toFloatOrNull() ?: previous.thermalHeadroom30s
+            thermalHeadroom30s = map["HEADROOM"]?.trim()?.toFloatOrNull() ?: previous.thermalHeadroom30s,
+            cpuFreqsMhz = if (cpuFreqsMhz.isNotEmpty()) cpuFreqsMhz else previous.cpuFreqsMhz
         )
     }
 

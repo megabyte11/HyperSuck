@@ -31,7 +31,7 @@ object QuickProfilesCatalog {
             whatItDoesList = listOf(
                 "Guarda primero un Backup JSON automático de tus valores originales si aún no existe.",
                 "Aplica ${VerifiedTweaksCatalog.masterProfileIds.size} ajustes verificados: BLE/Offline Find, Xiaomi GNSS GPO v4, filtro Wi-Fi RA 180 s + APF v4 offloads, LinkTurbo OFF, 12 overrides AdServices + 6 ODP, MediaMetrics OFF, DropBox 100, bugreports Wi-Fi OFF + Smart Idle UFS 4 h, profilers OFF, logd 64 KiB y táctil 250 ms.",
-                "Contiene PowerInsight (#2 wakeups) y 8 demonios ocultos (incl. securityadd ads/analytics) con Auto-Inicio Xiaomi 10008 + netpolicy, y saca 5 bloatwares de Doze sys-whitelist (incl. updater).",
+                "Contiene 8 demonios ocultos (incl. securityadd ads/analytics) con Auto-Inicio Xiaomi 10008 + netpolicy, y saca 4 bloatwares de Doze sys-whitelist (incl. updater).",
                 "Contiene apps drenadoras con appops + 10008 + Doze whitelist + cortafuegos kernel netpolicy sin forzar cierre a apps en Dormida (deja actuar al freezer nativo y greezer).",
                 "Ejecuta fstrim y pm art cleanup para mantener la latencia del almacenamiento flash en rango óptimo."
             ),
@@ -104,9 +104,14 @@ object MythsCatalog {
             explanation = "Congela todas las actualizaciones globales de Phenotype. En Android 17 lo correcto es 'device_config override' (sticky solo para los flags que tocas)."
         ),
         MythEntry(
-            claim = "Quitar Facebook Services / PowerInsight con 'deviceidle whitelist -'",
+            claim = "Quitar Facebook Services / Link to Windows / Updater con 'deviceidle whitelist -'",
             verdict = "USA SYS-WHITELIST",
-            explanation = "Los paquetes en sysconfig 'system,' ignoran 'deviceidle whitelist -' sin root. En Android 17 HyperSuck usa 'cmd deviceidle sys-whitelist -<pkg>' (verificado en vivo) además de appops/netpolicy."
+            explanation = "Los paquetes en sysconfig 'system,' ignoran 'deviceidle whitelist -' sin root. En Android 17 HyperSuck usa 'cmd deviceidle sys-whitelist -<pkg>' (verificado en vivo) solo sobre los 4 bloat seguros."
+        ),
+        MythEntry(
+            claim = "Sacar com.miui.powerinsight de sys-whitelist o restringirlo en segundo plano",
+            verdict = "CAUSA CRASHES",
+            explanation = "PIApplication.onCreate() llama startService(DataCollectService) al despertar; sin sys-whitelist, Android 17 mata el proceso con BackgroundServiceStartNotAllowedException y muestra diálogos de error recurrentes."
         ),
         MythEntry(
             claim = "setprop persist.sys.enable_miui_coredump / perfdebug / computility sin root",

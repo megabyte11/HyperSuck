@@ -64,6 +64,7 @@ HyperOS ships with aggressive passive BLE scans, background telemetry, self-waki
       <h3>📊 1. Home & Live Auditor</h3>
       <ul>
         <li>Live hardware telemetry (SoC, GPU, flash type), Battery/CPU temperature, <strong>Predictive Thermal Headroom (30 s)</strong>, physical RAM + ZRAM, and active <code>ServiceRecord</code> count.</li>
+        <li><strong>Simplified Home HUD &amp; Live Hardware Strip:</strong> 1-tap <em>RAM Apps</em> shortcut (<code>RunningServicesActivity</code>), accurate live multi-zone ThermalHAL readout (<code>CPU / Skin / PA</code>), collapsible 8-core CPU clock + <strong>PSI I/O</strong> + <strong>TurboSched v2 / SmartPower / Greezer</strong> strip, unified 1-card Quick Profiles, and compact Backup bar.</li>
         <li><strong>Dedicated Battery / SOT Tracker (0% background):</strong> 1-tap pill in the Hero HUD &amp; Disk header opens a standalone screen reading native <code>dumpsys batterystats --history</code> on demand for 10% drop breakdowns, active/idle drain rates, and local saved cycle history.</li>
         <li><strong>Upgraded Wakeups, Syncs &amp; Jobs Auditor:</strong> real cached app icons, readable labels, accurate WorkManager/SyncManager job parsing, <em>User Apps | All (System)</em> filter, Top 15 view, and expandable full list.</li>
         <li><strong>Quick Profiles:</strong> manual <em>Re-apply after reboot</em> (15 verified tweaks HyperOS 4 resets on boot), <em>Master Plan Battery + Smoothness</em>, and <em>Privacy & Zero Scans Only</em>.</li>
@@ -71,7 +72,7 @@ HyperOS ships with aggressive passive BLE scans, background telemetry, self-waki
       </ul>
     </td>
     <td width="50%" valign="top">
-      <h3>🧹 2. Smart Debloat (147 Packages)</h3>
+      <h3>🧹 2. Smart Debloat (148 Packages)</h3>
       <ul>
         <li>🟢 <strong>Safe:</strong> telemetry, system ads, and preinstalled stubs with zero side effects.</li>
         <li>🟡 <strong>Ecosystem:</strong> optional Xiaomi/Google features labeled with exact impact warnings.</li>
@@ -82,17 +83,17 @@ HyperOS ships with aggressive passive BLE scans, background telemetry, self-waki
   </tr>
   <tr>
     <td width="50%" valign="top">
-      <h3>⚡ 3. System Tweaks (85 Verified Controls)</h3>
+      <h3>⚡ 3. System Tweaks (84 Verified Controls)</h3>
       <ul>
         <li>Sticky overrides for <strong>Android 17 AdServices / Privacy Sandbox</strong> (12 flags), <strong>On-Device Personalization</strong> (6 flags), <strong>MediaMetrics OFF</strong>, <strong>DropBox 100 entries</strong>, <strong>Wi-Fi bugreport OFF + Smart Idle 4 h</strong>, <strong>Phantom Processes</strong>, internal profilers (<code>jank_monitor</code>, <code>latency_tracker</code>, <code>lock_profiling</code>, <code>looper/binder stats</code>), timezone/Autofill telemetry, <code>content_capture</code> 3-lock unbind, and <code>logcat -G 64K</code>.</li>
-        <li>Non-destructive containment for <code>PowerInsight</code>, 8 hidden HyperOS daemons (incl. <code>securityadd</code> ads/analytics), and optional <code>xmsf</code>; <strong>Xiaomi GNSS Power Optimize v4</strong>, <strong>Wi-Fi APF v4 offloads + 180 s RA filter</strong>, <strong>LinkTurbo OFF</strong>, <strong>19 BLE/HFP controls</strong>, 30 min background GPS throttle, DHCP Rapid Commit, native <strong>90 Hz / 60 Hz / Adaptive</strong> selector, and Bluetooth AOT.</li>
+        <li>Non-destructive containment for 8 hidden HyperOS daemons (incl. <code>securityadd</code> ads/analytics) and optional <code>xmsf</code> (<code>PowerInsight</code> stays shielded to prevent <code>BackgroundServiceStartNotAllowedException</code> crashes); <strong>Xiaomi GNSS Power Optimize v4</strong>, <strong>Wi-Fi APF v4 offloads + 180 s RA filter</strong>, <strong>LinkTurbo OFF</strong>, <strong>19 BLE/HFP controls</strong>, 30 min background GPS throttle, DHCP Rapid Commit, native <strong>90 Hz / 60 Hz / Adaptive</strong> selector, and Bluetooth AOT.</li>
         <li>Clear <code>Optimized</code> / <code>Stock</code> pills, explicit <strong>Resets on reboot</strong> tags, and visible warning banners whenever a toggle has trade-offs.</li>
       </ul>
     </td>
     <td width="50%" valign="top">
       <h3>❄️ 4. App Control + Hibernation</h3>
       <ul>
-        <li>Clean 3-state selector (<strong>Free | Sleep | Freeze</strong>) plus a dedicated <strong>Hibernate</strong> chip automatically hidden for games to protect shaders/cache.</li>
+        <li>Clean 3-state selector (<strong>Free | Sleep | Freeze</strong>) plus a single compact micro-chip row: <strong>Hibernate</strong> (hidden for games), <strong>No Net</strong> (Android 17 native BPF <code>chain3</code> total firewall — blocks foreground &amp; background without VPN), <strong>Sensors Off</strong> (<code>cmd sensorservice set-uid-state idle</code>), and 1-tap <strong>Privacy</strong> (6 persistent <code>appops</code>: clipboard, local network, BLE/Wi-Fi scan, activity recognition, usage stats).</li>
         <li>Freeze applies Android 17 background restrictions + <strong>Xiaomi Auto-Start <code>10008</code> OFF</strong> + <strong>kernel <code>cmd netpolicy</code> firewall</strong>; Hibernate adds <code>cmd app_hibernation</code>.</li>
         <li>Instant search, automatic keyboard/SMS detection, editable per-app shield (+270 recognized apps), RAM lock cleaner (<code>locked_apps</code>), curated preinstalled drainer support (Google Photos/Drive recommended Sleep, Gallery/MiSound shielded), Doze whitelist sync, and direct Xiaomi Battery settings shortcut.</li>
       </ul>
@@ -112,7 +113,7 @@ HyperOS ships with aggressive passive BLE scans, background telemetry, self-waki
       <ul>
         <li>Post-OTA maintenance: <code>pm art cleanup</code> + real <code>fstrim</code> for UFS storage.</li>
         <li><strong>Bulk ART Accelerator:</strong> boost all pending apps at once in <code>speed-profile</code> or <code>speed</code> with live per-app progress, plus state-synced per-app controls.</li>
-        <li><strong>Memory Extension</strong> status check, Ghost User <code>999</code> cleanup, and the built-in <strong>Zero Myths Policy</strong> (20 debunked tweaks).</li>
+        <li><strong>Memory Extension</strong> status check, Ghost User <code>999</code> cleanup, and the built-in <strong>Zero Myths Policy</strong> (21 debunked tweaks).</li>
       </ul>
     </td>
   </tr>

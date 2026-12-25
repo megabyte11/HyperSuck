@@ -52,6 +52,9 @@ fun ContainmentScreen(
     onLoadApps: () -> Unit,
     onSetLevel: (AppContainmentItem, ContainmentLevel) -> Unit,
     onToggleProtection: (AppContainmentItem) -> Unit,
+    onToggleTotalFirewall: (AppContainmentItem) -> Unit,
+    onToggleSensorsIdle: (AppContainmentItem) -> Unit,
+    onTogglePrivacyHardening: (AppContainmentItem) -> Unit,
     onApplyAllRecommended: () -> Unit,
     onCleanLockedApps: () -> Unit,
     onDisconnectShizuku: () -> Unit,
@@ -255,6 +258,9 @@ fun ContainmentScreen(
                         HorizontalDivider(color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f), modifier = Modifier.padding(vertical = 3.dp))
                         Text(tr("apps_guide_10008"), fontSize = 11.sp, color = ObsidianColors.TextMuted)
                         Text(tr("apps_guide_net"), fontSize = 11.sp, color = ObsidianColors.CoralDanger)
+                        Text(tr("apps_guide_chain3"), fontSize = 11.sp, color = ObsidianColors.CoralDanger)
+                        Text(tr("apps_guide_sensors"), fontSize = 11.sp, color = ObsidianColors.AmberWarn)
+                        Text(tr("apps_guide_privacy"), fontSize = 11.sp, color = ObsidianColors.EmeraldCool)
                     }
                 }
             }
@@ -340,7 +346,10 @@ fun ContainmentScreen(
                                                 item.currentWakeLockMode,
                                                 item.currentBucket,
                                                 if (item.isNetBlocked) s.str("apps_info_blocked") else s.str("apps_info_free"),
-                                                item.isHibernated
+                                                item.isHibernated,
+                                                if (item.isTotalNetBlocked) s.str("apps_info_blocked") else s.str("apps_info_free"),
+                                                if (item.isSensorsIdle) s.str("apps_info_blocked") else s.str("apps_info_free"),
+                                                if (item.isPrivacyHardened) s.str("apps_info_blocked") else s.str("apps_info_free")
                                             ),
                                             whatItAffects = if (item.isGame) s.str("apps_info_game_affects") else s.str("apps_info_app_affects"),
                                             howToRevert = s.str("apps_info_revert")
@@ -425,50 +434,25 @@ fun ContainmentScreen(
                                             contentDescription = tr("apps_net_badge")
                                         )
                                     }
-                                }
-
-                                if (!item.isProtectedCritical && !item.isGame && !item.isSystem) {
-                                    val hibernated = currentLevel == ContainmentLevel.HIBERNATED
-                                    Row(
-                                        modifier = Modifier
-                                            .tactilePressScale(enabled = canAct)
-                                            .clip(CircleShape)
-                                            .background(
-                                                if (hibernated) ObsidianColors.VioletCyber.copy(alpha = 0.24f)
-                                                else ObsidianColors.BgDeep.copy(alpha = 0.72f)
-                                            )
-                                            .border(
-                                                width = 0.9.dp,
-                                                color = if (hibernated) ObsidianColors.VioletCyber.copy(alpha = 0.72f)
-                                                else ObsidianColors.VioletCyber.copy(alpha = 0.40f),
-                                                shape = CircleShape
-                                            )
-                                            .clickable(enabled = canAct) {
-                                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                                onSetLevel(
-                                                    item,
-                                                    if (hibernated) ContainmentLevel.STRICT_RESTRICTED
-                                                    else ContainmentLevel.HIBERNATED
-                                                )
-                                            }
-                                            .padding(horizontal = 9.dp, vertical = 4.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            imageVector = Icons.Rounded.NightsStay,
-                                            contentDescription = null,
-                                            tint = if (hibernated) ObsidianColors.VioletCyber
-                                            else ObsidianColors.VioletCyber.copy(alpha = 0.9f),
-                                            modifier = Modifier.size(12.dp)
+                                    if (item.isTotalNetBlocked) {
+                                        MicroIconBadge(
+                                            icon = Icons.Rounded.CloudOff,
+                                            accent = ObsidianColors.CoralDanger,
+                                            contentDescription = tr("apps_chain3_badge")
                                         )
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(
-                                            text = if (hibernated) tr("apps_chip_hibernated") else tr("apps_chip_hibernate"),
-                                            fontSize = 11.sp,
-                                            fontWeight = if (hibernated) FontWeight.Bold else FontWeight.Medium,
-                                            color = if (hibernated) ObsidianColors.VioletCyber
-                                            else ObsidianColors.VioletCyber.copy(alpha = 0.9f),
-                                            maxLines = 1
+                                    }
+                                    if (item.isSensorsIdle) {
+                                        MicroIconBadge(
+                                            icon = Icons.Rounded.SensorsOff,
+                                            accent = ObsidianColors.AmberWarn,
+                                            contentDescription = tr("apps_sensors_badge")
+                                        )
+                                    }
+                                    if (item.isPrivacyHardened) {
+                                        MicroIconBadge(
+                                            icon = Icons.Rounded.PrivacyTip,
+                                            accent = ObsidianColors.EmeraldCool,
+                                            contentDescription = tr("apps_privacy_badge")
                                         )
                                     }
                                 }
@@ -476,7 +460,7 @@ fun ContainmentScreen(
                         }
                     }
 
-                    // Bottom Row: Symmetrical 3-segment control bar (Libre | Dormida | Congelar)
+                    // Bottom Row: Symmetrical 3-segment control bar + single compact micro-chip tray
                     if (!item.isProtectedCritical) {
                         Spacer(Modifier.height(10.dp))
                         ObsidianSegmentedBar(
@@ -490,9 +474,117 @@ fun ContainmentScreen(
                             compact = true,
                             onSelect = { lvl -> onSetLevel(item, lvl) }
                         )
+                        Spacer(Modifier.height(7.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            if (!item.isGame && !item.isSystem) {
+                                val hibernated = currentLevel == ContainmentLevel.HIBERNATED
+                                AppActionMicroChip(
+                                    label = tr("apps_chip_hib_short"),
+                                    icon = Icons.Rounded.NightsStay,
+                                    accent = ObsidianColors.VioletCyber,
+                                    active = hibernated,
+                                    enabled = canAct,
+                                    modifier = Modifier.weight(1f),
+                                    onClick = {
+                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        onSetLevel(
+                                            item,
+                                            if (hibernated) ContainmentLevel.STRICT_RESTRICTED
+                                            else ContainmentLevel.HIBERNATED
+                                        )
+                                    }
+                                )
+                            }
+                            AppActionMicroChip(
+                                label = tr("apps_chip_chain3"),
+                                icon = Icons.Rounded.CloudOff,
+                                accent = ObsidianColors.CoralDanger,
+                                active = item.isTotalNetBlocked,
+                                enabled = canAct,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onToggleTotalFirewall(item)
+                                }
+                            )
+                            AppActionMicroChip(
+                                label = tr("apps_chip_sensors"),
+                                icon = Icons.Rounded.SensorsOff,
+                                accent = ObsidianColors.AmberWarn,
+                                active = item.isSensorsIdle,
+                                enabled = canAct,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onToggleSensorsIdle(item)
+                                }
+                            )
+                            AppActionMicroChip(
+                                label = tr("apps_chip_privacy"),
+                                icon = Icons.Rounded.PrivacyTip,
+                                accent = ObsidianColors.EmeraldCool,
+                                active = item.isPrivacyHardened,
+                                enabled = canAct,
+                                modifier = Modifier.weight(1f),
+                                onClick = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onTogglePrivacyHardening(item)
+                                }
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AppActionMicroChip(
+    label: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    accent: androidx.compose.ui.graphics.Color,
+    active: Boolean,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = modifier
+            .tactilePressScale(enabled = enabled)
+            .clip(RoundedCornerShape(9.dp))
+            .background(
+                if (active) accent.copy(alpha = 0.22f)
+                else ObsidianColors.BgDeep.copy(alpha = 0.68f)
+            )
+            .border(
+                width = if (active) 1.dp else 0.75.dp,
+                color = if (active) accent.copy(alpha = 0.78f)
+                else ObsidianColors.BorderSubtle.copy(alpha = 0.48f),
+                shape = RoundedCornerShape(9.dp)
+            )
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 5.dp, vertical = 5.dp),
+        horizontalArrangement = Arrangement.Center,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = if (active) accent else ObsidianColors.TextSecondary,
+            modifier = Modifier.size(11.5.dp)
+        )
+        Spacer(Modifier.width(3.dp))
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
+            color = if (active) accent else ObsidianColors.TextSecondary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
     }
 }

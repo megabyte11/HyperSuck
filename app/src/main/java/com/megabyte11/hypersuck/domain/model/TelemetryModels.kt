@@ -38,7 +38,14 @@ data class DeviceTelemetry(
     val refreshRateMode: Int = 0,
     val userRefreshRate: Int = 120,
     val fixedPerformanceMode: Boolean = false,
-    val restrictBackgroundEnabled: Boolean = false
+    val restrictBackgroundEnabled: Boolean = false,
+    val skinTempC: Float = 0f,
+    val paTempC: Float = 0f,
+    val cpuFreqsMhz: List<Int> = emptyList(),
+    val psiIoAvg10: Float = -1f,
+    val turboSchedActive: Boolean = false,
+    val greezerActive: Boolean = false,
+    val smartPowerActive: Boolean = false
 ) {
     val memUsedPercent: Int
         get() = if (memTotalMb > 0) (((memTotalMb - memAvailableMb) * 100f) / memTotalMb).toInt() else 0

@@ -84,7 +84,10 @@ data class AppContainmentItem(
     val isInLockedApps: Boolean = false,
     val isNetBlocked: Boolean = false,
     val isHibernated: Boolean = false,
-    val isAutoStartBlocked: Boolean = false
+    val isAutoStartBlocked: Boolean = false,
+    val isTotalNetBlocked: Boolean = false,
+    val isSensorsIdle: Boolean = false,
+    val isPrivacyHardened: Boolean = false
 )
 
 data class GameEntry(

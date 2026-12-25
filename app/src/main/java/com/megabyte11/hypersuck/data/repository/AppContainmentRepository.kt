@@ -51,6 +51,15 @@ class AppContainmentRepository(
     }
 
     companion object {
+        val PRIVACY_APPOPS = listOf(
+            "READ_CLIPBOARD",
+            "ACCESS_LOCAL_NETWORK",
+            "BLUETOOTH_SCAN",
+            "NEARBY_WIFI_DEVICES",
+            "ACTIVITY_RECOGNITION",
+            "GET_USAGE_STATS"
+        )
+
         // Universal ~160+ critical packages (editable per-app via shield button)
         val PROTECTED_CRITICAL_PACKAGES = setOf(
             // Messaging & Calls
@@ -399,6 +408,8 @@ class AppContainmentRepository(
 
         val netBlockedUids = shell.exec("cmd netpolicy list restrict-background-blacklist 2>/dev/null").stdout
             .let { out -> Regex("\\b\\d{4,6}\\b").findAll(out).map { it.value.toInt() }.toSet() }
+        val chain3Enabled = shell.exec("cmd connectivity get-chain3-enabled 2>/dev/null").stdout.contains("enabled")
+        val savedSensorIdle = prefs.getStringSet("user_sensor_idle_pkgs", emptySet()) ?: emptySet()
 
         val installedApps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
             .filter {
@@ -410,8 +421,11 @@ class AppContainmentRepository(
         val sb = StringBuilder()
         installedApps.forEach { app ->
             val p = app.packageName
+            val c3Check = if (chain3Enabled) {
+                "\$(cmd connectivity get-package-networking-enabled $p 2>/dev/null | grep -q ':deny' && echo 1 || echo 0)"
+            } else "0"
             sb.appendLine(
-                "echo \"$p|\$(am get-standby-bucket $p 2>/dev/null)|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p WAKE_LOCK 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd app_hibernation get-state $p 2>/dev/null)|\$(cmd appops get $p 10008 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)\""
+                "echo \"$p|\$(am get-standby-bucket $p 2>/dev/null)|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p WAKE_LOCK 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd app_hibernation get-state $p 2>/dev/null)|\$(cmd appops get $p 10008 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p READ_CLIPBOARD 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|$c3Check\""
             )
         }
         val out = shell.exec(sb.toString()).stdout
@@ -437,6 +451,8 @@ class AppContainmentRepository(
             val wl = parts?.getOrNull(3)?.trim().orEmpty().ifBlank { "allow" }
             val hib = parts?.getOrNull(4)?.trim() == "true"
             val autoStartMode = parts?.getOrNull(5)?.trim().orEmpty()
+            val clipMode = parts?.getOrNull(6)?.trim().orEmpty()
+            val totalNetDenied = parts?.getOrNull(7)?.trim() == "1"
             AppContainmentItem(
                 packageName = pkg,
                 label = pm.getApplicationLabel(app).toString(),
@@ -450,7 +466,10 @@ class AppContainmentRepository(
                 isInLockedApps = lockedRaw.contains("\"$pkg\""),
                 isNetBlocked = app.uid in netBlockedUids,
                 isHibernated = hib,
-                isAutoStartBlocked = autoStartMode == "ignore" || autoStartMode == "deny"
+                isAutoStartBlocked = autoStartMode == "ignore" || autoStartMode == "deny",
+                isTotalNetBlocked = totalNetDenied,
+                isSensorsIdle = pkg in savedSensorIdle,
+                isPrivacyHardened = clipMode == "ignore" || clipMode == "deny"
             )
         }
     }
@@ -473,6 +492,9 @@ class AppContainmentRepository(
                 appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM default")
                 appendLine("am set-standby-bucket $p active")
                 if (uid > 0) appendLine("cmd netpolicy remove restrict-background-blacklist $uid 2>/dev/null")
+                appendLine("cmd connectivity set-package-networking-enabled true $p 2>/dev/null")
+                appendLine("cmd sensorservice reset-uid-state $p 2>/dev/null")
+                PRIVACY_APPOPS.forEach { op -> appendLine("cmd appops set $p $op default 2>/dev/null") }
             }
 
             ContainmentLevel.ON_DEMAND_RARE -> buildString {
@@ -523,6 +545,10 @@ class AppContainmentRepository(
             }
         }
         shell.exec(cmd)
+        if (level == ContainmentLevel.FREE) {
+            val saved = (prefs.getStringSet("user_sensor_idle_pkgs", emptySet()) ?: emptySet()).toMutableSet()
+            if (saved.remove(p)) prefs.edit().putStringSet("user_sensor_idle_pkgs", saved).apply()
+        }
         val verify = shell.exec(
             "echo \"\$(am get-standby-bucket $p 2>/dev/null)|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p WAKE_LOCK 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd netpolicy list restrict-background-blacklist 2>/dev/null | grep -qw '$uid' && echo 1 || echo 0)|\$(cmd app_hibernation get-state $p 2>/dev/null)|\$(cmd appops get $p 10008 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)\""
         ).stdout.split("|")
@@ -543,8 +569,53 @@ class AppContainmentRepository(
             currentBucket = afterBkt,
             isNetBlocked = afterNet,
             isHibernated = afterHib,
-            isAutoStartBlocked = afterAutoStart
+            isAutoStartBlocked = afterAutoStart,
+            isTotalNetBlocked = if (level == ContainmentLevel.FREE) false else item.isTotalNetBlocked,
+            isSensorsIdle = if (level == ContainmentLevel.FREE) false else item.isSensorsIdle,
+            isPrivacyHardened = if (level == ContainmentLevel.FREE) false else item.isPrivacyHardened
         )
+    }
+
+    suspend fun toggleTotalFirewall(item: AppContainmentItem, block: Boolean): AppContainmentItem {
+        if (item.isProtectedCritical) return item
+        val p = item.packageName
+        val cmd = if (block) {
+            "cmd connectivity set-chain3-enabled true 2>/dev/null\ncmd connectivity set-package-networking-enabled false $p 2>/dev/null"
+        } else {
+            "cmd connectivity set-package-networking-enabled true $p 2>/dev/null"
+        }
+        shell.exec(cmd)
+        val verified = shell.exec("cmd connectivity get-package-networking-enabled $p 2>/dev/null").stdout.contains(":deny")
+        DebugLogger.ok("Firewall", "$p chain3 -> block=$block verified=$verified")
+        return item.copy(isTotalNetBlocked = verified)
+    }
+
+    suspend fun toggleSensorsIdle(item: AppContainmentItem, idle: Boolean): AppContainmentItem {
+        if (item.isProtectedCritical) return item
+        val p = item.packageName
+        val cmd = if (idle) {
+            "cmd sensorservice set-uid-state $p idle 2>/dev/null"
+        } else {
+            "cmd sensorservice reset-uid-state $p 2>/dev/null"
+        }
+        val res = shell.exec(cmd)
+        val saved = (prefs.getStringSet("user_sensor_idle_pkgs", emptySet()) ?: emptySet()).toMutableSet()
+        if (idle && res.isSuccess) saved.add(p) else saved.remove(p)
+        prefs.edit().putStringSet("user_sensor_idle_pkgs", saved).apply()
+        DebugLogger.ok("Sensors", "$p -> idle=$idle exit=${res.exitCode}")
+        return item.copy(isSensorsIdle = idle && res.isSuccess)
+    }
+
+    suspend fun togglePrivacyHardening(item: AppContainmentItem, harden: Boolean): AppContainmentItem {
+        if (item.isProtectedCritical) return item
+        val p = item.packageName
+        val mode = if (harden) "ignore" else "default"
+        val cmd = PRIVACY_APPOPS.joinToString("\n") { op -> "cmd appops set $p $op $mode 2>/dev/null" }
+        shell.exec(cmd)
+        val clipMode = shell.exec("cmd appops get $p READ_CLIPBOARD 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1").stdout.trim()
+        val verified = clipMode == "ignore" || clipMode == "deny"
+        DebugLogger.ok("Privacy", "$p -> harden=$harden clip=$clipMode verified=$verified")
+        return item.copy(isPrivacyHardened = verified)
     }
 
     suspend fun applyRecommendedBatch(items: List<AppContainmentItem>): Int {
@@ -610,7 +681,12 @@ class AppContainmentRepository(
             sb.appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM default 2>/dev/null")
             sb.appendLine("am set-standby-bucket $p active 2>/dev/null")
             if (uid > 0) sb.appendLine("cmd netpolicy remove restrict-background-blacklist $uid 2>/dev/null")
+            sb.appendLine("cmd connectivity set-package-networking-enabled true $p 2>/dev/null")
+            sb.appendLine("cmd sensorservice reset-uid-state $p 2>/dev/null")
+            PRIVACY_APPOPS.forEach { op -> sb.appendLine("cmd appops set $p $op default 2>/dev/null") }
         }
+        sb.appendLine("cmd connectivity set-chain3-enabled false 2>/dev/null")
+        prefs.edit().remove("user_sensor_idle_pkgs").apply()
         shell.exec(sb.toString())
         DebugLogger.ok("Containment", "Restauradas ${items.size} apps de usuario a estado Libre.")
         return items.size
