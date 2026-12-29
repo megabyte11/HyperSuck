@@ -16,6 +16,7 @@
 ![Kotlin](https://img.shields.io/badge/Kotlin-Jetpack_Compose-7F52FF?style=flat-square&logo=kotlin&logoColor=white)
 ![APK Size](https://img.shields.io/badge/Release_APK-~4.1_MB-F59E0B?style=flat-square)
 ![Languages](https://img.shields.io/badge/i18n-ES_%7C_EN_%7C_PT--BR-00C896?style=flat-square)
+![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)
 
 <br />
 
@@ -216,6 +217,12 @@ git clone https://github.com/megabyte11/HyperSuck.git
 cd HyperSuck
 gradle :app:assembleRelease
 ```
+
+---
+
+## 📄 License
+
+Distributed under the **MIT License**. See [LICENSE](LICENSE) for details.
 
 ---
 
