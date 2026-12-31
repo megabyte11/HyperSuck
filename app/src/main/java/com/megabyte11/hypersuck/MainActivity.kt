@@ -185,7 +185,6 @@ class MainActivity : ComponentActivity() {
                                         onSetScreenTimeout = viewModel::setScreenTimeout,
                                         onSetRefreshRate = viewModel::setRefreshRatePreset,
                                         onToggleExtraDim = viewModel::toggleExtraDim,
-                                        onToggleGrayscale = viewModel::toggleGrayscaleReading,
                                         onShowInfo = viewModel::showInfo
                                     )
 
@@ -207,7 +206,6 @@ class MainActivity : ComponentActivity() {
                                         state = state,
                                         onLoad = viewModel::loadGamingLab,
                                         onEnableMtkAll = viewModel::enableMtkDriverAllGames,
-                                        onOpenPowerModeMenu = viewModel::openBatteryPowerModeMenu,
                                         onToggleMtk = viewModel::toggleMtkDriver,
                                         onToggleAngle = viewModel::toggleAngle,
                                         onToggleSsruVip = viewModel::toggleGameSsruVip,

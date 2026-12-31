@@ -46,8 +46,7 @@ data class DeviceTelemetry(
     val turboSchedActive: Boolean = false,
     val greezerActive: Boolean = false,
     val smartPowerActive: Boolean = false,
-    val extraDimEnabled: Boolean = false,
-    val displaySaturation: Int = 100
+    val extraDimEnabled: Boolean = false
 ) {
     val memUsedPercent: Int
         get() = if (memTotalMb > 0) (((memTotalMb - memAvailableMb) * 100f) / memTotalMb).toInt() else 0

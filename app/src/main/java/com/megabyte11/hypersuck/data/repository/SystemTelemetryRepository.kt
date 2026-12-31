@@ -84,7 +84,6 @@ class SystemTelemetryRepository(
             echo "USER_REFRESH=${'$'}(_mr=${'$'}(settings get secure miui_refresh_rate); if [ -n \"${'$'}_mr\" ] && [ \"${'$'}_mr\" != \"null\" ]; then echo \"${'$'}_mr\"; else settings get system user_refresh_rate; fi)"
             echo "RESTRICT_BG=${'$'}(cmd netpolicy get restrict-background 2>/dev/null | grep -qi 'enabled' && echo 1 || echo 0)"
             echo "EXTRA_DIM=${'$'}(settings get secure reduce_bright_colors_activated)"
-            echo "SAT_ACTIVE=${'$'}(dumpsys color_display 2>/dev/null | grep -A2 'Global saturation:' | grep -q 'Activated: true' && echo 1 || echo 0)"
         """.trimIndent()
 
         val result = shell.exec(script)
@@ -147,8 +146,7 @@ class SystemTelemetryRepository(
             turboSchedActive = map["TURBO_ON"] == "1",
             greezerActive = map["GREEZER_ON"] == "1",
             smartPowerActive = map["SMARTPWR_ON"] == "1",
-            extraDimEnabled = map["EXTRA_DIM"] == "1",
-            displaySaturation = if (map["SAT_ACTIVE"] == "1") 0 else 100
+            extraDimEnabled = map["EXTRA_DIM"] == "1"
         )
     }
 

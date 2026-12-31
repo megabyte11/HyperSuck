@@ -593,13 +593,6 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         _snackbar.tryEmit(if (ok) s("vm_game_aot_ok", game.label) else "${game.label}: $msg")
     }
 
-    fun openBatteryPowerModeMenu() = runBusy(s("vm_power_menu_busy")) {
-        val ok = app.gamingStorageRepository.openRealBatteryModeMenu()
-        if (!ok) {
-            _snackbar.tryEmit(s("vm_power_menu_fail"))
-        }
-    }
-
     fun toggleOneTapGameMode(enable: Boolean) = runBusy(
         if (enable) s("vm_onetap_on_busy") else s("vm_onetap_off_busy"),
         celebrate = true
@@ -653,15 +646,6 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         refreshDashboardInternal()
         _snackbar.tryEmit(
             if (ok) s(if (enable) "vm_extradim_on" else "vm_extradim_off")
-            else s("vm_oled_fail")
-        )
-    }
-
-    fun toggleGrayscaleReading(enable: Boolean) = runBusy(s("vm_oled_busy"), celebrate = true) {
-        val ok = app.gamingStorageRepository.setGrayscaleReading(enable)
-        refreshDashboardInternal()
-        _snackbar.tryEmit(
-            if (ok) s(if (enable) "vm_gray_on" else "vm_gray_off")
             else s("vm_oled_fail")
         )
     }

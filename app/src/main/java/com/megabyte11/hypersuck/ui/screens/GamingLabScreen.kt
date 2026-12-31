@@ -35,7 +35,6 @@ fun GamingLabScreen(
     state: MainUiState,
     onLoad: () -> Unit,
     onEnableMtkAll: () -> Unit,
-    onOpenPowerModeMenu: () -> Unit,
     onToggleMtk: (GameEntry, Boolean) -> Unit,
     onToggleAngle: (GameEntry, Boolean) -> Unit,
     onToggleSsruVip: (GameEntry, Boolean) -> Unit,
@@ -322,19 +321,6 @@ fun GamingLabScreen(
                     Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(17.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(tr("gaming_enable_all", state.gamesList.size), fontWeight = FontWeight.Bold, fontSize = 13.sp)
-                }
-                Spacer(Modifier.height(8.dp))
-                OutlinedButton(
-                    onClick = onOpenPowerModeMenu,
-                    enabled = connected && !state.isBusy,
-                    modifier = Modifier.tactilePressScale(enabled = connected && !state.isBusy).fillMaxWidth(),
-                    border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.5f)),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.CyanNeon),
-                    shape = RoundedCornerShape(11.dp)
-                ) {
-                    Icon(Icons.Rounded.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(tr("gaming_power_menu"), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Spacer(Modifier.height(8.dp))
                 Row(

@@ -174,15 +174,6 @@ class GamingStorageRepository(
         return res.isSuccess
     }
 
-    suspend fun openRealBatteryModeMenu(): Boolean {
-        val res = shell.exec(
-            "am start -f 0x10008000 -n com.miui.securitycenter/com.miui.powercenter.PowerCenter || " +
-                "am start -f 0x10008000 -a android.intent.action.POWER_USAGE_SUMMARY"
-        )
-        DebugLogger.info("Gaming", "PowerCenter real menu launch exit=${res.exitCode}")
-        return res.isSuccess
-    }
-
     private fun gamingPrefs() = context.getSharedPreferences(GAMING_PREFS, Context.MODE_PRIVATE)
 
     private fun loadLocalVipSet(): Set<String> =
@@ -247,13 +238,6 @@ class GamingStorageRepository(
         val v = if (enable) "1" else "0"
         val res = shell.exec("settings put secure reduce_bright_colors_activated $v")
         DebugLogger.ok("Display", "ExtraDim -> $v (exit=${res.exitCode})")
-        return res.isSuccess
-    }
-
-    suspend fun setGrayscaleReading(enable: Boolean): Boolean {
-        val level = if (enable) "0" else "100"
-        val res = shell.exec("cmd color_display set-saturation $level")
-        DebugLogger.ok("Display", "ColorDisplay saturation -> $level (exit=${res.exitCode})")
         return res.isSuccess
     }
 

@@ -50,7 +50,6 @@ fun TweaksScreen(
     onSetScreenTimeout: (Int) -> Unit,
     onSetRefreshRate: (String) -> Unit,
     onToggleExtraDim: (Boolean) -> Unit,
-    onToggleGrayscale: (Boolean) -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
@@ -300,35 +299,6 @@ fun TweaksScreen(
                         enabled = connected && !state.isBusy,
                         activeColor = ObsidianColors.VioletCyber,
                         onCheckedChange = onToggleExtraDim
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        Icons.Rounded.Contrast,
-                        contentDescription = null,
-                        tint = if (state.telemetry.displaySaturation == 0) ObsidianColors.CyanNeon else ObsidianColors.TextMuted,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(tr("tweaks_oled_grayscale"), style = MaterialTheme.typography.bodyMedium)
-                        Text(
-                            tr("tweaks_oled_grayscale_sub"),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = ObsidianColors.TextMuted,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    ObsidianGlowSwitch(
-                        checked = state.telemetry.displaySaturation == 0,
-                        enabled = connected && !state.isBusy,
-                        activeColor = ObsidianColors.CyanNeon,
-                        onCheckedChange = onToggleGrayscale
                     )
                 }
             }
