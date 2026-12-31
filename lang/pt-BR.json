@@ -275,7 +275,7 @@
     "gaming_ram_info_affects": "Configurado uma vez e salvo pelo sistema: o HyperSuck NÃO intercepta jogos nem roda em segundo plano.",
     "gaming_ram_info_revert": "Desligue a chave em qualquer jogo.",
     "gaming_enable_all": "Ativar em Todos ({0})",
-    "gaming_power_menu": "Menu Oculto de Energia (HyperOS)",
+    "gaming_power_menu": "Modos Reais de Bateria (HyperOS)",
     "gaming_fixed_title": "Modo Desempenho Fixo",
     "gaming_fixed_sub": "Trava clocks altos via cmd power (sai ao reiniciar)",
     "gaming_fixed_warn": "APENAS COM COOLER OU BENCHMARK: aumenta calor e consumo sem ignorar o teto térmico de 44 °C.",
@@ -513,17 +513,44 @@
     "hw_strip_zone_skin": "Pele {0}°",
     "hw_strip_zone_pa": "PA {0}°",
     "hw_strip_engine_state": "{0}: {1}",
-    "backup_full_short": "Restaurar tudo"
+    "backup_full_short": "Restaurar tudo",
+    "gaming_onetap_title": "Modo Jogo 1-Toque (Sob Demanda)",
+    "gaming_onetap_sub": "drop_caches + FixedPerf + VIP SSRU (0% fundo)",
+    "gaming_onetap_info_title": "Modo Jogo 1-Toque (Sob Demanda)",
+    "gaming_onetap_info_body": "Encadeia ações verificadas ao vivo: limpa o page cache do kernel (perf.drop_caches=3), ativa FIXED_PERFORMANCE no MediaTek e marca seus jogos como VIP no SSRU (HyperOS 4) recarregando 300 s de orçamento wakelock quando disponível.",
+    "gaming_onetap_info_affects": "Aumenta o consumo e a temperatura durante o jogo; recomendado usar com boa ventilação ou cooler.",
+    "gaming_onetap_info_revert": "Desative o botão (ou reinicie) para desligar o FixedPerformanceMode e limpar todas as marcas VIP SSRU.",
+    "gaming_ssru_label": "Prioridade VIP HyperOS 4 (SSRU)",
+    "gaming_ssru_info_title": "Prioridade VIP no SSRU (HyperOS 4)",
+    "gaming_ssru_info_body": "Executa cmd ssru set-vip 0 <pacote> true e recarrega 300 s de orçamento wakelock (cmd ssru recharge-wakelock). Impede que o MiResMonitor/SSRU limite este jogo ou gerenciador de downloads.",
+    "gaming_ssru_info_affects": "Use VIP apenas em jogos exigentes ou downloads críticos; apps VIP demais aumentam o gasto em segundo plano.",
+    "gaming_ssru_info_revert": "Desativar executa cmd ssru set-vip 0 <pacote> default (100% reversível).",
+    "tweaks_oled_title": "Utilitários OLED (ColorDisplay)",
+    "tweaks_oled_info_title": "Escurecimento Extra e Modo Leitura (AOSP)",
+    "tweaks_oled_info_body": "Controles nativos do ColorDisplayService no Android 12–17: reduce_bright_colors_activated (Escurecimento Extra) e cmd color_display set-saturation 0 (escala de cinza). Verificados ao vivo em dumpsys color_display.",
+    "tweaks_oled_info_affects": "Zero impacto em desempenho ou bateria; apenas ajusta a cor da tela enquanto ativo.",
+    "tweaks_oled_info_revert": "Desativar restaura brilho normal e saturação 100% na hora.",
+    "tweaks_oled_extradim": "Escurecimento Extra (Noturno)",
+    "tweaks_oled_extradim_sub": "Reduz o brilho abaixo do mínimo do controle deslizante",
+    "tweaks_oled_grayscale": "Modo Leitura (Escala de Cinza)",
+    "tweaks_oled_grayscale_sub": "Saturação global 0 via ColorDisplayService",
+    "vm_onetap_on_busy": "Ativando Modo Jogo 1-Toque...",
+    "vm_onetap_off_busy": "Desativando Modo Jogo 1-Toque...",
+    "vm_onetap_on_ok": "Modo Jogo ativo · +{0} MB de RAM livre",
+    "vm_onetap_off_ok": "Modo Jogo desligado (FixedPerf e VIP revertidos)",
+    "vm_ssru_on_busy": "Ativando VIP SSRU em {0}...",
+    "vm_ssru_off_busy": "Removendo VIP SSRU em {0}...",
+    "vm_ssru_on_ok": "{0}: VIP SSRU ativado",
+    "vm_ssru_off_ok": "{0}: VIP SSRU restaurado ao padrão",
+    "vm_ssru_fail": "Este firmware não suporta cmd ssru set-vip",
+    "vm_oled_busy": "Atualizando ColorDisplay...",
+    "vm_extradim_on": "Escurecimento Extra ativado",
+    "vm_extradim_off": "Escurecimento Extra desativado",
+    "vm_gray_on": "Modo Leitura (cinza) ativado",
+    "vm_gray_off": "Saturação normal restaurada (100%)",
+    "vm_oled_fail": "Não foi possível atualizar o ColorDisplay"
   },
   "tweaks": {
-    "offline_find_scan": {
-      "title": "Bloquear Escaneio Offline Find (BLE)",
-      "shortDesc": "Corta o escaneio BLE constante da rede offline Xiaomi Find.",
-      "detailedInfo": "Desliga global.OFFLINE_FIND_SCAN para o rádio Bluetooth não acordar procurando aparelhos próximos sem internet.",
-      "impactNote": "Reduz gasto em repouso. O rastreamento normal online continua intacto.",
-      "revertNote": "Reative a chave (valor 1).",
-      "warningNote": ""
-    },
     "offline_find_broadcast": {
       "title": "Bloquear Emissão Offline Find",
       "shortDesc": "Para beacons BLE periódicos quando não há rede.",
@@ -580,14 +607,6 @@
       "revertNote": "Reative (valor 1).",
       "warningNote": ""
     },
-    "bt_plugin_wake": {
-      "title": "Bloquear Wakeups Plugin Bluetooth",
-      "shortDesc": "Impede que o plugin de acessórios Xiaomi acorde a CPU.",
-      "detailedInfo": "Desliga global.bluetooth_plugin_support_wake.",
-      "impactNote": "Áudio e pareamento Bluetooth padrão seguem intactos.",
-      "revertNote": "Reative (valor 1).",
-      "warningNote": ""
-    },
     "fastconnect_cloud": {
       "title": "Bloquear Sync Cloud FastConnect",
       "shortDesc": "Para downloads em segundo plano de plugins Bluetooth.",
@@ -641,14 +660,6 @@
       "shortDesc": "Desativa listener de popups para Apple AirPods.",
       "detailedInfo": "Desliga secure.AIRPODS_ADAPTER_JAR_ENABLE.",
       "impactNote": "Remove apenas a animação popup de bateria (AirPods continuam conectando).",
-      "revertNote": "Reative (valor 1).",
-      "warningNote": ""
-    },
-    "sony_fast_connect": {
-      "title": "Desligar Escaneio Sony Fast Connect",
-      "shortDesc": "Desativa popup específico para fones Sony.",
-      "detailedInfo": "Desliga secure.SONY_FAST_CONNECT_ENABLE.",
-      "impactNote": "Fones Sony continuam funcionando por Bluetooth padrão.",
       "revertNote": "Reative (valor 1).",
       "warningNote": ""
     },
@@ -722,14 +733,6 @@
       "detailedInfo": "Define system.sla_notification_state=0 e system.link_turbo_mode=0 (verificado em Settings.apk).",
       "impactNote": "Elimina monitoramento redundante e troca simultânea Wi-Fi+Dados.",
       "revertNote": "Desmarque para restaurar valor 1 nas duas chaves."
-    },
-    "wifi_dhcp_rapid_commit": {
-      "title": "Acelerar Wi-Fi (DHCP Rapid Commit)",
-      "shortDesc": "Ativa RFC 4039 (2 mensagens) + DHCP Init-Reboot.",
-      "detailedInfo": "Aplica 2 overrides sticky: connectivity/dhcp_rapid_commit_enabled=true e dhcp_init_reboot_enabled=true.",
-      "impactNote": "Reduz latência e rádio ligado ao reconectar em redes DHCP compatíveis.",
-      "revertNote": "Desative para limpar ambos os overrides.",
-      "warningNote": ""
     },
     "location_bg_throttle": {
       "title": "GPS em 2.º Plano a cada 30 min",
@@ -980,11 +983,11 @@
       "warningNote": ""
     },
     "adaptive_refresh": {
-      "title": "Taxa de Atualização Adaptativa",
-      "shortDesc": "Economiza bateria baixando a 60 Hz parado e 120 Hz ao tocar.",
-      "detailedInfo": "Define secure.refresh_rate_mode=0 + system.is_smart_fps=1.",
-      "impactNote": "Melhor equilíbrio bateria/fluidez que travar 120 Hz.",
-      "revertNote": "Ajuste em Tela > Taxa de atualização.",
+      "title": "Ativar Taxa de Atualização Adaptativa",
+      "shortDesc": "Economiza bateria caindo para 60 Hz parado e subindo para 120 Hz ao tocar.",
+      "detailedInfo": "Ativa system.is_smart_fps=1 junto com secure.miui_refresh_rate=120 (leitores reais do HyperOS 4 em PRIORITY_MIUI_REFRESH_RATE).",
+      "impactNote": "Equilíbrio melhor de bateria e fluidez que travar em 120 Hz.",
+      "revertNote": "Alterar em Configurações > Tela > Taxa de atualização.",
       "warningNote": ""
     },
     "disable_bubbles": {
@@ -1137,18 +1140,20 @@
       "revertNote": "Desmarque para voltar select_gpo_version para 0."
     },
     "wifi_ra_min_lft_180": {
-      "title": "Restaurar Filtro APF Wi-Fi RA (180 s)",
-      "shortDesc": "Filtra no chip Wi-Fi anúncios repetitivos do roteador para conter wakeups wlan0 noturnos.",
-      "detailedInfo": "Aplica cmd device_config override connectivity ipclient_accept_ra_min_lft 180 (valor padrão AOSP no IpClient), corrigindo o override 0 que deixava Router Advertisements curtos acordarem a CPU.",
-      "impactNote": "Reduz drasticamente wakeups IRQ wlan0 durante a noite sem atrasar WhatsApp, Telegram ou VoWiFi.",
-      "revertNote": "Desmarque para executar clear_override connectivity ipclient_accept_ra_min_lft."
+      "title": "Restaurar Filtro APF Wi-Fi RA (180 s) + Sonda 600 s",
+      "shortDesc": "Filtra anúncios repetitivos do roteador no chip Wi-Fi e espaça a sonda APF.",
+      "detailedInfo": "Aplica cmd device_config override connectivity ipclient_accept_ra_min_lft 180 e connectivity ipclient_apf_counter_polling_interval_secs 600 (padrão: 0 e 300 s).",
+      "impactNote": "Reduz wakeups IRQ wlan0 em repouso noturno sem atrasar WhatsApp, Telegram ou VoWiFi.",
+      "revertNote": "Desativar executa clear_override em ambos os flags.",
+      "warningNote": ""
     },
     "wifi_apf_v4_offload": {
-      "title": "Ativar Offloads Hardware Wi-Fi APF v4",
-      "shortDesc": "Delega IGMP, MLD, ND e Ping IPv4/IPv6 ao filtro APF do chip Wi-Fi em repouso.",
-      "detailedInfo": "Aplica 6 overrides sticky no NetworkStack (connectivity): apf_handle_{igmp,mld,nd,ping4,ping6}_offload=true e ipclient_apf_counter_polling_interval_secs=600 (stock: 300 s). Não altera dtim_multiplier para latência zero em push.",
-      "impactNote": "Menos interrupções multicast/broadcast na CPU com tela apagada e zero atraso em notificações.",
-      "revertNote": "Desmarque para executar clear_override nos 6 flags."
+      "title": "Offloads Hardware Wi-Fi APF v6 (Wi-Fi 7)",
+      "shortDesc": "Delega IGMP, MLD, ND e Ping ao chip Wi-Fi em aparelhos com APF v6+.",
+      "detailedInfo": "Aplica 5 overrides sticky em connectivity: apf_handle_{igmp,mld,nd,ping4,ping6}_offload=true. Efetivo apenas com apfVersionSupported >= 6 (oculto automaticamente em APF v4).",
+      "impactNote": "Menos interrupções multicast à CPU em modelos Xiaomi com APF v6+.",
+      "revertNote": "Desativar executa clear_override nos 5 flags.",
+      "warningNote": ""
     },
     "dropbox_max_files_100": {
       "title": "Limitar Histórico DropBox a 100 Arquivos",
@@ -1172,11 +1177,28 @@
       "revertNote": "Desmarque para executar clear_override nos 6 flags."
     },
     "wifi_bugreport_storage_maint": {
-      "title": "Sem Bugreports Wi-Fi + Smart Idle Flash 4h",
-      "shortDesc": "Evita dumps pesados em quedas rápidas de Wi-Fi e espaça em 4× o check idle UFS.",
-      "detailedInfo": "Aplica cmd device_config override wifi abnormal_connection_failure_bugreport_enabled false e storage_native_boot smart_idle_maint_period 240 (stock: 60 min em StorageManagerService).",
-      "impactNote": "Menos picos de I/O e CPU em 2º plano; o TRIM manual em Disco segue igual.",
-      "revertNote": "Desmarque para executar clear_override nos dois flags."
+      "title": "Smart Idle Flash 4 h (UFS)",
+      "shortDesc": "Espaça 4× a checagem idle de manutenção UFS (mantém bugreports Wi-Fi OFF).",
+      "detailedInfo": "Aplica cmd device_config override storage_native_boot smart_idle_maint_period 240 (padrão: 60 min) e wifi abnormal_connection_failure_bugreport_enabled false.",
+      "impactNote": "Menos picos de I/O e CPU em segundo plano; o TRIM manual continua igual.",
+      "revertNote": "Desativar executa clear_override em ambos os flags.",
+      "warningNote": ""
+    },
+    "non_persistent_mac_rand": {
+      "title": "MAC Aleatório Não Persistente (Privacidade Wi-Fi)",
+      "shortDesc": "Alterna o endereço MAC ao reconectar em redes Wi-Fi para evitar rastreamento.",
+      "detailedInfo": "Ativa global.non_persistent_mac_randomization_force_enabled=1 (verificado em dumpsys wifi: isEnhancedMacRandomizationForceEnabled=true).",
+      "impactNote": "Mais privacidade em redes Wi-Fi públicas ou compartilhadas. Opcional fora do Plano Mestre.",
+      "revertNote": "Desativar restaura o valor 0.",
+      "warningNote": "Afeta: roteadores com filtro MAC ou portais cativos ligados ao MAC"
+    },
+    "step_counter_throttle": {
+      "title": "Agrupar Gravações do Pedômetro (HyperOS 4)",
+      "shortDesc": "Reduz 6×–10× os despejos SQLite/sensor do miui_step_counter_service sem desligar a contagem.",
+      "detailedInfo": "Executa cmd miui_step_counter_service set-delay 1800, set-record-delay 300 e logging-disable (padrão: 300 s e 30 s). Reaplicado após reiniciar.",
+      "impactNote": "Menos despertadores e gravações em disco no repouso; passos seguem contados em lotes.",
+      "revertNote": "Desativar restaura set-delay 300 e set-record-delay 30.",
+      "warningNote": ""
     }
   },
   "profiles": {
@@ -1200,7 +1222,7 @@
       "badge": "COMPLETO",
       "whatItDoesList": [
         "Salva primeiro um Backup JSON automático dos seus valores originais se ainda não existir.",
-        "Aplica {master_count} ajustes verificados: BLE/Offline Find, Xiaomi GNSS GPO v4, filtro Wi-Fi RA 180 s + APF v4 offloads, LinkTurbo OFF, 12 overrides AdServices + 6 ODP, MediaMetrics OFF, DropBox 100, bugreports Wi-Fi OFF + Smart Idle UFS 4 h, profilers OFF, logd 64 KiB e toque 250 ms.",
+        "Aplica {master_count} ajustes verificados: BLE/Offline Find, Xiaomi GNSS GPO v4, filtro Wi-Fi RA 180 s + sonda APF 600 s, LinkTurbo OFF, 12 overrides AdServices + 6 ODP, MediaMetrics OFF, DropBox 100, Smart Idle UFS 4 h, contadores internos OFF, logd 64 KiB, lote de pedômetro e toque 250 ms.",
         "Contém 8 daemons ocultos (incl. securityadd ads/analytics) com Auto-Início Xiaomi 10008 + netpolicy, e tira 4 bloats da sys-whitelist do Doze (incl. updater).",
         "Contém apps gastadores com appops + 10008 + Doze whitelist + firewall kernel netpolicy sem force-stop em apps em Dormida (deixa o freezer nativo e greezer agirem).",
         "Executa fstrim e pm art cleanup para manter a latência da memória flash ideal."
@@ -1212,7 +1234,7 @@
       "tagline": "Corta BLE passivo, AdServices e telemetria Xiaomi sem tocar em apps",
       "badge": "LEVE",
       "whatItDoesList": [
-        "Desliga os 18 escaneamentos BLE/Offline Find/XiaoAi/TV/Óculos/AirPods/Sony.",
+        "Desativa os 15 escaneos BLE/Offline Find/XiaoAi/TV/Óculos/AirPods verificados no HyperOS 4.",
         "Aplica os 12 kill switches sticky do AdServices / Privacy Sandbox / Cobalt + 6 flags residuais ODP.",
         "Corta send_action_app_error (Global + Secure), MediaMetrics (statsd), DropBox (100 entradas), relatórios de segurança, quality_service, smart_replies e misettings_repost.",
         "Desativa Content Capture, Live Captions residente, Feed de notícias, Perfetto e reduz o logcat a erros (E)."
@@ -1325,6 +1347,11 @@
       "claim": "Tirar com.miui.powerinsight da sys-whitelist ou restringir em segundo plano",
       "verdict": "CAUSA CRASHES",
       "explanation": "PIApplication.onCreate() chama startService(DataCollectService) ao acordar; sem sys-whitelist, o Android 17 mata o processo com BackgroundServiceStartNotAllowedException e exibe diálogos de erro."
+    },
+    "21": {
+      "claim": "PowerModeSettings (persist.sys.aries.power_profile) e dhcp_rapid_commit_enabled",
+      "verdict": "PLACEBO REMOVIDO",
+      "explanation": "Auditoria DEX no OS4.0.2.0 confirmou 0 leitores para persist.sys.aries.power_profile (legado do Xiaomi Mi 2 de 2012) e 0 referências para dhcp_rapid_commit_enabled no NetworkStack Android 17. Use o menu real de Bateria (PowerCenter) para Ultimate / Balanceado."
     }
   },
   "debloat": {

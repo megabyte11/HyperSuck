@@ -39,7 +39,9 @@ data class MainUiState(
     val availableUpdate: AppUpdateInfo? = null,
     val backgroundAudit: BackgroundAuditReport = BackgroundAuditReport(),
     val batteryTracker: BatteryTrackerUiState = BatteryTrackerUiState(),
-    val fixedPerformanceMode: Boolean = false
+    val fixedPerformanceMode: Boolean = false,
+    val capabilities: DeviceCapabilities = DeviceCapabilities(),
+    val oneTapGameMode: Boolean = false
 )
 
 class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
@@ -192,6 +194,9 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         app.languageManager.currentStrings.value.str(key, *args)
 
     fun refreshDashboardAndTweaks() = runBusy(s("vm_auditing_device")) {
+        val caps = if (!_state.value.capabilities.probed) {
+            app.telemetryRepository.probeDeviceCapabilities()
+        } else _state.value.capabilities
         val telemetry = app.telemetryRepository.readTelemetry()
         val tweaks = app.optimizationRepository.readAllTweakStates()
         val sample = TelemetrySample(
@@ -206,6 +211,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
                 telemetry = telemetry,
                 telemetryHistory = updatedHist,
                 tweakStates = tweaks,
+                capabilities = caps,
                 hasBackup = app.optimizationRepository.hasBackup(),
                 backupDate = app.optimizationRepository.backupDate()
             )
@@ -223,10 +229,13 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
     }
 
     fun loadGamingLab() = runBusy(s("vm_loading_gaming")) {
+        val caps = if (!_state.value.capabilities.probed) {
+            app.telemetryRepository.probeDeviceCapabilities()
+        } else _state.value.capabilities
         val games = app.gamingStorageRepository.loadGames()
         val joyose = app.telemetryRepository.readJoyoseLiveInfo()
         val telemetry = app.telemetryRepository.readTelemetry()
-        _state.update { it.copy(gamesList = games, joyoseInfo = joyose, telemetry = telemetry) }
+        _state.update { it.copy(gamesList = games, joyoseInfo = joyose, telemetry = telemetry, capabilities = caps) }
     }
 
     fun runBackgroundAudit() = runBusy(s("vm_auditing_bg")) {
@@ -329,17 +338,20 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
     }
 
     fun applyQuickProfile(profile: QuickProfile) {
+        val cap = _state.value.capabilities
+        val visibleIds = com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog.visibleTweaks(cap).map { it.id }.toSet()
+        val filteredIds = profile.tweakIds.filter { it in visibleIds }
         val pName = app.languageManager.currentStrings.value.profile(
             profile,
-            com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog.postRebootResetIds.size,
-            com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog.masterProfileIds.size
+            com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog.visiblePostRebootIds(cap).size,
+            com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog.visibleMasterIds(cap).size
         ).name
         runBusy(s("vm_exec_profile", pName), celebrate = true) {
             _state.update { it.copy(activeProfilePreview = null) }
             val tel = _state.value.telemetry
             app.optimizationRepository.ensureOriginalSnapshot(tel.deviceModel, tel.osVersion)
 
-            val (ok, total) = app.optimizationRepository.applyTweakBatch(profile.tweakIds, true)
+            val (ok, total) = app.optimizationRepository.applyTweakBatch(filteredIds, true)
             var extraMsg = ""
 
             if (profile.runStrictContainment) {
@@ -403,6 +415,8 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
 
     fun restoreOriginalBackup() = runBusy(s("vm_restore_busy"), celebrate = true) {
         val result = app.optimizationRepository.restoreFromBackup()
+        app.gamingStorageRepository.clearLocalVipState()
+        _state.update { it.copy(oneTapGameMode = false, fixedPerformanceMode = false) }
         refreshDashboardInternal()
         result.onSuccess { count ->
             _snackbar.tryEmit(s("vm_restore_ok", count))
@@ -413,12 +427,13 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
 
     fun restoreFullSystemAndApps() = runBusy(s("vm_restore_full_busy"), celebrate = true) {
         val resSettings = app.optimizationRepository.restoreFromBackup()
+        app.gamingStorageRepository.clearLocalVipState()
         val currentApps = _state.value.containmentApps.ifEmpty {
             app.containmentRepository.loadUserAppsContainment()
         }
         val restoredAppsCount = app.containmentRepository.restoreAllUserApps(currentApps)
         val refreshedApps = app.containmentRepository.loadUserAppsContainment()
-        _state.update { it.copy(containmentApps = refreshedApps) }
+        _state.update { it.copy(containmentApps = refreshedApps, oneTapGameMode = false, fixedPerformanceMode = false) }
         refreshDashboardInternal()
         val settingsCount = resSettings.getOrDefault(0)
         _snackbar.tryEmit(s("vm_restore_full_ok", settingsCount, restoredAppsCount))
@@ -578,11 +593,77 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         _snackbar.tryEmit(if (ok) s("vm_game_aot_ok", game.label) else "${game.label}: $msg")
     }
 
-    fun openHiddenPowerModeMenu() = runBusy(s("vm_power_menu_busy")) {
-        val ok = app.gamingStorageRepository.openHiddenPowerModeMenu()
+    fun openBatteryPowerModeMenu() = runBusy(s("vm_power_menu_busy")) {
+        val ok = app.gamingStorageRepository.openRealBatteryModeMenu()
         if (!ok) {
             _snackbar.tryEmit(s("vm_power_menu_fail"))
         }
+    }
+
+    fun toggleOneTapGameMode(enable: Boolean) = runBusy(
+        if (enable) s("vm_onetap_on_busy") else s("vm_onetap_off_busy"),
+        celebrate = true
+    ) {
+        val caps = if (!_state.value.capabilities.probed) {
+            app.telemetryRepository.probeDeviceCapabilities()
+        } else _state.value.capabilities
+        val games = _state.value.gamesList.ifEmpty { app.gamingStorageRepository.loadGames() }
+        val (ok, freedMb) = app.gamingStorageRepository.toggleOneTapGameMode(
+            enable = enable,
+            gamePackages = games.map { it.packageName },
+            hasSsru = caps.hasSsruService,
+            hasDropCaches = caps.hasPerfDropCaches
+        )
+        val updatedGames = app.gamingStorageRepository.loadGames()
+        _state.update {
+            it.copy(
+                capabilities = caps,
+                gamesList = updatedGames,
+                oneTapGameMode = if (ok) enable else it.oneTapGameMode,
+                fixedPerformanceMode = if (ok) enable else it.fixedPerformanceMode
+            )
+        }
+        silentRefreshTelemetryOnly()
+        _snackbar.tryEmit(
+            when {
+                !ok -> s("vm_fixed_fail")
+                enable -> s("vm_onetap_on_ok", freedMb)
+                else -> s("vm_onetap_off_ok")
+            }
+        )
+    }
+
+    fun toggleGameSsruVip(game: GameEntry, enable: Boolean) = runBusy(
+        s(if (enable) "vm_ssru_on_busy" else "vm_ssru_off_busy", game.label),
+        celebrate = true
+    ) {
+        val ok = app.gamingStorageRepository.toggleSsruVip(game.packageName, enable)
+        val updated = app.gamingStorageRepository.loadGames()
+        _state.update { it.copy(gamesList = updated) }
+        _snackbar.tryEmit(
+            if (ok) s(if (enable) "vm_ssru_on_ok" else "vm_ssru_off_ok", game.label)
+            else s("vm_ssru_fail")
+        )
+    }
+
+    fun toggleExtraDim(enable: Boolean) = runBusy(s("vm_oled_busy"), celebrate = true) {
+        val tel = _state.value.telemetry
+        app.optimizationRepository.ensureOriginalSnapshot(tel.deviceModel, tel.osVersion)
+        val ok = app.gamingStorageRepository.setExtraDim(enable)
+        refreshDashboardInternal()
+        _snackbar.tryEmit(
+            if (ok) s(if (enable) "vm_extradim_on" else "vm_extradim_off")
+            else s("vm_oled_fail")
+        )
+    }
+
+    fun toggleGrayscaleReading(enable: Boolean) = runBusy(s("vm_oled_busy"), celebrate = true) {
+        val ok = app.gamingStorageRepository.setGrayscaleReading(enable)
+        refreshDashboardInternal()
+        _snackbar.tryEmit(
+            if (ok) s(if (enable) "vm_gray_on" else "vm_gray_off")
+            else s("vm_oled_fail")
+        )
     }
 
     fun toggleAngle(game: GameEntry, enable: Boolean) = runBusy(s("vm_angle_busy"), celebrate = true) {
@@ -663,6 +744,9 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         }
 
     private suspend fun refreshDashboardInternal() {
+        val caps = if (!_state.value.capabilities.probed) {
+            app.telemetryRepository.probeDeviceCapabilities()
+        } else _state.value.capabilities
         val telemetry = app.telemetryRepository.readTelemetry()
         val tweaks = app.optimizationRepository.readAllTweakStates()
         val sample = TelemetrySample(
@@ -676,6 +760,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
                 telemetry = telemetry,
                 telemetryHistory = (cur.telemetryHistory + sample).takeLast(14),
                 tweakStates = tweaks,
+                capabilities = caps,
                 hasBackup = app.optimizationRepository.hasBackup(),
                 backupDate = app.optimizationRepository.backupDate()
             )

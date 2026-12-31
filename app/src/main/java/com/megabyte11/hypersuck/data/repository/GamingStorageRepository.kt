@@ -13,6 +13,8 @@ class GamingStorageRepository(
     private val shell: ShizukuShellClient
 ) {
     companion object {
+        private const val GAMING_PREFS = "hypersuck_gaming"
+        private const val KEY_SSRU_VIP_PKGS = "ssru_vip_pkgs"
         private val TURBO_SCHED_BLOAT = setOf(
             "com.alibaba.aliexpresshd",
             "com.pinterest",
@@ -72,6 +74,7 @@ class GamingStorageRepository(
             }
         }
 
+        val vipSet = loadLocalVipSet()
         return candidateApps.map { app ->
             val p = app.packageName
             val rawCfg = cfgMap[p].orEmpty()
@@ -95,7 +98,8 @@ class GamingStorageRepository(
                 gameMode = modeMap[p] ?: "standard",
                 downscaleInfo = downscaleLabel,
                 aotStatus = aotMap[p] ?: "verify",
-                inTurboSched = p in turboSet
+                inTurboSched = p in turboSet,
+                isSsruVip = p in vipSet
             )
         }
     }
@@ -170,9 +174,86 @@ class GamingStorageRepository(
         return res.isSuccess
     }
 
-    suspend fun openHiddenPowerModeMenu(): Boolean {
-        val res = shell.exec("am start -n com.android.settings/com.android.settings.fuelgauge.PowerModeSettings")
-        DebugLogger.info("Gaming", "PowerModeSettings launch exit=${res.exitCode}")
+    suspend fun openRealBatteryModeMenu(): Boolean {
+        val res = shell.exec(
+            "am start -f 0x10008000 -n com.miui.securitycenter/com.miui.powercenter.PowerCenter || " +
+                "am start -f 0x10008000 -a android.intent.action.POWER_USAGE_SUMMARY"
+        )
+        DebugLogger.info("Gaming", "PowerCenter real menu launch exit=${res.exitCode}")
+        return res.isSuccess
+    }
+
+    private fun gamingPrefs() = context.getSharedPreferences(GAMING_PREFS, Context.MODE_PRIVATE)
+
+    private fun loadLocalVipSet(): Set<String> =
+        gamingPrefs().getStringSet(KEY_SSRU_VIP_PKGS, emptySet())?.toSet().orEmpty()
+
+    private fun saveLocalVipSet(set: Set<String>) {
+        gamingPrefs().edit().putStringSet(KEY_SSRU_VIP_PKGS, set.toSet()).apply()
+    }
+
+    fun clearLocalVipState() {
+        saveLocalVipSet(emptySet())
+    }
+
+    suspend fun toggleSsruVip(packageName: String, enable: Boolean): Boolean {
+        val state = if (enable) "true" else "default"
+        val cmd = if (enable) {
+            "cmd ssru set-vip 0 $packageName $state && cmd ssru recharge-wakelock 0 $packageName 300000 2>/dev/null || true"
+        } else {
+            "cmd ssru set-vip 0 $packageName $state"
+        }
+        val res = shell.exec(cmd)
+        val ok = res.isSuccess && !res.combinedOutput.contains("Unknown command", ignoreCase = true)
+        if (ok) {
+            val cur = loadLocalVipSet().toMutableSet()
+            if (enable) cur.add(packageName) else cur.remove(packageName)
+            saveLocalVipSet(cur)
+        }
+        DebugLogger.ok("Gaming", "SSRU VIP $packageName -> $state (ok=$ok)")
+        return ok
+    }
+
+    suspend fun toggleOneTapGameMode(
+        enable: Boolean,
+        gamePackages: List<String>,
+        hasSsru: Boolean,
+        hasDropCaches: Boolean
+    ): Pair<Boolean, Int> {
+        return if (enable) {
+            val freedMb = if (hasDropCaches) purgeKernelPageCache().second else 0
+            val perfOk = toggleFixedPerformanceMode(true)
+            if (hasSsru && gamePackages.isNotEmpty()) {
+                val sb = StringBuilder()
+                gamePackages.forEach { pkg ->
+                    sb.appendLine("cmd ssru set-vip 0 $pkg true 2>/dev/null")
+                    sb.appendLine("cmd ssru recharge-wakelock 0 $pkg 300000 2>/dev/null")
+                }
+                shell.exec(sb.toString())
+                saveLocalVipSet(loadLocalVipSet() + gamePackages)
+            }
+            perfOk to freedMb
+        } else {
+            val perfOk = toggleFixedPerformanceMode(false)
+            if (hasSsru) {
+                shell.exec("cmd ssru clear-vip 2>/dev/null")
+                clearLocalVipState()
+            }
+            perfOk to 0
+        }
+    }
+
+    suspend fun setExtraDim(enable: Boolean): Boolean {
+        val v = if (enable) "1" else "0"
+        val res = shell.exec("settings put secure reduce_bright_colors_activated $v")
+        DebugLogger.ok("Display", "ExtraDim -> $v (exit=${res.exitCode})")
+        return res.isSuccess
+    }
+
+    suspend fun setGrayscaleReading(enable: Boolean): Boolean {
+        val level = if (enable) "0" else "100"
+        val res = shell.exec("cmd color_display set-saturation $level")
+        DebugLogger.ok("Display", "ColorDisplay saturation -> $level (exit=${res.exitCode})")
         return res.isSuccess
     }
 
@@ -234,7 +315,7 @@ class GamingStorageRepository(
         }
         val normalizedDownscale = if (downscale == "0.90") "0.9" else downscale
         val dsArg = if (normalizedDownscale == "disable") "--downscale disable" else "--downscale $normalizedDownscale"
-        val res = shell.exec("cmd game set --mode 4 $dsArg --fps $fps $packageName")
+        val res = shell.exec("cmd game set --mode 4 $dsArg --fps $fps $packageName && cmd game mode custom $packageName")
         if (!res.isSuccess && res.exitCode == 255) {
             return false to "Esta app no declara categoría de juego en Android; cmd game solo aplica a juegos oficiales."
         }

@@ -30,7 +30,7 @@ object QuickProfilesCatalog {
             badge = "COMPLETO",
             whatItDoesList = listOf(
                 "Guarda primero un Backup JSON automático de tus valores originales si aún no existe.",
-                "Aplica ${VerifiedTweaksCatalog.masterProfileIds.size} ajustes verificados: BLE/Offline Find, Xiaomi GNSS GPO v4, filtro Wi-Fi RA 180 s + APF v4 offloads, LinkTurbo OFF, 12 overrides AdServices + 6 ODP, MediaMetrics OFF, DropBox 100, bugreports Wi-Fi OFF + Smart Idle UFS 4 h, profilers OFF, logd 64 KiB y táctil 250 ms.",
+                "Aplica ${VerifiedTweaksCatalog.masterProfileIds.size} ajustes verificados: BLE/Offline Find, Xiaomi GNSS GPO v4, filtro Wi-Fi RA 180 s + sondeo APF 600 s, LinkTurbo OFF, 12 overrides AdServices + 6 ODP, MediaMetrics OFF, DropBox 100, Smart Idle UFS 4 h, contadores internos OFF, logd 64 KiB, loteo de podómetro y táctil 250 ms.",
                 "Contiene 8 demonios ocultos (incl. securityadd ads/analytics) con Auto-Inicio Xiaomi 10008 + netpolicy, y saca 4 bloatwares de Doze sys-whitelist (incl. updater).",
                 "Contiene apps drenadoras con appops + 10008 + Doze whitelist + cortafuegos kernel netpolicy sin forzar cierre a apps en Dormida (deja actuar al freezer nativo y greezer).",
                 "Ejecuta fstrim y pm art cleanup para mantener la latencia del almacenamiento flash en rango óptimo."
@@ -47,7 +47,7 @@ object QuickProfilesCatalog {
             tagline = "Corta BLE pasivo, AdServices y telemetría Xiaomi sin tocar apps",
             badge = "LIGERO",
             whatItDoesList = listOf(
-                "Apaga los 18 escaneos BLE/Offline Find/XiaoAi/TV/Gafas/AirPods/Sony.",
+                "Apaga los 15 escaneos BLE/Offline Find/XiaoAi/TV/Gafas/AirPods verificados en HyperOS 4.",
                 "Aplica los 12 kill switches sticky de AdServices / Privacy Sandbox / Cobalt + 6 flags residuales ODP.",
                 "Corta send_action_app_error (Global + Secure), MediaMetrics (statsd), DropBox (100 entradas), reportes de seguridad, quality_service, smart_replies y misettings_repost.",
                 "Desactiva Content Capture, Live Captions residente, Feed de noticias, Perfetto y reduce logcat a errores (E)."
@@ -167,6 +167,11 @@ object MythsCatalog {
             claim = "Updatable Game Driver (UGD) cuando SUPPORT_UGD=false / stub 8 KB",
             verdict = "NATIVO EN /VENDOR",
             explanation = "En POCO X7 Pro (OS4.0.2.0) SUPPORT_UGD=false y el APK GpuGameDriver es un stub vacío de 8.6 KB: Mali-G720 ya usa el driver nativo de /vendor directamente."
+        ),
+        MythEntry(
+            claim = "PowerModeSettings (persist.sys.aries.power_profile) y dhcp_rapid_commit_enabled",
+            verdict = "PLACEBO ELIMINADO",
+            explanation = "Auditoría DEX en OS4.0.2.0 confirmó 0 lectores para persist.sys.aries.power_profile (herencia del Xiaomi Mi 2 de 2012) y 0 referencias para dhcp_rapid_commit_enabled en NetworkStack Android 17. Usa el menú real de Batería (PowerCenter) para Modo ultimate / Balanceado."
         )
     )
 }

@@ -40,8 +40,7 @@ class OptimizationRepository(
             "apf_handle_mld_offload" to "true",
             "apf_handle_nd_offload" to "true",
             "apf_handle_ping4_offload" to "true",
-            "apf_handle_ping6_offload" to "true",
-            "ipclient_apf_counter_polling_interval_secs" to "600"
+            "apf_handle_ping6_offload" to "true"
         )
 
         private val ODP_TELEMETRY_FLAGS = listOf(
@@ -73,7 +72,6 @@ class OptimizationRepository(
 
         private val COMPANION_SETTINGS_KEYS = listOf(
             "global" to "smart_replies_in_notifications_flags",
-            "global" to "content_capture_service_explicitly_enabled",
             "secure" to "voice_interaction_service",
             "global" to "settings_enable_monitor_phantom_procs",
             "secure" to "assist_structure_enabled",
@@ -136,12 +134,13 @@ class OptimizationRepository(
             echo "persist.traced.enable=${'$'}(getprop persist.traced.enable)"
             echo "persist.log.tag=${'$'}(getprop persist.log.tag)"
             echo "<<<SHELL>>>"
-            echo "looper_binder_stats=${'$'}(_lc=${'$'}(dumpsys looper_stats 2>/dev/null | wc -l); _bc_out=${'$'}(dumpsys binder_calls_stats 2>/dev/null); _bc=${'$'}(printf '%s\n' \"${'$'}_bc_out\" | wc -l); _bz=${'$'}(printf '%s\n' \"${'$'}_bc_out\" | grep -q 'calls_count=0' && echo 1 || echo 0); if [ \"${'$'}_lc\" -ge 1 ] && [ \"${'$'}_lc\" -le 4 ] && [ \"${'$'}_bc\" -ge 1 ] && [ \"${'$'}_bc\" -le 14 ] && [ \"${'$'}_bz\" = \"1\" ]; then echo off; else echo on; fi)"
+            echo "looper_binder_stats=${'$'}(_lc=${'$'}(dumpsys looper_stats 2>/dev/null | wc -l); _bc_out=${'$'}(dumpsys binder_calls_stats 2>/dev/null); _bc=${'$'}(printf '%s\n' "${'$'}_bc_out" | wc -l); _bz=${'$'}(printf '%s\n' "${'$'}_bc_out" | grep -q 'calls_count=0' && echo 1 || echo 0); if [ "${'$'}_lc" -ge 1 ] && [ "${'$'}_lc" -le 4 ] && [ "${'$'}_bc" -ge 1 ] && [ "${'$'}_bc" -le 14 ] && [ "${'$'}_bz" = "1" ]; then echo off; else echo on; fi)"
             echo "content_capture_default=${'$'}(if cmd content_capture get default-service-enabled 0 2>/dev/null | grep -q '^false'; then echo off; else echo on; fi)"
             echo "logd_buffer_64k=${'$'}(if logcat -g 2>/dev/null | grep -m1 '^main:' | grep -q '64 KiB'; then echo 64k; else echo default; fi)"
             echo "com.android.bluetooth=${'$'}(if dumpsys package com.android.bluetooth 2>/dev/null | grep -m1 'arm64:' | grep -q 'status=speed'; then echo compiled; else echo verify; fi)"
             echo "autofill_augmented=${'$'}(if cmd autofill get default-augmented-service-enabled 0 2>/dev/null | grep -q '^false'; then echo off; else echo on; fi)"
             echo "doze_sys_whitelist_bloat=${'$'}(if cmd deviceidle sys-whitelist 2>/dev/null | grep -qE 'com\.facebook\.services|com\.microsoft\.appmanager|com\.google\.ambient\.streaming|com\.android\.updater'; then echo default; else echo cleaned; fi)"
+            echo "miui_step_counter_throttle=${'$'}(if dumpsys miui_step_counter_service 2>/dev/null | grep -q 'Delay: 1800s'; then echo throttled; else echo default; fi)"
             echo "<<<APPOPS>>>"
             $containChecks
         """.trimIndent()
@@ -213,12 +212,14 @@ class OptimizationRepository(
             }
             map[t.id] = when (t.id) {
                 "content_capture" -> secureMap["content_capture_enabled"] == "0" &&
-                    globalMap["content_capture_service_explicitly_enabled"] == "0" &&
                     shellMap["content_capture_default"] == "off"
                 "screensaver_off" -> secureMap["screensaver_enabled"] == "0" &&
                     secureMap["screensaver_activate_on_dock"] == "0"
                 "sla_notif" -> systemMap["sla_notification_state"] == "0" &&
                     systemMap["link_turbo_mode"] == "0"
+                "wifi_ra_min_lft_180" ->
+                    dcoMap["connectivity/ipclient_accept_ra_min_lft"] == "180" &&
+                        dcoMap["connectivity/ipclient_apf_counter_polling_interval_secs"] == "600"
                 "wifi_apf_v4_offload" -> APF_OFFLOAD_FLAGS.all { (k, v) ->
                     dcoMap["connectivity/$k"] == v
                 }
@@ -226,8 +227,7 @@ class OptimizationRepository(
                     dcoMap["on_device_personalization/$k"] == v
                 }
                 "wifi_bugreport_storage_maint" ->
-                    dcoMap["wifi/abnormal_connection_failure_bugreport_enabled"] == "false" &&
-                        dcoMap["storage_native_boot/smart_idle_maint_period"] == "240"
+                    dcoMap["storage_native_boot/smart_idle_maint_period"] == "240"
                 else -> current == t.optimizedValue
             }
         }
@@ -322,7 +322,7 @@ class OptimizationRepository(
             TweakBackend.SETTINGS_GLOBAL -> "settings get global ${t.key}"
             TweakBackend.SETTINGS_SECURE -> when (t.id) {
                 "content_capture" ->
-                    "if [ \"\$(settings get secure content_capture_enabled)\" = \"0\" ] && [ \"\$(settings get global content_capture_service_explicitly_enabled)\" = \"0\" ] && cmd content_capture get default-service-enabled 0 2>/dev/null | grep -q '^false'; then echo 0; else echo 1; fi"
+                    "if [ \"\$(settings get secure content_capture_enabled)\" = \"0\" ] && cmd content_capture get default-service-enabled 0 2>/dev/null | grep -q '^false'; then echo 0; else echo 1; fi"
                 "screensaver_off" ->
                     "if [ \"\$(settings get secure screensaver_enabled)\" = \"0\" ] && [ \"\$(settings get secure screensaver_activate_on_dock)\" = \"0\" ]; then echo 0; else echo 1; fi"
                 else -> "settings get secure ${t.key}"
@@ -346,6 +346,7 @@ class OptimizationRepository(
                 "com.android.bluetooth" -> "if dumpsys package com.android.bluetooth 2>/dev/null | grep -m1 'arm64:' | grep -q 'status=speed'; then echo compiled; else echo verify; fi"
                 "autofill_augmented" -> "if cmd autofill get default-augmented-service-enabled 0 2>/dev/null | grep -q '^false'; then echo off; else echo on; fi"
                 "doze_sys_whitelist_bloat" -> "if cmd deviceidle sys-whitelist 2>/dev/null | grep -qE 'com\\.facebook\\.services|com\\.microsoft\\.appmanager|com\\.google\\.ambient\\.streaming|com\\.android\\.updater'; then echo default; else echo cleaned; fi"
+                "miui_step_counter_throttle" -> "if dumpsys miui_step_counter_service 2>/dev/null | grep -q 'Delay: 1800s'; then echo throttled; else echo default; fi"
                 else -> "echo unknown"
             }
         }
@@ -387,23 +388,22 @@ class OptimizationRepository(
     suspend fun setRefreshRatePreset(preset: String): Boolean {
         val cmd = when (preset) {
             "90hz" -> """
-                settings put secure refresh_rate_mode 1
                 settings put secure miui_refresh_rate 90
                 settings put secure user_refresh_rate 90
+                settings put system is_smart_fps 0
                 settings put system user_refresh_rate 90
                 settings put system peak_refresh_rate 90
                 settings put system min_refresh_rate 60
             """.trimIndent()
             "60hz" -> """
-                settings put secure refresh_rate_mode 1
                 settings put secure miui_refresh_rate 60
                 settings put secure user_refresh_rate 60
+                settings put system is_smart_fps 0
                 settings put system user_refresh_rate 60
                 settings put system peak_refresh_rate 60
                 settings put system min_refresh_rate 60
             """.trimIndent()
             else -> """
-                settings put secure refresh_rate_mode 0
                 settings put secure miui_refresh_rate 120
                 settings put secure user_refresh_rate 120
                 settings put system is_smart_fps 1
@@ -480,6 +480,7 @@ class OptimizationRepository(
             "connectivity" to "dhcp_rapid_commit_enabled",
             "connectivity" to "dhcp_init_reboot_enabled",
             "connectivity" to "ipclient_accept_ra_min_lft",
+            "connectivity" to "ipclient_apf_counter_polling_interval_secs",
             "media" to "media_metrics_mode",
             "wifi" to "abnormal_connection_failure_bugreport_enabled",
             "storage_native_boot" to "smart_idle_maint_period"
@@ -520,6 +521,11 @@ class OptimizationRepository(
         sb.appendLine("cmd autofill set default-augmented-service-enabled 0 true 2>/dev/null")
         sb.appendLine("cmd netpolicy set restrict-background false 2>/dev/null")
         sb.appendLine("cmd power set-fixed-performance-mode-enabled false 2>/dev/null")
+        sb.appendLine("cmd ssru clear-vip 2>/dev/null")
+        sb.appendLine("cmd miui_step_counter_service set-delay 300 2>/dev/null")
+        sb.appendLine("cmd miui_step_counter_service set-record-delay 30 2>/dev/null")
+        sb.appendLine("settings put secure reduce_bright_colors_activated 0 2>/dev/null")
+        sb.appendLine("cmd color_display set-saturation 100 2>/dev/null")
         sb.appendLine("cmd looper_stats enable 2>/dev/null")
         sb.appendLine("dumpsys binder_calls_stats --enable 2>/dev/null")
         sb.appendLine("logcat -G 4M 2>/dev/null")
@@ -604,7 +610,10 @@ class OptimizationRepository(
                 sb.appendLine("settings put secure miui_bubbles_notification_switch $v")
             }
             "adaptive_refresh" -> {
-                if (enableOptimized) sb.appendLine("settings put system is_smart_fps 1")
+                if (enableOptimized) {
+                    sb.appendLine("settings put secure miui_refresh_rate 120")
+                    sb.appendLine("settings put system user_refresh_rate 120")
+                }
             }
             "sys_app_auto_update" -> {
                 val v = if (enableOptimized) "0" else "1"
@@ -654,9 +663,7 @@ class OptimizationRepository(
                 sb.appendLine("cmd appops set com.google.android.as.oss SCHEDULE_EXACT_ALARM $alMode 2>/dev/null")
             }
             "content_capture" -> {
-                val gVal = if (enableOptimized) "0" else "default"
                 val ccState = if (enableOptimized) "false" else "true"
-                sb.appendLine("settings put global content_capture_service_explicitly_enabled $gVal")
                 sb.appendLine("cmd content_capture set default-service-enabled 0 $ccState")
             }
             "safety_center_telemetry_off" -> {
@@ -673,11 +680,11 @@ class OptimizationRepository(
                     sb.appendLine("cmd device_config clear_override telephony is_telephony_anomaly_report_enabled")
                 }
             }
-            "wifi_dhcp_rapid_commit" -> {
+            "wifi_ra_min_lft_180" -> {
                 if (enableOptimized) {
-                    sb.appendLine("cmd device_config override connectivity dhcp_init_reboot_enabled true")
+                    sb.appendLine("cmd device_config override connectivity ipclient_apf_counter_polling_interval_secs 600")
                 } else {
-                    sb.appendLine("cmd device_config clear_override connectivity dhcp_init_reboot_enabled")
+                    sb.appendLine("cmd device_config clear_override connectivity ipclient_apf_counter_polling_interval_secs")
                 }
             }
             "sla_notif" -> {
@@ -708,9 +715,9 @@ class OptimizationRepository(
             }
             "wifi_bugreport_storage_maint" -> {
                 if (enableOptimized) {
-                    sb.appendLine("cmd device_config override storage_native_boot smart_idle_maint_period 240")
+                    sb.appendLine("cmd device_config override wifi abnormal_connection_failure_bugreport_enabled false")
                 } else {
-                    sb.appendLine("cmd device_config clear_override storage_native_boot smart_idle_maint_period")
+                    sb.appendLine("cmd device_config clear_override wifi abnormal_connection_failure_bugreport_enabled")
                 }
             }
         }
@@ -782,6 +789,18 @@ class OptimizationRepository(
                 "doze_sys_whitelist_bloat" -> {
                     val sign = if (enableOptimized) "-" else "+"
                     "cmd deviceidle sys-whitelist " + SYS_WHITELIST_BLOAT.joinToString(" ") { "$sign$it" }
+                }
+                "miui_step_counter_throttle" -> if (enableOptimized) {
+                    """
+                    cmd miui_step_counter_service set-delay 1800
+                    cmd miui_step_counter_service set-record-delay 300
+                    cmd miui_step_counter_service logging-disable
+                    """.trimIndent()
+                } else {
+                    """
+                    cmd miui_step_counter_service set-delay 300
+                    cmd miui_step_counter_service set-record-delay 30
+                    """.trimIndent()
                 }
                 else -> "true"
             }

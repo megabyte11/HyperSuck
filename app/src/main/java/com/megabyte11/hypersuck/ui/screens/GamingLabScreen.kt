@@ -38,9 +38,10 @@ fun GamingLabScreen(
     onOpenPowerModeMenu: () -> Unit,
     onToggleMtk: (GameEntry, Boolean) -> Unit,
     onToggleAngle: (GameEntry, Boolean) -> Unit,
+    onToggleSsruVip: (GameEntry, Boolean) -> Unit,
     onSetCmdGame: (GameEntry, String, Int) -> Unit,
     onCompileGameSpeed: (GameEntry) -> Unit,
-    onToggleFixedPerf: (Boolean) -> Unit,
+    onToggleOneTapGameMode: (Boolean) -> Unit,
     onSetRefreshRate: (String) -> Unit,
     onToggleRestrictBackground: (Boolean) -> Unit,
     onPurgePageCache: () -> Unit,
@@ -236,11 +237,13 @@ fun GamingLabScreen(
                 )
                 Spacer(Modifier.height(5.dp))
                 ObsidianSegmentedBar(
-                    options = listOf(
-                        SegmentOption("90hz", "90 Hz · 45", Icons.Rounded.Speed, ObsidianColors.CyanNeon),
-                        SegmentOption("60hz", "60 Hz · 60", Icons.Rounded.BatterySaver, ObsidianColors.EmeraldCool),
-                        SegmentOption("adaptive", tr("gaming_hz_adaptive"), Icons.Rounded.AutoAwesome, ObsidianColors.VioletCyber)
-                    ),
+                    options = buildList {
+                        if (state.capabilities.supports90Hz) {
+                            add(SegmentOption("90hz", "90 Hz · 45", Icons.Rounded.Speed, ObsidianColors.CyanNeon))
+                        }
+                        add(SegmentOption("60hz", "60 Hz · 60", Icons.Rounded.BatterySaver, ObsidianColors.EmeraldCool))
+                        add(SegmentOption("adaptive", tr("gaming_hz_adaptive"), Icons.Rounded.AutoAwesome, ObsidianColors.VioletCyber))
+                    },
                     selected = refreshCurrent,
                     enabled = connected && !state.isBusy,
                     compact = true,
@@ -365,7 +368,7 @@ fun GamingLabScreen(
             }
         }
 
-        // ==================== OPTIONAL COOLER-ONLY FIXED PERFORMANCE ====================
+        // ==================== ONE-TAP GAME SESSION (ON DEMAND) ====================
         item {
             ObsidianGlassCard(accentBorder = ObsidianColors.CoralDanger.copy(alpha = 0.55f)) {
                 Row(
@@ -376,28 +379,38 @@ fun GamingLabScreen(
                         icon = Icons.Rounded.Whatshot,
                         accent = ObsidianColors.CoralDanger,
                         size = 38.dp,
-                        active = state.fixedPerformanceMode
+                        active = state.oneTapGameMode || state.fixedPerformanceMode
                     )
                     Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(tr("gaming_fixed_title"), style = MaterialTheme.typography.titleMedium, fontSize = 15.sp, modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(tr("gaming_onetap_title"), style = MaterialTheme.typography.titleMedium, fontSize = 15.sp, modifier = Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Spacer(Modifier.width(6.dp))
                             StatusPill(tr("optional"), ObsidianColors.CoralDanger, Icons.Rounded.WarningAmber)
                         }
                         Text(
-                            tr("gaming_fixed_sub"),
+                            tr("gaming_onetap_sub"),
                             style = MaterialTheme.typography.bodySmall,
                             color = ObsidianColors.TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                    InfoIconButton(onClick = {
+                        onShowInfo(
+                            InfoDialogContent(
+                                title = s.str("gaming_onetap_info_title"),
+                                whatItDoes = s.str("gaming_onetap_info_body"),
+                                whatItAffects = s.str("gaming_onetap_info_affects"),
+                                howToRevert = s.str("gaming_onetap_info_revert")
+                            )
+                        )
+                    })
                     ObsidianGlowSwitch(
-                        checked = state.fixedPerformanceMode,
+                        checked = state.oneTapGameMode || state.fixedPerformanceMode,
                         enabled = connected && !state.isBusy,
                         activeColor = ObsidianColors.CoralDanger,
-                        onCheckedChange = onToggleFixedPerf
+                        onCheckedChange = onToggleOneTapGameMode
                     )
                 }
                 Spacer(Modifier.height(8.dp))
@@ -488,6 +501,13 @@ fun GamingLabScreen(
                                         contentDescription = "TurboSched"
                                     )
                                 }
+                                if (game.isSsruVip && state.capabilities.hasSsruService) {
+                                    StatusPill(
+                                        label = "VIP",
+                                        accent = ObsidianColors.AmberWarn,
+                                        icon = Icons.Rounded.Star
+                                    )
+                                }
                             }
                         }
                     }
@@ -546,6 +566,39 @@ fun GamingLabScreen(
                             activeColor = ObsidianColors.CyanNeon,
                             onCheckedChange = { onToggleAngle(game, it) }
                         )
+                    }
+
+                    if (state.capabilities.hasSsruService) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Rounded.Star,
+                                contentDescription = null,
+                                tint = if (game.isSsruVip) ObsidianColors.AmberWarn else ObsidianColors.TextMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(tr("gaming_ssru_label"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            InfoIconButton(onClick = {
+                                onShowInfo(
+                                    InfoDialogContent(
+                                        title = s.str("gaming_ssru_info_title"),
+                                        whatItDoes = s.str("gaming_ssru_info_body"),
+                                        whatItAffects = s.str("gaming_ssru_info_affects"),
+                                        howToRevert = s.str("gaming_ssru_info_revert")
+                                    )
+                                )
+                            })
+                            ObsidianGlowSwitch(
+                                checked = game.isSsruVip,
+                                enabled = connected && !state.isBusy,
+                                activeColor = ObsidianColors.AmberWarn,
+                                onCheckedChange = { onToggleSsruVip(game, it) }
+                            )
+                        }
                     }
 
                     Spacer(Modifier.height(10.dp))

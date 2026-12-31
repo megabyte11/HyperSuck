@@ -69,8 +69,12 @@ fun DashboardScreen(
     val s = LocalStrings.current
     val tel = state.telemetry
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
-    val activeTweaksCount = state.tweakStates.values.count { it }
-    val totalTweaks = VerifiedTweaksCatalog.allTweaks.size
+    val visibleTweaksList = remember(state.capabilities) {
+        VerifiedTweaksCatalog.visibleTweaks(state.capabilities)
+    }
+    val visibleIdSet = remember(visibleTweaksList) { visibleTweaksList.map { it.id }.toSet() }
+    val activeTweaksCount = state.tweakStates.count { (id, on) -> on && id in visibleIdSet }
+    val totalTweaks = visibleTweaksList.size
     var secretTapCount by remember { mutableIntStateOf(0) }
     var lastTapMs by remember { mutableLongStateOf(0L) }
     var selectedChartMetric by remember { mutableStateOf(ChartMetric.RAM) }
@@ -606,6 +610,27 @@ fun DashboardScreen(
                                     accent = if (tel.smartPowerActive) ObsidianColors.CyanNeon else ObsidianColors.TextMuted
                                 )
                             }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                StatusPill(
+                                    label = "APF v${state.capabilities.apfVersion}",
+                                    accent = if (state.capabilities.supportsApfV6Offloads) ObsidianColors.EmeraldCool else ObsidianColors.TextSecondary
+                                )
+                                if (state.capabilities.hasSsruService) {
+                                    StatusPill(
+                                        label = "SSRU",
+                                        accent = ObsidianColors.AmberWarn
+                                    )
+                                }
+                                if (state.capabilities.hasStepCounterService) {
+                                    StatusPill(
+                                        label = "StepCounter",
+                                        accent = ObsidianColors.CobaltElectric
+                                    )
+                                }
+                            }
                         }
                     }
                 }
@@ -701,8 +726,8 @@ fun DashboardScreen(
                 QuickProfilesCatalog.profiles.forEachIndexed { idx, profile ->
                     val pText = s.profile(
                         profile,
-                        VerifiedTweaksCatalog.postRebootResetIds.size,
-                        VerifiedTweaksCatalog.masterProfileIds.size
+                        VerifiedTweaksCatalog.visiblePostRebootIds(state.capabilities).size,
+                        VerifiedTweaksCatalog.visibleMasterIds(state.capabilities).size
                     )
                     val (profIcon, profAccent) = when {
                         profile.runPostRebootCleanup && !profile.runStrictContainment -> Icons.Rounded.RestartAlt to ObsidianColors.CyanNeon
@@ -1151,8 +1176,8 @@ fun DashboardScreen(
     state.activeProfilePreview?.let { profile ->
         val pText = s.profile(
             profile,
-            VerifiedTweaksCatalog.postRebootResetIds.size,
-            VerifiedTweaksCatalog.masterProfileIds.size
+            VerifiedTweaksCatalog.visiblePostRebootIds(state.capabilities).size,
+            VerifiedTweaksCatalog.visibleMasterIds(state.capabilities).size
         )
         ModalBottomSheet(
             onDismissRequest = onDismissProfilePreview,

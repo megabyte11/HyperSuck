@@ -45,7 +45,9 @@ data class DeviceTelemetry(
     val psiIoAvg10: Float = -1f,
     val turboSchedActive: Boolean = false,
     val greezerActive: Boolean = false,
-    val smartPowerActive: Boolean = false
+    val smartPowerActive: Boolean = false,
+    val extraDimEnabled: Boolean = false,
+    val displaySaturation: Int = 100
 ) {
     val memUsedPercent: Int
         get() = if (memTotalMb > 0) (((memTotalMb - memAvailableMb) * 100f) / memTotalMb).toInt() else 0
@@ -105,3 +107,15 @@ data class CompiledAppInfo(
     val label: String,
     val status: String
 )
+
+data class DeviceCapabilities(
+    val apfVersion: Int = 4,
+    val supportedRefreshRates: List<Int> = listOf(120, 90, 60),
+    val hasSsruService: Boolean = false,
+    val hasStepCounterService: Boolean = false,
+    val hasPerfDropCaches: Boolean = true,
+    val probed: Boolean = false
+) {
+    val supports90Hz: Boolean get() = supportedRefreshRates.any { it in 85..95 }
+    val supportsApfV6Offloads: Boolean get() = apfVersion >= 6
+}

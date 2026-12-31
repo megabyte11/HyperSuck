@@ -35,7 +35,9 @@ data class TweakItem(
     val defaultValue: String,
     val resetsOnReboot: Boolean = false,
     val warningNote: String = "",
-    val includeInMasterProfile: Boolean = true
+    val includeInMasterProfile: Boolean = true,
+    val requiresApfV6: Boolean = false,
+    val requiresStepCounterService: Boolean = false
 )
 
 enum class DebloatTier(val label: String, val bannerNote: String) {
@@ -98,7 +100,8 @@ data class GameEntry(
     val gameMode: String = "standard",
     val downscaleInfo: String = "Nativo (100 %)",
     val aotStatus: String = "verify",
-    val inTurboSched: Boolean = false
+    val inTurboSched: Boolean = false,
+    val isSsruVip: Boolean = false
 )
 
 data class QuickProfile(

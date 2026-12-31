@@ -1,5 +1,6 @@
 package com.megabyte11.hypersuck.domain.catalog
 
+import com.megabyte11.hypersuck.domain.model.DeviceCapabilities
 import com.megabyte11.hypersuck.domain.model.TweakBackend
 import com.megabyte11.hypersuck.domain.model.TweakCategory
 import com.megabyte11.hypersuck.domain.model.TweakItem
@@ -11,20 +12,7 @@ import com.megabyte11.hypersuck.domain.model.TweakItem
 object VerifiedTweaksCatalog {
 
     val allTweaks: List<TweakItem> = listOf(
-        // ==================== 1. BLE & ECOSYSTEM (18 keys) ====================
-        TweakItem(
-            id = "offline_find_scan",
-            title = "Bloquear Escaneo Offline Find (BLE)",
-            shortDesc = "Corta escaneo BLE constante de la red offline de Xiaomi Find.",
-            detailedInfo = "Apaga global.OFFLINE_FIND_SCAN para evitar que la radio Bluetooth despierte buscando dispositivos Xiaomi cercanos sin red.",
-            impactNote = "Reduce drenaje en reposo. El rastreo normal por internet sigue intacto.",
-            revertNote = "Vuelve a activar el interruptor (valor 1).",
-            category = TweakCategory.BLE_ECOSYSTEM,
-            backend = TweakBackend.SETTINGS_GLOBAL,
-            key = "OFFLINE_FIND_SCAN",
-            optimizedValue = "0",
-            defaultValue = "1"
-        ),
+        // ==================== 1. BLE & ECOSYSTEM (15 verified keys) ====================
         TweakItem(
             id = "offline_find_broadcast",
             title = "Bloquear Emisión Offline Find sin Red",
@@ -102,7 +90,7 @@ object VerifiedTweaksCatalog {
             backend = TweakBackend.SETTINGS_GLOBAL,
             key = "fast_connect_ble_scan_mode",
             optimizedValue = "0",
-            defaultValue = "1"
+            defaultValue = "2"
         ),
         TweakItem(
             id = "xiao_ai_scan",
@@ -114,19 +102,6 @@ object VerifiedTweaksCatalog {
             category = TweakCategory.BLE_ECOSYSTEM,
             backend = TweakBackend.SETTINGS_GLOBAL,
             key = "bluetooth_support_xiao_ai_scan",
-            optimizedValue = "0",
-            defaultValue = "1"
-        ),
-        TweakItem(
-            id = "bt_plugin_wake",
-            title = "Bloquear Wakeups Plugin Bluetooth",
-            shortDesc = "Impide que el plugin de accesorios Xiaomi despierte la CPU.",
-            detailedInfo = "Apaga global.bluetooth_plugin_support_wake.",
-            impactNote = "El audio y emparejamiento Bluetooth normal no se ven afectados.",
-            revertNote = "Activar nuevamente (valor 1).",
-            category = TweakCategory.BLE_ECOSYSTEM,
-            backend = TweakBackend.SETTINGS_GLOBAL,
-            key = "bluetooth_plugin_support_wake",
             optimizedValue = "0",
             defaultValue = "1"
         ),
@@ -220,19 +195,6 @@ object VerifiedTweaksCatalog {
             category = TweakCategory.BLE_ECOSYSTEM,
             backend = TweakBackend.SETTINGS_SECURE,
             key = "AIRPODS_ADAPTER_JAR_ENABLE",
-            optimizedValue = "0",
-            defaultValue = "1"
-        ),
-        TweakItem(
-            id = "sony_fast_connect",
-            title = "Apagar Escaneo Sony Fast Connect",
-            shortDesc = "Apaga escaneo específico de popups para audífonos Sony.",
-            detailedInfo = "Apaga secure.SONY_FAST_CONNECT_ENABLE.",
-            impactNote = "Audífonos Sony siguen funcionando por Bluetooth estándar.",
-            revertNote = "Activar nuevamente (valor 1).",
-            category = TweakCategory.BLE_ECOSYSTEM,
-            backend = TweakBackend.SETTINGS_SECURE,
-            key = "SONY_FAST_CONNECT_ENABLE",
             optimizedValue = "0",
             defaultValue = "1"
         ),
@@ -343,7 +305,8 @@ object VerifiedTweaksCatalog {
             backend = TweakBackend.SETTINGS_GLOBAL,
             key = "network_scoring_ui_enabled",
             optimizedValue = "0",
-            defaultValue = "1"
+            defaultValue = "1",
+            resetsOnReboot = true
         ),
         TweakItem(
             id = "sla_notif",
@@ -373,11 +336,11 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "wifi_ra_min_lft_180",
-            title = "Restaurar Filtro APF Wi-Fi RA (180 s)",
-            shortDesc = "Filtra en el chip Wi-Fi anuncios repetitivos del router para frenar wakeups wlan0 nocturnos.",
-            detailedInfo = "Aplica cmd device_config override connectivity ipclient_accept_ra_min_lft 180 (valor nativo AOSP en IpClient), corrigiendo el override 0 que dejaba pasar Router Advertisements cortos y despertaba la CPU en reposo.",
-            impactNote = "Reduce drásticamente wakeups IRQ wlan0 en reposo nocturno sin retrasar WhatsApp, Telegram ni VoWiFi.",
-            revertNote = "Desactivar ejecuta clear_override connectivity ipclient_accept_ra_min_lft.",
+            title = "Restaurar Filtro APF Wi-Fi RA (180 s) + Sondeo 600 s",
+            shortDesc = "Filtra anuncios repetitivos del router en el chip Wi-Fi y espacia el sondeo de contadores APF.",
+            detailedInfo = "Aplica cmd device_config override connectivity ipclient_accept_ra_min_lft 180 y connectivity ipclient_apf_counter_polling_interval_secs 600 (stock: 0 y 300 s), corrigiendo el filtro de Router Advertisements cortos en reposo.",
+            impactNote = "Reduce wakeups IRQ wlan0 en reposo nocturno sin retrasar WhatsApp, Telegram ni VoWiFi.",
+            revertNote = "Desactivar ejecuta clear_override en ambos flags.",
             category = TweakCategory.NETWORK_DNS,
             backend = TweakBackend.DEVICE_CONFIG_OVERRIDE,
             namespace = "connectivity",
@@ -387,31 +350,33 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "wifi_apf_v4_offload",
-            title = "Activar Offloads Hardware Wi-Fi APF v4",
-            shortDesc = "Delega IGMP, MLD, ND y Ping IPv4/IPv6 al filtro APF del chip Wi-Fi en reposo.",
-            detailedInfo = "Aplica 6 overrides sticky en NetworkStack (connectivity): apf_handle_{igmp,mld,nd,ping4,ping6}_offload=true e ipclient_apf_counter_polling_interval_secs=600 (stock: 300 s). No toca dtim_multiplier para cero latencia push.",
-            impactNote = "Menos interrupciones multicast/broadcast a la CPU con pantalla apagada y cero impacto en notificaciones.",
-            revertNote = "Desactivar ejecuta clear_override en los 6 flags.",
+            title = "Offloads Hardware Wi-Fi APF v6 (Wi-Fi 7)",
+            shortDesc = "Delega IGMP, MLD, ND y Ping IPv4/IPv6 al chip Wi-Fi en equipos con APF v6+.",
+            detailedInfo = "Aplica 5 overrides sticky en NetworkStack (connectivity): apf_handle_{igmp,mld,nd,ping4,ping6}_offload=true. Solo tiene efecto en hardware con apfVersionSupported >= 6 (se oculta automáticamente en APF v4).",
+            impactNote = "Menos interrupciones multicast/broadcast a la CPU con pantalla apagada en modelos Xiaomi con APF v6+.",
+            revertNote = "Desactivar ejecuta clear_override en los 5 flags.",
             category = TweakCategory.NETWORK_DNS,
             backend = TweakBackend.DEVICE_CONFIG_OVERRIDE,
             namespace = "connectivity",
             key = "apf_handle_igmp_offload",
             optimizedValue = "true",
-            defaultValue = "false"
+            defaultValue = "false",
+            requiresApfV6 = true
         ),
         TweakItem(
-            id = "wifi_dhcp_rapid_commit",
-            title = "Acelerar Reconexión Wi-Fi (DHCP Rapid Commit)",
-            shortDesc = "Habilita RFC 4039 (2 mensajes) + DHCP Init-Reboot para reconexión más rápida.",
-            detailedInfo = "Aplica 2 overrides sticky en NetworkStack: connectivity/dhcp_rapid_commit_enabled=true y connectivity/dhcp_init_reboot_enabled=true.",
-            impactNote = "Reduce la latencia y radio encendida al reconectar a redes Wi-Fi DHCP compatibles (sin efecto en IP estática).",
-            revertNote = "Desactivar ejecuta clear_override en ambos flags.",
+            id = "non_persistent_mac_rand",
+            title = "MAC Aleatoria No Persistente (Privacidad Wi-Fi)",
+            shortDesc = "Rota la dirección MAC al reconectar a redes Wi-Fi para evitar rastreo.",
+            detailedInfo = "Activa global.non_persistent_mac_randomization_force_enabled=1 (verificado en dumpsys wifi: isEnhancedMacRandomizationForceEnabled=true).",
+            impactNote = "Mayor privacidad en redes Wi-Fi públicas o compartidas. Opcional fuera del Plan Maestro.",
+            revertNote = "Desactivar restaura valor 0.",
             category = TweakCategory.NETWORK_DNS,
-            backend = TweakBackend.DEVICE_CONFIG_OVERRIDE,
-            namespace = "connectivity",
-            key = "dhcp_rapid_commit_enabled",
-            optimizedValue = "true",
-            defaultValue = "false"
+            backend = TweakBackend.SETTINGS_GLOBAL,
+            key = "non_persistent_mac_randomization_force_enabled",
+            optimizedValue = "1",
+            defaultValue = "0",
+            warningNote = "Afecta: routers con filtro MAC o portales cautivos que guardan tu MAC",
+            includeInMasterProfile = false
         ),
         TweakItem(
             id = "location_bg_throttle",
@@ -440,7 +405,8 @@ object VerifiedTweaksCatalog {
             backend = TweakBackend.SETTINGS_GLOBAL,
             key = "send_action_app_error",
             optimizedValue = "0",
-            defaultValue = "1"
+            defaultValue = "1",
+            resetsOnReboot = true
         ),
         TweakItem(
             id = "send_error_secure",
@@ -453,7 +419,8 @@ object VerifiedTweaksCatalog {
             backend = TweakBackend.SETTINGS_SECURE,
             key = "send_action_app_error",
             optimizedValue = "0",
-            defaultValue = "1"
+            defaultValue = "1",
+            resetsOnReboot = true
         ),
         TweakItem(
             id = "dropbox_max_files_100",
@@ -603,7 +570,8 @@ object VerifiedTweaksCatalog {
             backend = TweakBackend.SETTINGS_SECURE,
             key = "autofill_field_classification",
             optimizedValue = "0",
-            defaultValue = "1"
+            defaultValue = "1",
+            resetsOnReboot = true
         ),
         TweakItem(
             id = "odi_captions",
@@ -889,14 +857,14 @@ object VerifiedTweaksCatalog {
             id = "adaptive_refresh",
             title = "Activar Tasa de Refresco Adaptativa",
             shortDesc = "Ahorra batería bajando a 60 Hz en contenido estático y 120 Hz al tocar.",
-            detailedInfo = "Pone secure.refresh_rate_mode=0 (Dinámico) junto a system.is_smart_fps=1.",
+            detailedInfo = "Activa system.is_smart_fps=1 junto a secure.miui_refresh_rate=120 (lectores reales de HyperOS 4 bajo PRIORITY_MIUI_REFRESH_RATE).",
             impactNote = "Mucho mejor equilibrio autonomía/fluidez que forzar 120 Hz constantes.",
             revertNote = "Cambiar desde Ajustes > Pantalla > Tasa de refresco.",
             category = TweakCategory.DISPLAY_UX,
-            backend = TweakBackend.SETTINGS_SECURE,
-            key = "refresh_rate_mode",
-            optimizedValue = "0",
-            defaultValue = "1"
+            backend = TweakBackend.SETTINGS_SYSTEM,
+            key = "is_smart_fps",
+            optimizedValue = "1",
+            defaultValue = "0"
         ),
         TweakItem(
             id = "disable_bubbles",
@@ -1083,17 +1051,32 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "wifi_bugreport_storage_maint",
-            title = "Sin Bugreports Wi-Fi + Smart Idle Flash 4h",
-            shortDesc = "Evita volcados pesados ante fallos Wi-Fi breves y espacia 4× el chequeo idle UFS.",
-            detailedInfo = "Aplica cmd device_config override wifi abnormal_connection_failure_bugreport_enabled false y storage_native_boot smart_idle_maint_period 240 (stock: 60 min en StorageManagerService).",
+            title = "Smart Idle Flash 4 h (UFS)",
+            shortDesc = "Espacia 4× el chequeo idle de mantenimiento UFS (y mantiene bugreports Wi-Fi OFF en ROMs donde aplique).",
+            detailedInfo = "Aplica cmd device_config override storage_native_boot smart_idle_maint_period 240 (stock: 60 min en StorageManagerService) y wifi abnormal_connection_failure_bugreport_enabled false.",
             impactNote = "Menos picos de I/O y CPU en segundo plano; el TRIM manual en Disco sigue funcionando igual.",
             revertNote = "Desactivar ejecuta clear_override en ambos flags.",
             category = TweakCategory.ANDROID_ENGINE,
             backend = TweakBackend.DEVICE_CONFIG_OVERRIDE,
-            namespace = "wifi",
-            key = "abnormal_connection_failure_bugreport_enabled",
-            optimizedValue = "false",
-            defaultValue = "true"
+            namespace = "storage_native_boot",
+            key = "smart_idle_maint_period",
+            optimizedValue = "240",
+            defaultValue = "60"
+        ),
+        TweakItem(
+            id = "step_counter_throttle",
+            title = "Agrupar Escrituras del Podómetro (HyperOS 4)",
+            shortDesc = "Reduce 6×–10× los volcados SQLite/sensor de miui_step_counter_service sin apagar el conteo.",
+            detailedInfo = "Ejecuta cmd miui_step_counter_service set-delay 1800, set-record-delay 300 y logging-disable (stock: 300 s y 30 s). Verificado en vivo en dumpsys miui_step_counter_service. Se re-aplica tras reiniciar.",
+            impactNote = "Menos despertadores y escrituras en disco en reposo; el conteo de pasos sigue funcionando agrupado en lotes.",
+            revertNote = "Desactivar restaura set-delay 300 y set-record-delay 30.",
+            category = TweakCategory.ANDROID_ENGINE,
+            backend = TweakBackend.SHELL_ACTION,
+            key = "miui_step_counter_throttle",
+            optimizedValue = "throttled",
+            defaultValue = "default",
+            resetsOnReboot = true,
+            requiresStepCounterService = true
         ),
         TweakItem(
             id = "app_hibernation_pre_s",
@@ -1175,4 +1158,15 @@ object VerifiedTweaksCatalog {
     val masterProfileIds: List<String> = allTweaks
         .filter { it.includeInMasterProfile }
         .map { it.id }
+
+    fun visibleTweaks(capabilities: DeviceCapabilities): List<TweakItem> = allTweaks.filter { t ->
+        (!t.requiresApfV6 || capabilities.supportsApfV6Offloads) &&
+            (!t.requiresStepCounterService || !capabilities.probed || capabilities.hasStepCounterService)
+    }
+
+    fun visiblePostRebootIds(capabilities: DeviceCapabilities): List<String> =
+        visibleTweaks(capabilities).filter { it.resetsOnReboot && it.includeInMasterProfile }.map { it.id }
+
+    fun visibleMasterIds(capabilities: DeviceCapabilities): List<String> =
+        visibleTweaks(capabilities).filter { it.includeInMasterProfile }.map { it.id }
 }

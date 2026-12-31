@@ -49,15 +49,20 @@ fun TweaksScreen(
     onSetPrivateDns: (String, String) -> Unit,
     onSetScreenTimeout: (Int) -> Unit,
     onSetRefreshRate: (String) -> Unit,
+    onToggleExtraDim: (Boolean) -> Unit,
+    onToggleGrayscale: (Boolean) -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
     val s = LocalStrings.current
     var selectedCategory by remember { mutableStateOf<TweakCategory?>(null) }
 
-    val itemsToShow = remember(selectedCategory) {
-        if (selectedCategory == null) VerifiedTweaksCatalog.allTweaks
-        else VerifiedTweaksCatalog.allTweaks.filter { it.category == selectedCategory }
+    val visibleAll = remember(state.capabilities) {
+        VerifiedTweaksCatalog.visibleTweaks(state.capabilities)
+    }
+    val itemsToShow = remember(selectedCategory, visibleAll) {
+        if (selectedCategory == null) visibleAll
+        else visibleAll.filter { it.category == selectedCategory }
     }
 
     LazyColumn(
@@ -71,7 +76,7 @@ fun TweaksScreen(
             SectionHeader(
                 icon = Icons.Rounded.Tune,
                 title = tr("tweaks_title"),
-                subtitle = tr("tweaks_sub", VerifiedTweaksCatalog.allTweaks.size),
+                subtitle = tr("tweaks_sub", visibleAll.size),
                 accent = ObsidianColors.CobaltElectric
             )
         }
@@ -228,16 +233,104 @@ fun TweaksScreen(
                 }
                 Spacer(Modifier.height(8.dp))
                 ObsidianSegmentedBar(
-                    options = listOf(
-                        SegmentOption("adaptive", tr("tweaks_hz_adaptive"), Icons.Rounded.AutoAwesome, ObsidianColors.EmeraldCool),
-                        SegmentOption("90hz", "90 Hz", Icons.Rounded.Speed, ObsidianColors.CyanNeon),
-                        SegmentOption("60hz", "60 Hz", Icons.Rounded.BatterySaver, ObsidianColors.AmberWarn)
-                    ),
+                    options = buildList {
+                        add(SegmentOption("adaptive", tr("tweaks_hz_adaptive"), Icons.Rounded.AutoAwesome, ObsidianColors.EmeraldCool))
+                        if (state.capabilities.supports90Hz) {
+                            add(SegmentOption("90hz", "90 Hz", Icons.Rounded.Speed, ObsidianColors.CyanNeon))
+                        }
+                        add(SegmentOption("60hz", "60 Hz", Icons.Rounded.BatterySaver, ObsidianColors.AmberWarn))
+                    },
                     selected = refreshCurrent,
                     enabled = connected && !state.isBusy,
                     compact = true,
                     onSelect = { onSetRefreshRate(it) }
                 )
+
+                Spacer(Modifier.height(14.dp))
+                HorizontalDivider(color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f))
+                Spacer(Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LeadingIconBadge(icon = Icons.Rounded.BrightnessLow, accent = ObsidianColors.VioletCyber, size = 36.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = tr("tweaks_oled_title"),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontSize = 15.5.sp,
+                        modifier = Modifier.weight(1f)
+                    )
+                    InfoIconButton(onClick = {
+                        onShowInfo(
+                            InfoDialogContent(
+                                title = s.str("tweaks_oled_info_title"),
+                                whatItDoes = s.str("tweaks_oled_info_body"),
+                                whatItAffects = s.str("tweaks_oled_info_affects"),
+                                howToRevert = s.str("tweaks_oled_info_revert")
+                            )
+                        )
+                    })
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Rounded.NightlightRound,
+                        contentDescription = null,
+                        tint = if (state.telemetry.extraDimEnabled) ObsidianColors.VioletCyber else ObsidianColors.TextMuted,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(tr("tweaks_oled_extradim"), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            tr("tweaks_oled_extradim_sub"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ObsidianColors.TextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    ObsidianGlowSwitch(
+                        checked = state.telemetry.extraDimEnabled,
+                        enabled = connected && !state.isBusy,
+                        activeColor = ObsidianColors.VioletCyber,
+                        onCheckedChange = onToggleExtraDim
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        Icons.Rounded.Contrast,
+                        contentDescription = null,
+                        tint = if (state.telemetry.displaySaturation == 0) ObsidianColors.CyanNeon else ObsidianColors.TextMuted,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(tr("tweaks_oled_grayscale"), style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            tr("tweaks_oled_grayscale_sub"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ObsidianColors.TextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    ObsidianGlowSwitch(
+                        checked = state.telemetry.displaySaturation == 0,
+                        enabled = connected && !state.isBusy,
+                        activeColor = ObsidianColors.CyanNeon,
+                        onCheckedChange = onToggleGrayscale
+                    )
+                }
             }
         }
 

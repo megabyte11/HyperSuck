@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
 import com.megabyte11.hypersuck.domain.model.BackgroundAuditReport
+import com.megabyte11.hypersuck.domain.model.DeviceCapabilities
 import com.megabyte11.hypersuck.domain.model.DeviceTelemetry
 import com.megabyte11.hypersuck.domain.model.JoyoseLiveInfo
 import com.megabyte11.hypersuck.domain.model.PendingJobEntry
@@ -79,9 +80,11 @@ class SystemTelemetryRepository(
             echo "SOC_FB=${'$'}(getprop ro.board.platform)"
             echo "GPU=${'$'}(dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'GLES:' | sed 's/.*GLES: *[^,]*, *//;s/,.*//')"
             echo "STORAGE=${'$'}(getprop ro.boot.boot_devices | grep -qiE 'ufs' && echo UFS || { getprop ro.boot.bootdevice | grep -qi emmc && echo eMMC || echo UFS; })"
-            echo "REFRESH_MODE=${'$'}(settings get secure refresh_rate_mode)"
+            echo "REFRESH_MODE=${'$'}(_mr=${'$'}(settings get secure miui_refresh_rate); _sf=${'$'}(settings get system is_smart_fps); if [ \"${'$'}_mr\" = \"60\" ] || [ \"${'$'}_mr\" = \"90\" ] || [ \"${'$'}_sf\" = \"0\" ]; then echo 1; else echo 0; fi)"
             echo "USER_REFRESH=${'$'}(_mr=${'$'}(settings get secure miui_refresh_rate); if [ -n \"${'$'}_mr\" ] && [ \"${'$'}_mr\" != \"null\" ]; then echo \"${'$'}_mr\"; else settings get system user_refresh_rate; fi)"
             echo "RESTRICT_BG=${'$'}(cmd netpolicy get restrict-background 2>/dev/null | grep -qi 'enabled' && echo 1 || echo 0)"
+            echo "EXTRA_DIM=${'$'}(settings get secure reduce_bright_colors_activated)"
+            echo "SAT_ACTIVE=${'$'}(dumpsys color_display 2>/dev/null | grep -A2 'Global saturation:' | grep -q 'Activated: true' && echo 1 || echo 0)"
         """.trimIndent()
 
         val result = shell.exec(script)
@@ -143,7 +146,40 @@ class SystemTelemetryRepository(
             psiIoAvg10 = psiIoAvg10,
             turboSchedActive = map["TURBO_ON"] == "1",
             greezerActive = map["GREEZER_ON"] == "1",
-            smartPowerActive = map["SMARTPWR_ON"] == "1"
+            smartPowerActive = map["SMARTPWR_ON"] == "1",
+            extraDimEnabled = map["EXTRA_DIM"] == "1",
+            displaySaturation = if (map["SAT_ACTIVE"] == "1") 0 else 100
+        )
+    }
+
+    suspend fun probeDeviceCapabilities(): DeviceCapabilities {
+        val script = """
+            echo "APF_VER=${'$'}(dumpsys network_stack 2>/dev/null | grep -m1 -oE 'apfVersionSupported:?[[:space:]]*[0-9]+' | grep -oE '[0-9]+')"
+            echo "HZ_LIST=${'$'}(dumpsys display 2>/dev/null | grep -m1 'mSupportedRefreshRates=' | sed 's/.*\[//;s/\].*//')"
+            echo "HAS_SSRU=${'$'}(service check ssru 2>/dev/null | grep -q 'not found' && echo 0 || echo 1)"
+            echo "HAS_STEP=${'$'}(service check miui_step_counter_service 2>/dev/null | grep -q 'not found' && echo 0 || echo 1)"
+            echo "HAS_DROP=${'$'}(grep -q 'perf\.drop_caches' /system/etc/selinux/plat_property_contexts 2>/dev/null && echo 1 || echo 0)"
+        """.trimIndent()
+        val result = shell.exec(script)
+        if (!result.isSuccess && result.stdout.isBlank()) return DeviceCapabilities()
+        val map = result.stdout.lines().filter { it.contains("=") }.associate {
+            val idx = it.indexOf('=')
+            it.substring(0, idx).trim() to it.substring(idx + 1).trim()
+        }
+        val apfVer = map["APF_VER"]?.toIntOrNull() ?: 4
+        val rates = map["HZ_LIST"].orEmpty()
+            .split(",")
+            .mapNotNull { it.trim().toFloatOrNull()?.let { f -> kotlin.math.round(f).toInt() } }
+            .distinct()
+            .sortedDescending()
+            .ifEmpty { listOf(120, 90, 60) }
+        return DeviceCapabilities(
+            apfVersion = apfVer,
+            supportedRefreshRates = rates,
+            hasSsruService = map["HAS_SSRU"] == "1",
+            hasStepCounterService = map["HAS_STEP"] == "1",
+            hasPerfDropCaches = map["HAS_DROP"] == "1",
+            probed = true
         )
     }
 
