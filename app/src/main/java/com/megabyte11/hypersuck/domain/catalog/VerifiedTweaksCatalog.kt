@@ -364,21 +364,6 @@ object VerifiedTweaksCatalog {
             requiresApfV6 = true
         ),
         TweakItem(
-            id = "non_persistent_mac_rand",
-            title = "MAC Aleatoria No Persistente (Privacidad Wi-Fi)",
-            shortDesc = "Rota la dirección MAC al reconectar a redes Wi-Fi para evitar rastreo.",
-            detailedInfo = "Activa global.non_persistent_mac_randomization_force_enabled=1 (verificado en dumpsys wifi: isEnhancedMacRandomizationForceEnabled=true).",
-            impactNote = "Mayor privacidad en redes Wi-Fi públicas o compartidas. Opcional fuera del Plan Maestro.",
-            revertNote = "Desactivar restaura valor 0.",
-            category = TweakCategory.NETWORK_DNS,
-            backend = TweakBackend.SETTINGS_GLOBAL,
-            key = "non_persistent_mac_randomization_force_enabled",
-            optimizedValue = "1",
-            defaultValue = "0",
-            warningNote = "Afecta: routers con filtro MAC o portales cautivos que guardan tu MAC",
-            includeInMasterProfile = false
-        ),
-        TweakItem(
             id = "location_bg_throttle",
             title = "GPS en 2.º Plano cada 30 min",
             shortDesc = "Espacia 3× las consultas pasivas de ubicación de apps cerradas.",

@@ -1177,14 +1177,6 @@
       "revertNote": "Desactivar ejecuta clear_override en ambos flags.",
       "warningNote": ""
     },
-    "non_persistent_mac_rand": {
-      "title": "MAC Aleatoria No Persistente (Privacidad Wi-Fi)",
-      "shortDesc": "Rota la dirección MAC al reconectar a redes Wi-Fi para evitar rastreo.",
-      "detailedInfo": "Activa global.non_persistent_mac_randomization_force_enabled=1 (verificado en dumpsys wifi: isEnhancedMacRandomizationForceEnabled=true).",
-      "impactNote": "Mayor privacidad en redes Wi-Fi públicas o compartidas. Opcional fuera del Plan Maestro.",
-      "revertNote": "Desactivar restaura valor 0.",
-      "warningNote": "Afecta: routers con filtro MAC o portales cautivos que guardan tu MAC"
-    },
     "step_counter_throttle": {
       "title": "Agrupar Escrituras del Podómetro (HyperOS 4)",
       "shortDesc": "Reduce 6×–10× volcados SQLite/sensor de miui_step_counter_service sin apagar el conteo.",

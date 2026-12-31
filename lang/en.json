@@ -1177,14 +1177,6 @@
       "revertNote": "Toggle off to clear_override both flags.",
       "warningNote": ""
     },
-    "non_persistent_mac_rand": {
-      "title": "Non-Persistent MAC Randomization (Wi-Fi Privacy)",
-      "shortDesc": "Rotates your Wi-Fi MAC address more aggressively when reconnecting.",
-      "detailedInfo": "Sets global.non_persistent_mac_randomization_force_enabled=1 (verified in dumpsys wifi: isEnhancedMacRandomizationForceEnabled=true).",
-      "impactNote": "Stronger privacy on public/shared Wi-Fi networks. Optional outside Master Plan.",
-      "revertNote": "Toggle off to restore value 0.",
-      "warningNote": "Affects: routers using MAC filtering or captive portals tied to your MAC"
-    },
     "step_counter_throttle": {
       "title": "Batch Step Counter Flushes (HyperOS 4)",
       "shortDesc": "Cuts miui_step_counter_service SQLite/sensor flushes 6×–10× without disabling step counting.",
