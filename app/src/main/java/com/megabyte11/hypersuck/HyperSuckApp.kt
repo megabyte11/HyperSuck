@@ -12,6 +12,7 @@ import com.megabyte11.hypersuck.data.repository.BatteryTrackerRepository
 import com.megabyte11.hypersuck.data.repository.DebloatRepository
 import com.megabyte11.hypersuck.data.repository.GamingStorageRepository
 import com.megabyte11.hypersuck.data.repository.OptimizationRepository
+import com.megabyte11.hypersuck.data.repository.RobloxExtrasRepository
 import com.megabyte11.hypersuck.data.repository.SystemTelemetryRepository
 import org.lsposed.hiddenapibypass.HiddenApiBypass
 
@@ -31,6 +32,8 @@ class HyperSuckApp : Application() {
     lateinit var containmentRepository: AppContainmentRepository
         private set
     lateinit var gamingStorageRepository: GamingStorageRepository
+        private set
+    lateinit var robloxExtrasRepository: RobloxExtrasRepository
         private set
     lateinit var batteryTrackerRepository: BatteryTrackerRepository
         private set
@@ -52,6 +55,7 @@ class HyperSuckApp : Application() {
         debloatRepository = DebloatRepository(shizukuClient, shizukuPackageManager)
         containmentRepository = AppContainmentRepository(this, shizukuClient)
         gamingStorageRepository = GamingStorageRepository(this, shizukuClient)
+        robloxExtrasRepository = RobloxExtrasRepository(this, shizukuClient)
         batteryTrackerRepository = BatteryTrackerRepository(this, shizukuClient)
     }
 }

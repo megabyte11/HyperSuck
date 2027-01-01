@@ -220,6 +220,14 @@ gradle :app:assembleRelease
 
 ---
 
+## 🙏 Credits & Acknowledgments
+
+- **Roblox Extras (FastFlags concept):** Inspired by **[FastStrap](https://github.com/chardxDev/FastStrap)** by **chardxDev** (**MIT License**), which pioneered Shizuku-based `/data/local/tmp/ClientAppSettings.json` configuration on Android without root.
+  - HyperSuck only includes a small curated set of verified flags plus a HyperOS 4 `PowerKeeper` 120 Hz fix. For the full FastFlags catalog and custom editor, please support and use the original **[FastStrap](https://github.com/chardxDev/FastStrap)** app.
+  - *Notice to original author:* **chardxDev** has full right to request removal of this integration at any time and it will be removed immediately.
+
+---
+
 ## 📄 License
 
 Distributed under the **MIT License**. See [LICENSE](LICENSE) for details.

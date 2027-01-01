@@ -1,0 +1,41 @@
+package com.megabyte11.hypersuck.domain.model
+
+data class RobloxExtrasState(
+    val isLoaded: Boolean = false,
+    val hasPowerKeeper: Boolean = false,
+    val isPowerKeeper120HzActive: Boolean = false,
+    val hasActiveJsonFile: Boolean = false,
+    val activeJsonFlagCount: Int = 0,
+    val fastStrapDaemonDetected: Boolean = false,
+    // User toggles (persisted in SharedPreferences)
+    val unlock120HzHyperOs: Boolean = false,
+    val uncapFps: Boolean = false,
+    val unlockFpsInSettings: Boolean = false,
+    val fpsCounter: Boolean = false,
+    /** 0 = Native (off), 1440 = ~1080p (Recommended POCO X7 Pro), 921 = ~720p (Max FPS/Cool) */
+    val dynamicResKiloPixels: Int = 0,
+    val hqShadersExcludedGpus: Boolean = false,
+    val unblockVulkan: Boolean = false,
+    val moreWorkerThreads: Boolean = false,
+    val ultraDrawDistance: Boolean = false,
+    val fasterGameLoading: Boolean = false,
+    val networkPhysicsSmoothing: Boolean = false,
+    val optimizedGlView: Boolean = false,
+    val disableDpiDownscaling: Boolean = false
+) {
+    val activeFastFlagTogglesCount: Int
+        get() = listOf(
+            uncapFps,
+            unlockFpsInSettings,
+            fpsCounter,
+            dynamicResKiloPixels > 0,
+            hqShadersExcludedGpus,
+            unblockVulkan,
+            moreWorkerThreads,
+            ultraDrawDistance,
+            fasterGameLoading,
+            networkPhysicsSmoothing,
+            optimizedGlView,
+            disableDpiDownscaling
+        ).count { it }
+}

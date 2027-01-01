@@ -41,7 +41,9 @@ data class MainUiState(
     val batteryTracker: BatteryTrackerUiState = BatteryTrackerUiState(),
     val fixedPerformanceMode: Boolean = false,
     val capabilities: DeviceCapabilities = DeviceCapabilities(),
-    val oneTapGameMode: Boolean = false
+    val oneTapGameMode: Boolean = false,
+    val robloxExtras: RobloxExtrasState = RobloxExtrasState(),
+    val showRobloxExtrasSheet: Boolean = false
 )
 
 class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
@@ -235,7 +237,49 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         val games = app.gamingStorageRepository.loadGames()
         val joyose = app.telemetryRepository.readJoyoseLiveInfo()
         val telemetry = app.telemetryRepository.readTelemetry()
-        _state.update { it.copy(gamesList = games, joyoseInfo = joyose, telemetry = telemetry, capabilities = caps) }
+        val hasRoblox = games.any { it.packageName == com.megabyte11.hypersuck.data.repository.RobloxExtrasRepository.ROBLOX_PKG }
+        val robloxExtras = if (hasRoblox) app.robloxExtrasRepository.loadState() else RobloxExtrasState()
+        _state.update {
+            it.copy(
+                gamesList = games,
+                joyoseInfo = joyose,
+                telemetry = telemetry,
+                capabilities = caps,
+                robloxExtras = robloxExtras
+            )
+        }
+    }
+
+    fun openRobloxExtrasSheet() {
+        _state.update { it.copy(showRobloxExtrasSheet = true) }
+        if (_state.value.shizukuStatus == ShizukuStatus.CONNECTED) {
+            viewModelScope.launch {
+                val loaded = app.robloxExtrasRepository.loadState()
+                _state.update { it.copy(robloxExtras = loaded) }
+            }
+        }
+    }
+
+    fun closeRobloxExtrasSheet() = _state.update { it.copy(showRobloxExtrasSheet = false) }
+
+    fun applyRobloxExtras(config: RobloxExtrasState) = runBusy(s("vm_roblox_apply_busy"), celebrate = true) {
+        val res = app.robloxExtrasRepository.applyConfig(config)
+        res.onSuccess { updated ->
+            _state.update { it.copy(robloxExtras = updated) }
+            _snackbar.tryEmit(s("vm_roblox_apply_ok"))
+        }.onFailure { err ->
+            _snackbar.tryEmit(err.message ?: s("vm_roblox_apply_fail"))
+        }
+    }
+
+    fun revertRobloxExtras() = runBusy(s("vm_roblox_revert_busy")) {
+        val res = app.robloxExtrasRepository.revertAll()
+        res.onSuccess { updated ->
+            _state.update { it.copy(robloxExtras = updated) }
+            _snackbar.tryEmit(s("vm_roblox_revert_ok"))
+        }.onFailure { err ->
+            _snackbar.tryEmit(err.message ?: s("vm_roblox_apply_fail"))
+        }
     }
 
     fun runBackgroundAudit() = runBusy(s("vm_auditing_bg")) {
@@ -415,6 +459,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
 
     fun restoreOriginalBackup() = runBusy(s("vm_restore_busy"), celebrate = true) {
         val result = app.optimizationRepository.restoreFromBackup()
+        app.robloxExtrasRepository.revertIfManaged()
         app.gamingStorageRepository.clearLocalVipState()
         _state.update { it.copy(oneTapGameMode = false, fixedPerformanceMode = false) }
         refreshDashboardInternal()
@@ -427,6 +472,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
 
     fun restoreFullSystemAndApps() = runBusy(s("vm_restore_full_busy"), celebrate = true) {
         val resSettings = app.optimizationRepository.restoreFromBackup()
+        app.robloxExtrasRepository.revertIfManaged()
         app.gamingStorageRepository.clearLocalVipState()
         val currentApps = _state.value.containmentApps.ifEmpty {
             app.containmentRepository.loadUserAppsContainment()

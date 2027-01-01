@@ -211,6 +211,7 @@ class MainActivity : ComponentActivity() {
                                         onToggleSsruVip = viewModel::toggleGameSsruVip,
                                         onSetCmdGame = viewModel::setCmdGameProfile,
                                         onCompileGameSpeed = viewModel::compileGameSpeed,
+                                        onOpenRobloxExtras = viewModel::openRobloxExtrasSheet,
                                         onToggleOneTapGameMode = viewModel::toggleOneTapGameMode,
                                         onSetRefreshRate = viewModel::setRefreshRatePreset,
                                         onToggleRestrictBackground = viewModel::toggleGamingRestrictBackground,
@@ -297,6 +298,25 @@ class MainActivity : ComponentActivity() {
                             activeCode = appStrings.code,
                             onSelect = langManager::selectLanguage,
                             onDismiss = { showLanguageSheet = false }
+                        )
+                    }
+
+                    if (state.showRobloxExtrasSheet) {
+                        RobloxExtrasSheet(
+                            state = state.robloxExtras,
+                            connected = state.shizukuStatus == com.megabyte11.hypersuck.core.shizuku.ShizukuStatus.CONNECTED,
+                            isBusy = state.isBusy,
+                            onApply = viewModel::applyRobloxExtras,
+                            onRevert = viewModel::revertRobloxExtras,
+                            onPurgePageCache = viewModel::purgeGamingPageCache,
+                            onCompileRobloxSpeed = {
+                                val robloxGame = state.gamesList.firstOrNull {
+                                    it.packageName == com.megabyte11.hypersuck.data.repository.RobloxExtrasRepository.ROBLOX_PKG
+                                }
+                                if (robloxGame != null) viewModel.compileGameSpeed(robloxGame)
+                            },
+                            onShowInfo = viewModel::showInfo,
+                            onDismiss = viewModel::closeRobloxExtrasSheet
                         )
                     }
                 }

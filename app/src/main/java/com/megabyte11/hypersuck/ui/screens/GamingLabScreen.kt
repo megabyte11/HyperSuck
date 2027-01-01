@@ -40,6 +40,7 @@ fun GamingLabScreen(
     onToggleSsruVip: (GameEntry, Boolean) -> Unit,
     onSetCmdGame: (GameEntry, String, Int) -> Unit,
     onCompileGameSpeed: (GameEntry) -> Unit,
+    onOpenRobloxExtras: () -> Unit,
     onToggleOneTapGameMode: (Boolean) -> Unit,
     onSetRefreshRate: (String) -> Unit,
     onToggleRestrictBackground: (Boolean) -> Unit,
@@ -727,6 +728,69 @@ fun GamingLabScreen(
                                 text = tr("gaming_aot_compile_btn"),
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    }
+                    if (game.packageName == com.megabyte11.hypersuck.data.repository.RobloxExtrasRepository.ROBLOX_PKG) {
+                        Spacer(Modifier.height(8.dp))
+                        val rx = state.robloxExtras
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .tactilePressScale(enabled = connected && !state.isBusy)
+                                .clip(RoundedCornerShape(11.dp))
+                                .background(ObsidianColors.CyanNeon.copy(alpha = 0.12f))
+                                .border(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.55f), RoundedCornerShape(11.dp))
+                                .clickable(enabled = connected && !state.isBusy) { onOpenRobloxExtras() }
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = ObsidianColors.CyanNeon,
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                text = tr("gaming_roblox_extras_btn"),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ObsidianColors.CyanNeon,
+                                modifier = Modifier.weight(1f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (rx.isPowerKeeper120HzActive) {
+                                Box(
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(6.dp))
+                                        .background(ObsidianColors.EmeraldCool.copy(alpha = 0.18f))
+                                        .padding(horizontal = 6.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = "120 Hz",
+                                        fontSize = 10.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ObsidianColors.EmeraldCool
+                                    )
+                                }
+                                Spacer(Modifier.width(6.dp))
+                            }
+                            if (rx.activeFastFlagTogglesCount > 0) {
+                                Text(
+                                    text = "${rx.activeFastFlagTogglesCount}",
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ObsidianColors.TextSecondary
+                                )
+                                Spacer(Modifier.width(4.dp))
+                            }
+                            Icon(
+                                imageVector = Icons.Rounded.ChevronRight,
+                                contentDescription = null,
+                                tint = ObsidianColors.CyanNeon,
+                                modifier = Modifier.size(18.dp)
                             )
                         }
                     }
