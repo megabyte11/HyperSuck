@@ -36,7 +36,8 @@ class RobloxExtrasRepository(
         private const val KEY_ULTRA_DRAW = "ultra_draw_distance"
         private const val KEY_FASTER_LOAD = "faster_game_loading"
         private const val KEY_NET_PHYS = "net_physics_smoothing"
-        private const val KEY_OPT_GLVIEW = "optimized_glview"
+        private const val KEY_FAST_RAM_CACHE = "fast_ram_mesh_cache"
+        private const val KEY_SMART_HSR = "smart_occlusion_hsr"
         private const val KEY_DISABLE_DPI = "disable_dpi_downscaling"
         private const val KEY_FIX_GAMEPAD_CURSOR = "fix_gamepad_cursor"
         private const val KEY_PERF_MODE = "performance_mode"
@@ -89,7 +90,8 @@ class RobloxExtrasRepository(
             ultraDrawDistance = p.getBoolean(KEY_ULTRA_DRAW, false),
             fasterGameLoading = p.getBoolean(KEY_FASTER_LOAD, false),
             networkPhysicsSmoothing = p.getBoolean(KEY_NET_PHYS, false),
-            optimizedGlView = p.getBoolean(KEY_OPT_GLVIEW, false),
+            fastRamMeshCache = p.getBoolean(KEY_FAST_RAM_CACHE, false),
+            smartOcclusionHsr = p.getBoolean(KEY_SMART_HSR, false),
             disableDpiDownscaling = p.getBoolean(KEY_DISABLE_DPI, false),
             fixGamepadCursor = p.getBoolean(KEY_FIX_GAMEPAD_CURSOR, false),
             performanceMode = p.getBoolean(KEY_PERF_MODE, false),
@@ -108,14 +110,16 @@ class RobloxExtrasRepository(
 
         if (cfg.uncapFps) {
             entries.add("\"DFIntTaskSchedulerTargetFps\": 240")
+            entries.add("\"DFIntMaxFrameBufferSize\": 1")
         } else if (cfg.unlockFpsInSettings) {
             entries.add("\"DFIntTaskSchedulerTargetFps\": 0")
         }
         if (cfg.unlockFpsInSettings) {
-            entries.add("\"FFlagGameBasicSettingsFramerateCap\": true")
+            entries.add("\"FFlagGameBasicSettingsFramerateCap5\": true")
         }
         if (cfg.fpsCounter) {
             entries.add("\"FFlagDebugDisplayFPS\": true")
+            entries.add("\"FFlagEnableFPSAndFrameTime\": true")
         }
         if (cfg.dynamicResKiloPixels > 0) {
             entries.add("\"DFIntDebugDynamicRenderKiloPixels\": ${cfg.dynamicResKiloPixels}")
@@ -136,6 +140,7 @@ class RobloxExtrasRepository(
         }
         if (cfg.moreWorkerThreads) {
             entries.add("\"FIntTaskSchedulerThreadMin\": 4")
+            entries.add("\"FIntTaskSchedulerAsyncTasksMinimumThreadCount\": 4")
             entries.add("\"FFlagDebugCheckRenderThreading\": true")
         }
         if (cfg.ultraDrawDistance) {
@@ -146,17 +151,41 @@ class RobloxExtrasRepository(
             entries.add("\"DFIntCSGLevelOfDetailSwitchingDistanceL34\": 1000")
         }
         if (cfg.fasterGameLoading) {
+            entries.add("\"DFFlagEnableMeshPreloading\": true")
+            entries.add("\"DFFlagEnableMeshPreloading2\": true")
+            entries.add("\"DFFlagEnableTexturePreloading\": true")
+            entries.add("\"DFFlagEnableSoundPreloading\": true")
+            entries.add("\"FFlagPreloadTextureItemsOption4\": true")
+            entries.add("\"DFIntNumAssetsMaxToPreload\": 4096")
             entries.add("\"DFIntHttpCurlConnectionCacheSize\": 134217728")
             entries.add("\"FIntAssetPreloadingParallelRequestsCount\": 16")
-            entries.add("\"FFlagAssetPreloading\": true")
+            entries.add("\"FFlagEnableQuickGameLaunch\": true")
         }
         if (cfg.networkPhysicsSmoothing) {
+            entries.add("\"DFFlagRakNetEnablePoll\": true")
+            entries.add("\"DFFlagRakNetUseSlidingWindow4\": true")
+            entries.add("\"DFIntRakNetLoopMs\": 1")
+            entries.add("\"DFIntClientPacketMaxDelayMs\": 1")
             entries.add("\"DFIntS2PhysicsSenderRate\": 60")
             entries.add("\"DFIntDataSenderRate\": 60")
             entries.add("\"DFIntPhysicsSenderMaxBandwidthBps\": 38760")
+            entries.add("\"DFFlagSimAdaptiveEnable60HzParts\": true")
         }
-        if (cfg.optimizedGlView) {
-            entries.add("\"FFlagAndroidGLView\": true")
+        if (cfg.fastRamMeshCache) {
+            entries.add("\"FFlagAnimationClipMemCacheEnabled\": true")
+            entries.add("\"FIntDefaultMeshCacheSizeMB\": 256")
+            entries.add("\"FIntMeshContentProviderForceCacheSize\": 268435456")
+            entries.add("\"DFIntMemCacheMaxCapacityMB\": 512")
+            entries.add("\"FIntEmotesAnimationsPerPlayerCacheSize\": 16")
+            entries.add("\"FIntRenderTextureProcessingBudgetMilliseconds\": 8")
+            entries.add("\"FFlagRenderGpuTextureCompressor\": true")
+        }
+        if (cfg.smartOcclusionHsr) {
+            entries.add("\"FFlagDebugForceGenerateHSR\": true")
+            entries.add("\"FFlagUserHideCharacterParticlesInFirstPerson\": true")
+            entries.add("\"FFlagRenderShadowResolutionScaling\": true")
+            entries.add("\"FIntRenderLocalLightUpdatesMax\": 8")
+            entries.add("\"FIntRenderLocalLightUpdatesMin\": 2")
         }
         if (cfg.disableDpiDownscaling) {
             entries.add("\"DFFlagDisableDPIScale\": true")
@@ -167,15 +196,21 @@ class RobloxExtrasRepository(
             entries.add("\"DFFlagResetGamepadMouseKeyStateOnWindowFocusChanged\": true")
         }
         if (cfg.performanceMode) {
+            entries.add("\"DFFlagOptimizePartsInPart\": true")
+            entries.add("\"FFlagMovePrerender\": true")
+            entries.add("\"FFlagMovePrerenderV2\": true")
             entries.add("\"FFlagBindToAnimationParallel\": true")
             entries.add("\"FIntAnimationParallelThreadMax\": 4")
+            entries.add("\"FIntHumanoidParallelThreadMax\": 4")
             entries.add("\"FFlagRenderParticlesAsyncSim\": true")
             entries.add("\"FIntRenderParticlesAsyncSimMinCores\": 4")
+            entries.add("\"FFlagRenderParticlesOptimizeVisibleSimLocality\": true")
             entries.add("\"FFlagMeshLodApplyGeomMeshOptimizer\": true")
             entries.add("\"FFlagUseGeomMeshOptimizer\": true")
             entries.add("\"FFlagRenderPartMaterialInfoEagerInit\": true")
-            entries.add("\"FFlagRenderParticlesOptimizeVisibleSimLocality\": true")
             entries.add("\"FIntParallelDynamicPartsFastClusterBatchSize\": 64")
+            entries.add("\"FFlagLuaMenuPerfImprovements\": true")
+            entries.add("\"FFlagScrollerDeferTouchScrollToFrameEnd\": true")
         }
         if (cfg.adaptiveResolution) {
             entries.add("\"FFlagEnableAutomaticDRS\": true")
@@ -233,7 +268,8 @@ class RobloxExtrasRepository(
             .putBoolean(KEY_ULTRA_DRAW, cfg.ultraDrawDistance)
             .putBoolean(KEY_FASTER_LOAD, cfg.fasterGameLoading)
             .putBoolean(KEY_NET_PHYS, cfg.networkPhysicsSmoothing)
-            .putBoolean(KEY_OPT_GLVIEW, cfg.optimizedGlView)
+            .putBoolean(KEY_FAST_RAM_CACHE, cfg.fastRamMeshCache)
+            .putBoolean(KEY_SMART_HSR, cfg.smartOcclusionHsr)
             .putBoolean(KEY_DISABLE_DPI, cfg.disableDpiDownscaling)
             .putBoolean(KEY_FIX_GAMEPAD_CURSOR, cfg.fixGamepadCursor)
             .putBoolean(KEY_PERF_MODE, cfg.performanceMode)

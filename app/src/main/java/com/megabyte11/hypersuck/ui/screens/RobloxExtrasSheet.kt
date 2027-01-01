@@ -157,6 +157,69 @@ fun RobloxExtrasSheet(
                     }
                 }
 
+                // -------- 1-Tap Optimal Preset (Max FPS · Zero Visual Loss) --------
+                ObsidianGlassCard(accentBorder = ObsidianColors.VioletCyber.copy(alpha = 0.7f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LeadingIconBadge(
+                            icon = Icons.Rounded.Bolt,
+                            accent = ObsidianColors.CyanNeon,
+                            size = 36.dp
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = tr("roblox_optimal_title"),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = ObsidianColors.TextPrimary
+                            )
+                            Text(
+                                text = tr("roblox_optimal_sub"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ObsidianColors.TextMuted,
+                                fontSize = 11.sp
+                            )
+                        }
+                        InfoIconButton(onClick = {
+                            onShowInfo(
+                                InfoDialogContent(
+                                    title = s.str("roblox_optimal_info_title"),
+                                    whatItDoes = s.str("roblox_optimal_info_body"),
+                                    whatItAffects = s.str("roblox_optimal_info_affects"),
+                                    howToRevert = s.str("roblox_optimal_info_revert")
+                                )
+                            )
+                        })
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    Button(
+                        onClick = {
+                            val opt = draft.withOptimalPreset()
+                            draft = opt
+                            onApply(opt)
+                        },
+                        enabled = connected && !isBusy,
+                        modifier = Modifier
+                            .tactilePressScale(enabled = connected && !isBusy)
+                            .fillMaxWidth(),
+                        colors = ButtonDefaults.buttonColors(containerColor = ObsidianColors.VioletCyber),
+                        shape = RoundedCornerShape(11.dp)
+                    ) {
+                        Icon(Icons.Rounded.Bolt, contentDescription = null, modifier = Modifier.size(17.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = tr("roblox_optimal_btn"),
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 12.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+
                 // -------- Section 1: HyperOS 120 Hz PowerKeeper Fix --------
                 ObsidianGlassCard(accentBorder = ObsidianColors.EmeraldCool.copy(alpha = 0.55f)) {
                     Row(
@@ -349,6 +412,26 @@ fun RobloxExtrasSheet(
                     Spacer(Modifier.height(8.dp))
 
                     RobloxToggleRow(
+                        icon = Icons.Rounded.Storage,
+                        title = tr("roblox_cache_title"),
+                        subtitle = tr("roblox_cache_sub"),
+                        checked = draft.fastRamMeshCache,
+                        enabled = connected && !isBusy,
+                        accent = ObsidianColors.CyanNeon,
+                        onCheckedChange = { draft = draft.copy(fastRamMeshCache = it) }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f))
+                    RobloxToggleRow(
+                        icon = Icons.Rounded.VisibilityOff,
+                        title = tr("roblox_hsr_title"),
+                        subtitle = tr("roblox_hsr_sub"),
+                        checked = draft.smartOcclusionHsr,
+                        enabled = connected && !isBusy,
+                        accent = ObsidianColors.EmeraldCool,
+                        onCheckedChange = { draft = draft.copy(smartOcclusionHsr = it) }
+                    )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f))
+                    RobloxToggleRow(
                         icon = Icons.Rounded.AutoFixHigh,
                         title = tr("roblox_hq_shaders_title"),
                         subtitle = tr("roblox_hq_shaders_sub"),
@@ -409,16 +492,6 @@ fun RobloxExtrasSheet(
                         enabled = connected && !isBusy,
                         accent = ObsidianColors.CyanNeon,
                         onCheckedChange = { draft = draft.copy(networkPhysicsSmoothing = it) }
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f))
-                    RobloxToggleRow(
-                        icon = Icons.Rounded.ViewInAr,
-                        title = tr("roblox_glview_title"),
-                        subtitle = tr("roblox_glview_sub"),
-                        checked = draft.optimizedGlView,
-                        enabled = connected && !isBusy,
-                        accent = ObsidianColors.CobaltElectric,
-                        onCheckedChange = { draft = draft.copy(optimizedGlView = it) }
                     )
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f))
                     RobloxToggleRow(

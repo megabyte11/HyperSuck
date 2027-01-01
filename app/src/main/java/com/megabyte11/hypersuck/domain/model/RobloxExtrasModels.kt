@@ -20,7 +20,8 @@ data class RobloxExtrasState(
     val ultraDrawDistance: Boolean = false,
     val fasterGameLoading: Boolean = false,
     val networkPhysicsSmoothing: Boolean = false,
-    val optimizedGlView: Boolean = false,
+    val fastRamMeshCache: Boolean = false,
+    val smartOcclusionHsr: Boolean = false,
     val disableDpiDownscaling: Boolean = false,
     val fixGamepadCursor: Boolean = false,
     val performanceMode: Boolean = false,
@@ -39,11 +40,31 @@ data class RobloxExtrasState(
             ultraDrawDistance,
             fasterGameLoading,
             networkPhysicsSmoothing,
-            optimizedGlView,
+            fastRamMeshCache,
+            smartOcclusionHsr,
             disableDpiDownscaling,
             fixGamepadCursor,
             performanceMode,
             adaptiveResolution,
             adaptiveQualityMaxFps
         ).count { it }
+
+    fun withOptimalPreset(): RobloxExtrasState = copy(
+        unlock120HzHyperOs = true,
+        uncapFps = true,
+        unlockFpsInSettings = true,
+        performanceMode = true,
+        adaptiveResolution = true,
+        adaptiveQualityMaxFps = true,
+        dynamicResKiloPixels = 1440,
+        fastRamMeshCache = true,
+        smartOcclusionHsr = true,
+        moreWorkerThreads = true,
+        fasterGameLoading = true,
+        networkPhysicsSmoothing = true,
+        hqShadersExcludedGpus = false,
+        unblockVulkan = false,
+        ultraDrawDistance = false,
+        disableDpiDownscaling = false
+    )
 }
