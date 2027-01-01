@@ -113,8 +113,10 @@ data class DeviceCapabilities(
     val hasSsruService: Boolean = false,
     val hasStepCounterService: Boolean = false,
     val hasPerfDropCaches: Boolean = true,
+    val hasPowerKeeper: Boolean = false,
     val probed: Boolean = false
 ) {
     val supports90Hz: Boolean get() = supportedRefreshRates.any { it in 85..95 }
+    val supports120Hz: Boolean get() = supportedRefreshRates.any { it >= 115 }
     val supportsApfV6Offloads: Boolean get() = apfVersion >= 6
 }

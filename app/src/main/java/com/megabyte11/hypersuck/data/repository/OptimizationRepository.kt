@@ -387,6 +387,14 @@ class OptimizationRepository(
 
     suspend fun setRefreshRatePreset(preset: String): Boolean {
         val cmd = when (preset) {
+            "120hz" -> """
+                settings put secure miui_refresh_rate 120
+                settings put secure user_refresh_rate 120
+                settings put system is_smart_fps 0
+                settings put system user_refresh_rate 120
+                settings put system peak_refresh_rate 120
+                settings put system min_refresh_rate 120
+            """.trimIndent()
             "90hz" -> """
                 settings put secure miui_refresh_rate 90
                 settings put secure user_refresh_rate 90

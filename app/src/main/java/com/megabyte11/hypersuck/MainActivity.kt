@@ -1,5 +1,6 @@
 package com.megabyte11.hypersuck
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -50,6 +51,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        enableHighRefreshRateWindow()
         (application as HyperSuckApp).shizukuClient.registerListeners()
 
         setContent {
@@ -209,6 +211,7 @@ class MainActivity : ComponentActivity() {
                                         onToggleMtk = viewModel::toggleMtkDriver,
                                         onToggleAngle = viewModel::toggleAngle,
                                         onToggleSsruVip = viewModel::toggleGameSsruVip,
+                                        onTogglePowerKeeper120Hz = viewModel::toggleGamePowerKeeper120Hz,
                                         onSetCmdGame = viewModel::setCmdGameProfile,
                                         onCompileGameSpeed = viewModel::compileGameSpeed,
                                         onOpenRobloxExtras = viewModel::openRobloxExtrasSheet,
@@ -330,6 +333,33 @@ class MainActivity : ComponentActivity() {
         if (isFinishing) {
             // Guarantees ZERO background Shizuku UserService processes when HyperSuck exits
             (application as HyperSuckApp).shizukuClient.unregisterAndDisconnect()
+        }
+    }
+
+    /**
+     * Requests the highest native display refresh rate (120 Hz / 144 Hz) for HyperSuck's own UI
+     * and Compose animations, with 0% background overhead.
+     */
+    private fun enableHighRefreshRateWindow() {
+        runCatching {
+            val activeDisplay = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                display
+            } else {
+                @Suppress("DEPRECATION")
+                windowManager.defaultDisplay
+            } ?: return
+            val curMode = activeDisplay.mode
+            val bestMode = activeDisplay.supportedModes
+                .filter { it.physicalWidth == curMode.physicalWidth && it.physicalHeight == curMode.physicalHeight }
+                .maxByOrNull { it.refreshRate }
+                ?: activeDisplay.supportedModes.maxByOrNull { it.refreshRate }
+                ?: return
+            if (bestMode.refreshRate >= 90f) {
+                val lp = window.attributes
+                lp.preferredDisplayModeId = bestMode.modeId
+                lp.preferredRefreshRate = bestMode.refreshRate
+                window.attributes = lp
+            }
         }
     }
 }

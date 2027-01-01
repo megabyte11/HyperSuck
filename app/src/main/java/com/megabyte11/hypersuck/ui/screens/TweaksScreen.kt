@@ -203,6 +203,7 @@ fun TweaksScreen(
                 Spacer(Modifier.height(12.dp))
 
                 val refreshCurrent = when {
+                    state.telemetry.refreshRateMode == 1 && state.telemetry.userRefreshRate >= 115 -> "120hz"
                     state.telemetry.refreshRateMode == 1 && state.telemetry.userRefreshRate in 85..95 -> "90hz"
                     state.telemetry.refreshRateMode == 1 && state.telemetry.userRefreshRate in 55..65 -> "60hz"
                     else -> "adaptive"
@@ -233,6 +234,9 @@ fun TweaksScreen(
                 Spacer(Modifier.height(8.dp))
                 ObsidianSegmentedBar(
                     options = buildList {
+                        if (state.capabilities.supports120Hz) {
+                            add(SegmentOption("120hz", "120 Hz", Icons.Rounded.Bolt, ObsidianColors.VioletCyber))
+                        }
                         add(SegmentOption("adaptive", tr("tweaks_hz_adaptive"), Icons.Rounded.AutoAwesome, ObsidianColors.EmeraldCool))
                         if (state.capabilities.supports90Hz) {
                             add(SegmentOption("90hz", "90 Hz", Icons.Rounded.Speed, ObsidianColors.CyanNeon))

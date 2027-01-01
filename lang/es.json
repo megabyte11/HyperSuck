@@ -612,7 +612,18 @@
     "roblox_adaptive_res_title": "Resolución Adaptativa Automática (DRS)",
     "roblox_adaptive_res_sub": "Reduce resolución 3D solo bajo carga fuerte para sostener FPS altos",
     "roblox_adaptive_qual_title": "Calidad y Partículas Adaptativas (120 FPS)",
-    "roblox_adaptive_qual_sub": "Adapta partículas y LOD sin bajar nunca el objetivo de 120 FPS (8,33 ms)"
+    "roblox_adaptive_qual_sub": "Adapta partículas y LOD sin bajar nunca el objetivo de 120 FPS (8,33 ms)",
+    "gaming_120hz_label": "Desbloquear 120 Hz (HyperOS)",
+    "gaming_120hz_info_title": "Desbloqueo Real 120 Hz en PowerKeeper",
+    "gaming_120hz_info_body": "Envía com.xiaomi.joyose.HIGH_FPS_LIST preservando tus demás apps para sacar este juego de mDefaultGameApp(60) y añadirlo a mPrivGames=120. También activa debug.graphics.game_default_frame_rate.disabled=true.",
+    "gaming_120hz_info_affects": "No desactiva PowerKeeper ni rompe el modo adaptativo del resto del sistema. Mayor fluidez (hasta 120 FPS si el juego lo soporta) y mayor consumo/calor en sesiones largas.",
+    "gaming_120hz_info_revert": "Desactiva este interruptor o pulsa Restaurar Todo para volver al límite stock de PowerKeeper.",
+    "vm_game_120_on_busy": "Desbloqueando 120 Hz en {0}...",
+    "vm_game_120_off_busy": "Restaurando Hz stock en {0}...",
+    "vm_game_120_on_ok": "{0}: 120 Hz desbloqueado en PowerKeeper",
+    "vm_game_120_off_ok": "{0}: restaurado a Hz stock",
+    "vm_game_120_fail": "Este firmware no expone HIGH_FPS_LIST de PowerKeeper",
+    "vm_hz_label_120": "120 Hz fijos"
   },
   "tweaks": {
     "offline_find_broadcast": {

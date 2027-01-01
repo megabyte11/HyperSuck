@@ -15,6 +15,9 @@ class GamingStorageRepository(
     companion object {
         private const val GAMING_PREFS = "hypersuck_gaming"
         private const val KEY_SSRU_VIP_PKGS = "ssru_vip_pkgs"
+        private const val KEY_PK_ORIG_PRIV = "pk_orig_priv_games_csv"
+        private const val KEY_PK_MANAGED_GAMES = "pk_managed_120hz_games"
+        private const val FPS_PROP = "debug.graphics.game_default_frame_rate.disabled"
         private val TURBO_SCHED_BLOAT = setOf(
             "com.alibaba.aliexpresshd",
             "com.pinterest",
@@ -75,6 +78,12 @@ class GamingStorageRepository(
         }
 
         val vipSet = loadLocalVipSet()
+        val pkLine = shell.exec(
+            "dumpsys activity service com.miui.powerkeeper/.statemachine.PowerStateMachineService 2>/dev/null | grep -m1 'fpsconfig mPrivGames='"
+        ).stdout.trim()
+        val privGames120Set = parsePrivGamesMap(pkLine)
+            .filterValues { (it.toIntOrNull() ?: 0) >= 120 }
+            .keys
         return candidateApps.map { app ->
             val p = app.packageName
             val rawCfg = cfgMap[p].orEmpty()
@@ -99,9 +108,86 @@ class GamingStorageRepository(
                 downscaleInfo = downscaleLabel,
                 aotStatus = aotMap[p] ?: "verify",
                 inTurboSched = p in turboSet,
-                isSsruVip = p in vipSet
+                isSsruVip = p in vipSet,
+                isPowerKeeper120Hz = p in privGames120Set
             )
         }
+    }
+
+    private fun parsePrivGamesMap(pkLine: String): LinkedHashMap<String, String> {
+        val result = LinkedHashMap<String, String>()
+        val openIdx = pkLine.indexOf('{')
+        val closeIdx = pkLine.indexOf('}', startIndex = if (openIdx >= 0) openIdx else 0)
+        if (openIdx < 0 || closeIdx <= openIdx) return result
+        pkLine.substring(openIdx + 1, closeIdx)
+            .split(",")
+            .map { it.trim() }
+            .filter { it.contains("=") || it.contains(":") }
+            .forEach { tok ->
+                val parts = if (tok.contains("=")) tok.split("=", limit = 2) else tok.split(":", limit = 2)
+                if (parts.size == 2) {
+                    val pkg = parts[0].trim()
+                    val fps = parts[1].trim()
+                    if (pkg.isNotBlank() && fps.isNotBlank()) result[pkg] = fps
+                }
+            }
+        return result
+    }
+
+    suspend fun toggleGamePowerKeeper120Hz(packageName: String, enable: Boolean): Boolean {
+        val pkLine = shell.exec(
+            "dumpsys activity service com.miui.powerkeeper/.statemachine.PowerStateMachineService 2>/dev/null | grep -m1 'fpsconfig mPrivGames='"
+        ).stdout.trim()
+        if (!pkLine.contains("mPrivGames=")) return false
+
+        val p = gamingPrefs()
+        val liveMap = parsePrivGamesMap(pkLine)
+        if (!p.contains(KEY_PK_ORIG_PRIV)) {
+            val origCsv = liveMap.entries.joinToString(",") { "${it.key}:${it.value}" }
+            p.edit().putString(KEY_PK_ORIG_PRIV, origCsv).apply()
+        }
+
+        if (enable) {
+            liveMap[packageName] = "120"
+        } else {
+            liveMap.remove(packageName)
+        }
+
+        val csv = liveMap.entries.joinToString(",") { "${it.key}:${it.value}" }
+        val managed = p.getStringSet(KEY_PK_MANAGED_GAMES, emptySet())?.toMutableSet() ?: mutableSetOf()
+        if (enable) managed.add(packageName) else managed.remove(packageName)
+
+        val sb = StringBuilder()
+        sb.appendLine("am broadcast -a com.xiaomi.joyose.HIGH_FPS_LIST --esal high_fps_list \"$csv\" >/dev/null 2>&1")
+        if (enable) {
+            sb.appendLine("setprop $FPS_PROP true 2>/dev/null")
+            sb.appendLine("if cmd game list-modes $packageName 2>/dev/null | grep -q 'current mode: battery'; then cmd game mode standard $packageName >/dev/null 2>&1; fi")
+        } else if (managed.isEmpty()) {
+            sb.appendLine("setprop $FPS_PROP false 2>/dev/null")
+        }
+        val res = shell.exec(sb.toString())
+        p.edit().putStringSet(KEY_PK_MANAGED_GAMES, managed.toSet()).apply()
+
+        val afterLine = shell.exec(
+            "dumpsys activity service com.miui.powerkeeper/.statemachine.PowerStateMachineService 2>/dev/null | grep -m1 'fpsconfig mPrivGames='"
+        ).stdout.trim()
+        val activeNow = afterLine.contains("$packageName=120")
+        val ok = if (enable) activeNow || res.isSuccess else !activeNow || res.isSuccess
+        DebugLogger.ok("Gaming", "PowerKeeper 120Hz $packageName -> enable=$enable active=$activeNow")
+        return ok
+    }
+
+    suspend fun restorePowerKeeper120HzIfManaged() {
+        val p = gamingPrefs()
+        val managed = p.getStringSet(KEY_PK_MANAGED_GAMES, emptySet()).orEmpty()
+        if (managed.isEmpty()) return
+        val origCsv = p.getString(KEY_PK_ORIG_PRIV, "").orEmpty()
+        val sb = StringBuilder()
+        sb.appendLine("am broadcast -a com.xiaomi.joyose.HIGH_FPS_LIST --esal high_fps_list \"$origCsv\" >/dev/null 2>&1")
+        sb.appendLine("setprop $FPS_PROP false 2>/dev/null")
+        shell.exec(sb.toString())
+        p.edit().remove(KEY_PK_MANAGED_GAMES).apply()
+        DebugLogger.ok("Gaming", "PowerKeeper 120Hz restored to original baseline")
     }
 
     suspend fun toggleMtkGameDriver(packageName: String, enable: Boolean): Boolean {

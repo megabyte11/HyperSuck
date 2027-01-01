@@ -30,6 +30,7 @@ import com.megabyte11.hypersuck.ui.components.*
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
 import com.megabyte11.hypersuck.ui.viewmodel.MainUiState
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun GamingLabScreen(
     state: MainUiState,
@@ -38,6 +39,7 @@ fun GamingLabScreen(
     onToggleMtk: (GameEntry, Boolean) -> Unit,
     onToggleAngle: (GameEntry, Boolean) -> Unit,
     onToggleSsruVip: (GameEntry, Boolean) -> Unit,
+    onTogglePowerKeeper120Hz: (GameEntry, Boolean) -> Unit,
     onSetCmdGame: (GameEntry, String, Int) -> Unit,
     onCompileGameSpeed: (GameEntry) -> Unit,
     onOpenRobloxExtras: () -> Unit,
@@ -467,9 +469,9 @@ fun GamingLabScreen(
                                 else -> "AOT: ${game.aotStatus}"
                             }
                             Spacer(Modifier.height(4.dp))
-                            Row(
+                            FlowRow(
                                 horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
                                 StatusPill(
                                     label = game.downscaleInfo,
@@ -481,6 +483,13 @@ fun GamingLabScreen(
                                     accent = if (game.aotStatus == "speed") ObsidianColors.EmeraldCool else ObsidianColors.AmberWarn,
                                     icon = Icons.Rounded.Bolt
                                 )
+                                if (game.isPowerKeeper120Hz) {
+                                    StatusPill(
+                                        label = "120 Hz",
+                                        accent = ObsidianColors.EmeraldCool,
+                                        icon = Icons.Rounded.Speed
+                                    )
+                                }
                                 if (game.inTurboSched) {
                                     MicroIconBadge(
                                         icon = Icons.Rounded.DeveloperBoard,
@@ -584,6 +593,39 @@ fun GamingLabScreen(
                                 enabled = connected && !state.isBusy,
                                 activeColor = ObsidianColors.AmberWarn,
                                 onCheckedChange = { onToggleSsruVip(game, it) }
+                            )
+                        }
+                    }
+
+                    if (state.capabilities.hasPowerKeeper || !state.capabilities.probed) {
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(
+                                Icons.Rounded.Speed,
+                                contentDescription = null,
+                                tint = if (game.isPowerKeeper120Hz) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Text(tr("gaming_120hz_label"), style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                            InfoIconButton(onClick = {
+                                onShowInfo(
+                                    InfoDialogContent(
+                                        title = s.str("gaming_120hz_info_title"),
+                                        whatItDoes = s.str("gaming_120hz_info_body"),
+                                        whatItAffects = s.str("gaming_120hz_info_affects"),
+                                        howToRevert = s.str("gaming_120hz_info_revert")
+                                    )
+                                )
+                            })
+                            ObsidianGlowSwitch(
+                                checked = game.isPowerKeeper120Hz,
+                                enabled = connected && !state.isBusy,
+                                activeColor = ObsidianColors.EmeraldCool,
+                                onCheckedChange = { onTogglePowerKeeper120Hz(game, it) }
                             )
                         }
                     }

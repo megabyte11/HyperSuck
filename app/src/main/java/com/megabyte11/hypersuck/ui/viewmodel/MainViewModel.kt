@@ -265,7 +265,8 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
     fun applyRobloxExtras(config: RobloxExtrasState) = runBusy(s("vm_roblox_apply_busy"), celebrate = true) {
         val res = app.robloxExtrasRepository.applyConfig(config)
         res.onSuccess { updated ->
-            _state.update { it.copy(robloxExtras = updated) }
+            val updatedGames = app.gamingStorageRepository.loadGames()
+            _state.update { it.copy(robloxExtras = updated, gamesList = updatedGames) }
             _snackbar.tryEmit(s("vm_roblox_apply_ok"))
         }.onFailure { err ->
             _snackbar.tryEmit(err.message ?: s("vm_roblox_apply_fail"))
@@ -275,11 +276,28 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
     fun revertRobloxExtras() = runBusy(s("vm_roblox_revert_busy")) {
         val res = app.robloxExtrasRepository.revertAll()
         res.onSuccess { updated ->
-            _state.update { it.copy(robloxExtras = updated) }
+            val updatedGames = app.gamingStorageRepository.loadGames()
+            _state.update { it.copy(robloxExtras = updated, gamesList = updatedGames) }
             _snackbar.tryEmit(s("vm_roblox_revert_ok"))
         }.onFailure { err ->
             _snackbar.tryEmit(err.message ?: s("vm_roblox_apply_fail"))
         }
+    }
+
+    fun toggleGamePowerKeeper120Hz(game: GameEntry, enable: Boolean) = runBusy(
+        s(if (enable) "vm_game_120_on_busy" else "vm_game_120_off_busy", game.label),
+        celebrate = true
+    ) {
+        val ok = app.gamingStorageRepository.toggleGamePowerKeeper120Hz(game.packageName, enable)
+        val updatedGames = app.gamingStorageRepository.loadGames()
+        val updatedRoblox = if (game.packageName == com.megabyte11.hypersuck.data.repository.RobloxExtrasRepository.ROBLOX_PKG) {
+            app.robloxExtrasRepository.loadState()
+        } else _state.value.robloxExtras
+        _state.update { it.copy(gamesList = updatedGames, robloxExtras = updatedRoblox) }
+        _snackbar.tryEmit(
+            if (ok) s(if (enable) "vm_game_120_on_ok" else "vm_game_120_off_ok", game.label)
+            else s("vm_game_120_fail")
+        )
     }
 
     fun runBackgroundAudit() = runBusy(s("vm_auditing_bg")) {
@@ -435,6 +453,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         app.optimizationRepository.setRefreshRatePreset(preset)
         refreshDashboardInternal()
         val label = when (preset) {
+            "120hz" -> s("vm_hz_label_120")
             "90hz" -> s("vm_hz_label_90")
             "60hz" -> s("vm_hz_label_60")
             else -> s("vm_hz_label_adaptive")
@@ -460,6 +479,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
     fun restoreOriginalBackup() = runBusy(s("vm_restore_busy"), celebrate = true) {
         val result = app.optimizationRepository.restoreFromBackup()
         app.robloxExtrasRepository.revertIfManaged()
+        app.gamingStorageRepository.restorePowerKeeper120HzIfManaged()
         app.gamingStorageRepository.clearLocalVipState()
         _state.update { it.copy(oneTapGameMode = false, fixedPerformanceMode = false) }
         refreshDashboardInternal()
@@ -473,6 +493,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
     fun restoreFullSystemAndApps() = runBusy(s("vm_restore_full_busy"), celebrate = true) {
         val resSettings = app.optimizationRepository.restoreFromBackup()
         app.robloxExtrasRepository.revertIfManaged()
+        app.gamingStorageRepository.restorePowerKeeper120HzIfManaged()
         app.gamingStorageRepository.clearLocalVipState()
         val currentApps = _state.value.containmentApps.ifEmpty {
             app.containmentRepository.loadUserAppsContainment()

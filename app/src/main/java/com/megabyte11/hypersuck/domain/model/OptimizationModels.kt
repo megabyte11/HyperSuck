@@ -101,7 +101,8 @@ data class GameEntry(
     val downscaleInfo: String = "Nativo (100 %)",
     val aotStatus: String = "verify",
     val inTurboSched: Boolean = false,
-    val isSsruVip: Boolean = false
+    val isSsruVip: Boolean = false,
+    val isPowerKeeper120Hz: Boolean = false
 )
 
 data class QuickProfile(

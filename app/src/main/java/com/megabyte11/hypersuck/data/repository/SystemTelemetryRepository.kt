@@ -80,8 +80,8 @@ class SystemTelemetryRepository(
             echo "SOC_FB=${'$'}(getprop ro.board.platform)"
             echo "GPU=${'$'}(dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'GLES:' | sed 's/.*GLES: *[^,]*, *//;s/,.*//')"
             echo "STORAGE=${'$'}(getprop ro.boot.boot_devices | grep -qiE 'ufs' && echo UFS || { getprop ro.boot.bootdevice | grep -qi emmc && echo eMMC || echo UFS; })"
-            echo "REFRESH_MODE=${'$'}(_mr=${'$'}(settings get secure miui_refresh_rate); _sf=${'$'}(settings get system is_smart_fps); if [ \"${'$'}_mr\" = \"60\" ] || [ \"${'$'}_mr\" = \"90\" ] || [ \"${'$'}_sf\" = \"0\" ]; then echo 1; else echo 0; fi)"
-            echo "USER_REFRESH=${'$'}(_mr=${'$'}(settings get secure miui_refresh_rate); if [ -n \"${'$'}_mr\" ] && [ \"${'$'}_mr\" != \"null\" ]; then echo \"${'$'}_mr\"; else settings get system user_refresh_rate; fi)"
+            echo "REFRESH_MODE=${'$'}(_sf=${'$'}(settings get system is_smart_fps); if [ \"${'$'}_sf\" = \"0\" ]; then echo 1; else echo 0; fi)"
+            echo "USER_REFRESH=${'$'}(_ur=${'$'}(settings get system user_refresh_rate); if [ -n \"${'$'}_ur\" ] && [ \"${'$'}_ur\" != \"null\" ]; then echo \"${'$'}_ur\"; else settings get secure miui_refresh_rate; fi)"
             echo "RESTRICT_BG=${'$'}(cmd netpolicy get restrict-background 2>/dev/null | grep -qi 'enabled' && echo 1 || echo 0)"
             echo "EXTRA_DIM=${'$'}(settings get secure reduce_bright_colors_activated)"
         """.trimIndent()
@@ -157,6 +157,7 @@ class SystemTelemetryRepository(
             echo "HAS_SSRU=${'$'}(service check ssru 2>/dev/null | grep -q 'not found' && echo 0 || echo 1)"
             echo "HAS_STEP=${'$'}(service check miui_step_counter_service 2>/dev/null | grep -q 'not found' && echo 0 || echo 1)"
             echo "HAS_DROP=${'$'}(grep -q 'perf\.drop_caches' /system/etc/selinux/plat_property_contexts 2>/dev/null && echo 1 || echo 0)"
+            echo "HAS_PK=${'$'}(dumpsys activity service com.miui.powerkeeper/.statemachine.PowerStateMachineService 2>/dev/null | grep -q 'fpsconfig mPrivGames=' && echo 1 || echo 0)"
         """.trimIndent()
         val result = shell.exec(script)
         if (!result.isSuccess && result.stdout.isBlank()) return DeviceCapabilities()
@@ -177,6 +178,7 @@ class SystemTelemetryRepository(
             hasSsruService = map["HAS_SSRU"] == "1",
             hasStepCounterService = map["HAS_STEP"] == "1",
             hasPerfDropCaches = map["HAS_DROP"] == "1",
+            hasPowerKeeper = map["HAS_PK"] == "1",
             probed = true
         )
     }
