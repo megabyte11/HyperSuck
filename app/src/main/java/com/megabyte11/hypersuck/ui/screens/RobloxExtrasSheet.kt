@@ -256,6 +256,45 @@ fun RobloxExtrasSheet(
                         modifier = Modifier.padding(vertical = 8.dp),
                         color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f)
                     )
+                    RobloxToggleRow(
+                        icon = Icons.Rounded.Speed,
+                        title = tr("roblox_perf_mode_title"),
+                        subtitle = tr("roblox_perf_mode_sub"),
+                        checked = draft.performanceMode,
+                        enabled = connected && !isBusy,
+                        accent = ObsidianColors.EmeraldCool,
+                        onCheckedChange = { draft = draft.copy(performanceMode = it) }
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f)
+                    )
+                    RobloxToggleRow(
+                        icon = Icons.Rounded.AutoAwesomeMotion,
+                        title = tr("roblox_adaptive_res_title"),
+                        subtitle = tr("roblox_adaptive_res_sub"),
+                        checked = draft.adaptiveResolution,
+                        enabled = connected && !isBusy,
+                        accent = ObsidianColors.CyanNeon,
+                        onCheckedChange = { draft = draft.copy(adaptiveResolution = it) }
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f)
+                    )
+                    RobloxToggleRow(
+                        icon = Icons.Rounded.AutoGraph,
+                        title = tr("roblox_adaptive_qual_title"),
+                        subtitle = tr("roblox_adaptive_qual_sub"),
+                        checked = draft.adaptiveQualityMaxFps,
+                        enabled = connected && !isBusy,
+                        accent = ObsidianColors.VioletCyber,
+                        onCheckedChange = { draft = draft.copy(adaptiveQualityMaxFps = it) }
+                    )
+                    HorizontalDivider(
+                        modifier = Modifier.padding(vertical = 8.dp),
+                        color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f)
+                    )
 
                     Row(
                         modifier = Modifier.fillMaxWidth(),

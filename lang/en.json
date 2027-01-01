@@ -565,7 +565,7 @@
     "roblox_fps_settings_sub": "Enables the native frame rate cap selector in Roblox",
     "roblox_fps_counter_title": "Native FPS Counter",
     "roblox_fps_counter_sub": "Shows Roblox FPS overlay (FFlagDebugDisplayFPS)",
-    "roblox_dynres_title": "Dynamic Resolution",
+    "roblox_dynres_title": "Dynamic Resolution Limit",
     "roblox_dynres_native": "Native",
     "roblox_dynres_1440": "1440 KP · Rec.",
     "roblox_dynres_921": "921 KP · Cool",
@@ -606,7 +606,13 @@
     "vm_roblox_revert_ok": "Roblox restored to stock (60 Hz / no JSON)",
     "roblox_gamepad_cursor_title": "Hide Gamepad Cursor (Crosshair Fix)",
     "roblox_gamepad_cursor_sub": "Disables forced virtual cursor when using a controller (3 verified C++ flags)",
-    "roblox_gamepad_cursor_warn": "If an experience forces cursor via server script, toggle Start menu once. Does not affect Android mouse right-click."
+    "roblox_gamepad_cursor_warn": "If an experience forces cursor via server script, toggle Start menu once. Does not affect Android mouse right-click.",
+    "roblox_perf_mode_title": "Performance Mode",
+    "roblox_perf_mode_sub": "Parallel animations & particles (4 threads) + mesh/part optimizer (9 C++ flags)",
+    "roblox_adaptive_res_title": "Automatic Adaptive Resolution (DRS)",
+    "roblox_adaptive_res_sub": "Lowers 3D resolution only under heavy load to hold high FPS",
+    "roblox_adaptive_qual_title": "Adaptive Quality & Particles (120 FPS)",
+    "roblox_adaptive_qual_sub": "Adapts particles & mesh LOD while locking adaptive target to 120 FPS (8.33 ms)"
   },
   "tweaks": {
     "offline_find_broadcast": {

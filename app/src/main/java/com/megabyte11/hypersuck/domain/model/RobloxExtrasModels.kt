@@ -22,7 +22,10 @@ data class RobloxExtrasState(
     val networkPhysicsSmoothing: Boolean = false,
     val optimizedGlView: Boolean = false,
     val disableDpiDownscaling: Boolean = false,
-    val fixGamepadCursor: Boolean = false
+    val fixGamepadCursor: Boolean = false,
+    val performanceMode: Boolean = false,
+    val adaptiveResolution: Boolean = false,
+    val adaptiveQualityMaxFps: Boolean = false
 ) {
     val activeFastFlagTogglesCount: Int
         get() = listOf(
@@ -38,6 +41,9 @@ data class RobloxExtrasState(
             networkPhysicsSmoothing,
             optimizedGlView,
             disableDpiDownscaling,
-            fixGamepadCursor
+            fixGamepadCursor,
+            performanceMode,
+            adaptiveResolution,
+            adaptiveQualityMaxFps
         ).count { it }
 }

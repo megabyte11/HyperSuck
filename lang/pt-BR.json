@@ -565,7 +565,7 @@
     "roblox_fps_settings_sub": "Ativa o seletor nativo de limite de FPS no Roblox",
     "roblox_fps_counter_title": "Contador de FPS nativo",
     "roblox_fps_counter_sub": "Mostra a sobreposição de FPS (FFlagDebugDisplayFPS)",
-    "roblox_dynres_title": "Resolução Dinâmica",
+    "roblox_dynres_title": "Limite de Resolução Dinâmica",
     "roblox_dynres_native": "Nativo",
     "roblox_dynres_1440": "1440 KP · Rec.",
     "roblox_dynres_921": "921 KP · Frio",
@@ -606,7 +606,13 @@
     "vm_roblox_revert_ok": "Roblox restaurado ao padrão (60 Hz / sem JSON)",
     "roblox_gamepad_cursor_title": "Ocultar Ponteiro no Controle (Fix Mira)",
     "roblox_gamepad_cursor_sub": "Desativa o cursor virtual forçado ao jogar no controle (3 flags C++ verificadas)",
-    "roblox_gamepad_cursor_warn": "Se um jogo forçar o cursor via script, abra e feche o menu (Start). Não afeta o clique direito do mouse no Android."
+    "roblox_gamepad_cursor_warn": "Se um jogo forçar o cursor via script, abra e feche o menu (Start). Não afeta o clique direito do mouse no Android.",
+    "roblox_perf_mode_title": "Modo Desempenho (Performance Mode)",
+    "roblox_perf_mode_sub": "Animações e partículas paralelas (4 threads) + otimizador de malhas (9 flags C++)",
+    "roblox_adaptive_res_title": "Resolução Adaptativa Automática (DRS)",
+    "roblox_adaptive_res_sub": "Reduz resolução 3D apenas sob carga pesada para manter FPS altos",
+    "roblox_adaptive_qual_title": "Qualidade e Partículas Adaptativas (120 FPS)",
+    "roblox_adaptive_qual_sub": "Adapta partículas e LOD sem nunca baixar o alvo de 120 FPS (8,33 ms)"
   },
   "tweaks": {
     "offline_find_broadcast": {
