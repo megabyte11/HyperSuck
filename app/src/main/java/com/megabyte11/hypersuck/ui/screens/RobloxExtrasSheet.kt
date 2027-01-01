@@ -484,17 +484,6 @@ fun RobloxExtrasSheet(
                     )
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f))
                     RobloxToggleRow(
-                        icon = Icons.Rounded.SyncAlt,
-                        title = tr("roblox_netphys_title"),
-                        subtitle = tr("roblox_netphys_sub"),
-                        warning = tr("roblox_netphys_warn"),
-                        checked = draft.networkPhysicsSmoothing,
-                        enabled = connected && !isBusy,
-                        accent = ObsidianColors.CyanNeon,
-                        onCheckedChange = { draft = draft.copy(networkPhysicsSmoothing = it) }
-                    )
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f))
-                    RobloxToggleRow(
                         icon = Icons.Rounded.FitScreen,
                         title = tr("roblox_dpi_title"),
                         subtitle = tr("roblox_dpi_sub"),

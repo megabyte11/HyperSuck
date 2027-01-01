@@ -35,7 +35,6 @@ class RobloxExtrasRepository(
         private const val KEY_WORKER_THREADS = "more_worker_threads"
         private const val KEY_ULTRA_DRAW = "ultra_draw_distance"
         private const val KEY_FASTER_LOAD = "faster_game_loading"
-        private const val KEY_NET_PHYS = "net_physics_smoothing"
         private const val KEY_FAST_RAM_CACHE = "fast_ram_mesh_cache"
         private const val KEY_SMART_HSR = "smart_occlusion_hsr"
         private const val KEY_DISABLE_DPI = "disable_dpi_downscaling"
@@ -89,7 +88,6 @@ class RobloxExtrasRepository(
             moreWorkerThreads = p.getBoolean(KEY_WORKER_THREADS, false),
             ultraDrawDistance = p.getBoolean(KEY_ULTRA_DRAW, false),
             fasterGameLoading = p.getBoolean(KEY_FASTER_LOAD, false),
-            networkPhysicsSmoothing = p.getBoolean(KEY_NET_PHYS, false),
             fastRamMeshCache = p.getBoolean(KEY_FAST_RAM_CACHE, false),
             smartOcclusionHsr = p.getBoolean(KEY_SMART_HSR, false),
             disableDpiDownscaling = p.getBoolean(KEY_DISABLE_DPI, false),
@@ -110,7 +108,6 @@ class RobloxExtrasRepository(
 
         if (cfg.uncapFps) {
             entries.add("\"DFIntTaskSchedulerTargetFps\": 240")
-            entries.add("\"DFIntMaxFrameBufferSize\": 1")
         } else if (cfg.unlockFpsInSettings) {
             entries.add("\"DFIntTaskSchedulerTargetFps\": 0")
         }
@@ -161,16 +158,6 @@ class RobloxExtrasRepository(
             entries.add("\"FIntAssetPreloadingParallelRequestsCount\": 16")
             entries.add("\"FFlagEnableQuickGameLaunch\": true")
         }
-        if (cfg.networkPhysicsSmoothing) {
-            entries.add("\"DFFlagRakNetEnablePoll\": true")
-            entries.add("\"DFFlagRakNetUseSlidingWindow4\": true")
-            entries.add("\"DFIntRakNetLoopMs\": 1")
-            entries.add("\"DFIntClientPacketMaxDelayMs\": 1")
-            entries.add("\"DFIntS2PhysicsSenderRate\": 60")
-            entries.add("\"DFIntDataSenderRate\": 60")
-            entries.add("\"DFIntPhysicsSenderMaxBandwidthBps\": 38760")
-            entries.add("\"DFFlagSimAdaptiveEnable60HzParts\": true")
-        }
         if (cfg.fastRamMeshCache) {
             entries.add("\"FFlagAnimationClipMemCacheEnabled\": true")
             entries.add("\"FIntDefaultMeshCacheSizeMB\": 256")
@@ -197,11 +184,8 @@ class RobloxExtrasRepository(
         }
         if (cfg.performanceMode) {
             entries.add("\"DFFlagOptimizePartsInPart\": true")
-            entries.add("\"FFlagMovePrerender\": true")
-            entries.add("\"FFlagMovePrerenderV2\": true")
             entries.add("\"FFlagBindToAnimationParallel\": true")
             entries.add("\"FIntAnimationParallelThreadMax\": 4")
-            entries.add("\"FIntHumanoidParallelThreadMax\": 4")
             entries.add("\"FFlagRenderParticlesAsyncSim\": true")
             entries.add("\"FIntRenderParticlesAsyncSimMinCores\": 4")
             entries.add("\"FFlagRenderParticlesOptimizeVisibleSimLocality\": true")
@@ -267,7 +251,6 @@ class RobloxExtrasRepository(
             .putBoolean(KEY_WORKER_THREADS, cfg.moreWorkerThreads)
             .putBoolean(KEY_ULTRA_DRAW, cfg.ultraDrawDistance)
             .putBoolean(KEY_FASTER_LOAD, cfg.fasterGameLoading)
-            .putBoolean(KEY_NET_PHYS, cfg.networkPhysicsSmoothing)
             .putBoolean(KEY_FAST_RAM_CACHE, cfg.fastRamMeshCache)
             .putBoolean(KEY_SMART_HSR, cfg.smartOcclusionHsr)
             .putBoolean(KEY_DISABLE_DPI, cfg.disableDpiDownscaling)
