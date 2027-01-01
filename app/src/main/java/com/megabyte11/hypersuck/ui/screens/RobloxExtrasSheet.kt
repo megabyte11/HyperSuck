@@ -392,6 +392,17 @@ fun RobloxExtrasSheet(
                         accent = ObsidianColors.AmberWarn,
                         onCheckedChange = { draft = draft.copy(disableDpiDownscaling = it) }
                     )
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f))
+                    RobloxToggleRow(
+                        icon = Icons.Rounded.SportsEsports,
+                        title = tr("roblox_gamepad_cursor_title"),
+                        subtitle = tr("roblox_gamepad_cursor_sub"),
+                        warning = tr("roblox_gamepad_cursor_warn"),
+                        checked = draft.fixGamepadCursor,
+                        enabled = connected && !isBusy,
+                        accent = ObsidianColors.EmeraldCool,
+                        onCheckedChange = { draft = draft.copy(fixGamepadCursor = it) }
+                    )
                 }
 
                 // -------- Section 4: Quick Actions (0% background) --------

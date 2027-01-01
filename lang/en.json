@@ -603,7 +603,10 @@
     "vm_roblox_apply_ok": "Roblox updated and restarted",
     "vm_roblox_apply_fail": "Could not apply Roblox settings",
     "vm_roblox_revert_busy": "Reverting Roblox to stock...",
-    "vm_roblox_revert_ok": "Roblox restored to stock (60 Hz / no JSON)"
+    "vm_roblox_revert_ok": "Roblox restored to stock (60 Hz / no JSON)",
+    "roblox_gamepad_cursor_title": "Hide Gamepad Cursor (Crosshair Fix)",
+    "roblox_gamepad_cursor_sub": "Disables forced virtual cursor when using a controller (3 verified C++ flags)",
+    "roblox_gamepad_cursor_warn": "If an experience forces cursor via server script, toggle Start menu once. Does not affect Android mouse right-click."
   },
   "tweaks": {
     "offline_find_broadcast": {

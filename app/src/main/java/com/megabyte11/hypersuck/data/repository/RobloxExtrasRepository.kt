@@ -38,6 +38,7 @@ class RobloxExtrasRepository(
         private const val KEY_NET_PHYS = "net_physics_smoothing"
         private const val KEY_OPT_GLVIEW = "optimized_glview"
         private const val KEY_DISABLE_DPI = "disable_dpi_downscaling"
+        private const val KEY_FIX_GAMEPAD_CURSOR = "fix_gamepad_cursor"
     }
 
     private fun prefs() = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -86,7 +87,8 @@ class RobloxExtrasRepository(
             fasterGameLoading = p.getBoolean(KEY_FASTER_LOAD, false),
             networkPhysicsSmoothing = p.getBoolean(KEY_NET_PHYS, false),
             optimizedGlView = p.getBoolean(KEY_OPT_GLVIEW, false),
-            disableDpiDownscaling = p.getBoolean(KEY_DISABLE_DPI, false)
+            disableDpiDownscaling = p.getBoolean(KEY_DISABLE_DPI, false),
+            fixGamepadCursor = p.getBoolean(KEY_FIX_GAMEPAD_CURSOR, false)
         )
     }
 
@@ -131,7 +133,7 @@ class RobloxExtrasRepository(
             entries.add("\"FFlagDebugCheckRenderThreading\": true")
         }
         if (cfg.ultraDrawDistance) {
-            entries.add("\"DFIntFRMDrawDistanceScalePercent\": 200")
+            entries.add("\"FIntFRMDrawDistanceScalePercent\": 200")
             entries.add("\"DFIntCSGLevelOfDetailSwitchingDistance\": 250")
             entries.add("\"DFIntCSGLevelOfDetailSwitchingDistanceL12\": 500")
             entries.add("\"DFIntCSGLevelOfDetailSwitchingDistanceL23\": 750")
@@ -139,7 +141,7 @@ class RobloxExtrasRepository(
         }
         if (cfg.fasterGameLoading) {
             entries.add("\"DFIntHttpCurlConnectionCacheSize\": 134217728")
-            entries.add("\"DFIntAssetPreloadingParallelRequestsCount\": 16")
+            entries.add("\"FIntAssetPreloadingParallelRequestsCount\": 16")
             entries.add("\"FFlagAssetPreloading\": true")
         }
         if (cfg.networkPhysicsSmoothing) {
@@ -152,6 +154,11 @@ class RobloxExtrasRepository(
         }
         if (cfg.disableDpiDownscaling) {
             entries.add("\"DFFlagDisableDPIScale\": true")
+        }
+        if (cfg.fixGamepadCursor) {
+            entries.add("\"FFlagHideCursorForNonMouseUsers\": true")
+            entries.add("\"FFlagVirtualCursorModeDefaultIsEnabled\": false")
+            entries.add("\"DFFlagResetGamepadMouseKeyStateOnWindowFocusChanged\": true")
         }
 
         return if (entries.isEmpty()) "{}"
@@ -194,6 +201,7 @@ class RobloxExtrasRepository(
             .putBoolean(KEY_NET_PHYS, cfg.networkPhysicsSmoothing)
             .putBoolean(KEY_OPT_GLVIEW, cfg.optimizedGlView)
             .putBoolean(KEY_DISABLE_DPI, cfg.disableDpiDownscaling)
+            .putBoolean(KEY_FIX_GAMEPAD_CURSOR, cfg.fixGamepadCursor)
             .apply()
     }
 

@@ -603,7 +603,10 @@
     "vm_roblox_apply_ok": "Roblox atualizado e reiniciado",
     "vm_roblox_apply_fail": "Não foi possível aplicar os ajustes do Roblox",
     "vm_roblox_revert_busy": "Revertendo Roblox ao padrão...",
-    "vm_roblox_revert_ok": "Roblox restaurado ao padrão (60 Hz / sem JSON)"
+    "vm_roblox_revert_ok": "Roblox restaurado ao padrão (60 Hz / sem JSON)",
+    "roblox_gamepad_cursor_title": "Ocultar Ponteiro no Controle (Fix Mira)",
+    "roblox_gamepad_cursor_sub": "Desativa o cursor virtual forçado ao jogar no controle (3 flags C++ verificadas)",
+    "roblox_gamepad_cursor_warn": "Se um jogo forçar o cursor via script, abra e feche o menu (Start). Não afeta o clique direito do mouse no Android."
   },
   "tweaks": {
     "offline_find_broadcast": {
