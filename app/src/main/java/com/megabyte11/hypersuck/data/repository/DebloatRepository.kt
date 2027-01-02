@@ -73,31 +73,64 @@ class DebloatRepository(
             "com.google.android.gms.supervision" ->
                 return "debloat_impact_gms_supervision"
             "android", "com.android.systemui", "com.miui.core", "com.miui.rom",
-            "com.miui.system", "com.miui.securitycore", "com.miui.home" ->
+            "com.miui.system", "com.miui.securitycore", "com.miui.home",
+            "miui.systemui.plugin", "com.miui.notification", "com.miui.miwallpaper",
+            "com.android.wm.shell", "com.android.provision", "com.mediatek",
+            "com.android.dynsystem", "com.android.localtransport" ->
                 return "debloat_impact_core_bootloop"
-            "com.android.settings", "com.android.providers.settings" ->
+            "com.android.settings", "com.android.providers.settings", "com.xiaomi.misettings" ->
                 return "debloat_impact_settings"
             "com.android.permissioncontroller", "com.google.android.permissioncontroller",
             "com.android.packageinstaller", "com.google.android.packageinstaller",
-            "com.miui.packageinstaller" ->
+            "com.miui.packageinstaller", "com.miui.global.packageinstaller",
+            "com.lbe.security.miui" ->
                 return "debloat_impact_installer_perms"
             "com.android.webview", "com.google.android.webview" ->
                 return "debloat_impact_webview"
             "com.android.setupwizard", "com.google.android.setupwizard" ->
                 return "debloat_impact_setupwizard"
-            "com.android.keychain", "com.android.se", "com.android.rkpdapp" ->
+            "com.android.keychain", "com.android.se", "com.android.rkpdapp",
+            "com.android.certinstaller", "com.android.credentialmanager",
+            "com.google.android.rkpdapp", "com.google.android.configupdater",
+            "com.google.android.devicelockcontroller" ->
                 return "debloat_impact_security_crypto"
             "com.android.phone", "com.android.providers.telephony", "com.xiaomi.phone",
             "com.mediatek.ims", "com.mediatek.gbaservice", "com.android.ons",
-            "com.android.mms", "com.android.mms.service" ->
+            "com.android.mms", "com.android.mms.service",
+            "com.android.server.telecom", "com.android.server.telecomui",
+            "com.android.incallui", "com.xiaomi.incallui",
+            "com.mediatek.telephony", "com.mediatek.capctrl.service",
+            "com.mediatek.datachannel.service", "com.xiaomi.ecc",
+            "com.android.carrierconfig", "com.xiaomi.carrierconfig",
+            "com.xiaomi.apn", "com.android.imsserviceentitlement" ->
                 return "debloat_impact_telephony"
             "com.android.emergency", "com.android.cellbroadcastservice",
+            "com.google.android.cellbroadcastservice",
             "com.android.cellbroadcastreceiver", "com.google.android.cellbroadcastreceiver" ->
                 return "debloat_impact_emergency"
             "com.android.networkstack", "com.google.android.networkstack",
-            "com.android.wifi.resources", "com.google.android.wifi.resources.xiaomi",
+            "com.android.wifi.resources", "com.android.wifi.resources.xiaomi",
+            "com.google.android.wifi.resources", "com.google.android.wifi.resources.xiaomi",
+            "com.android.wifi.dialog", "com.google.android.wifi.dialog",
+            "com.google.android.networkstack.tethering",
+            "com.google.android.connectivity.resources",
+            "com.android.vpndialogs",
             "com.android.captiveportallogin", "com.google.android.captiveportallogin" ->
                 return "debloat_impact_wifi_net"
+            "com.android.location.fused", "com.mediatek.location.lppe.main" ->
+                return "debloat_impact_gps_location"
+            "com.google.android.documentsui", "com.android.externalstorage",
+            "com.android.mtp", "com.android.providers.downloads",
+            "com.google.android.providers.media.module", "com.google.android.photopicker" ->
+                return "debloat_impact_storage_files"
+            "com.android.intentresolver", "com.android.contactspicker",
+            "com.android.soundpicker", "com.android.wallpapercropper",
+            "com.android.inputdevices", "com.android.companiondevicemanager" ->
+                return "debloat_impact_system_pickers"
+            "com.google.android.ext.services", "com.google.android.ext.shared",
+            "com.google.android.modulemetadata", "com.google.android.sdksandbox",
+            "com.android.cts.priv.ctsshim", "com.android.compos.payload" ->
+                return "debloat_impact_apex_core"
             "com.android.bluetooth", "com.google.android.bluetooth" ->
                 return "debloat_impact_bluetooth"
             "com.xiaomi.xmsf" ->

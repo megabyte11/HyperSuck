@@ -418,6 +418,34 @@ object DebloatCatalog {
             ecosystemWarning = "Ninguno en llamadas ni red móvil."
         ),
         DebloatEntry(
+            packageName = "com.google.mainline.adservices",
+            name = "Mainline AdServices (Metapaquete)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Metapaquete Mainline de Google Privacy Sandbox / AdServices.",
+            ecosystemWarning = "Ninguno en Play Store, pagos ni apps diarias."
+        ),
+        DebloatEntry(
+            packageName = "com.google.mainline.telemetry",
+            name = "Mainline Telemetría Google",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Metapaquete Mainline encargado de recopilar telemetría de módulos Google.",
+            ecosystemWarning = "Ninguno en uso diario ni actualizaciones OTA."
+        ),
+        DebloatEntry(
+            packageName = "com.goodix.fingerprint.setting",
+            name = "Calibración Fábrica Goodix",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Utilidad de calibración de fábrica para el lector de huella Goodix (/odm/app/goodix_sz_rodin).",
+            ecosystemWarning = "100 % seguro; el sensor de huella normal funciona con el driver de /vendor."
+        ),
+        DebloatEntry(
+            packageName = "com.mi.globallayout",
+            name = "Diseño Inicial Promocional HyperOS",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Distribuye carpetas y accesos promocionales del escritorio durante la configuración inicial.",
+            ecosystemWarning = "Innecesario tras el primer arranque; no afecta tu escritorio actual."
+        ),
+        DebloatEntry(
             packageName = "com.mediatek.ygps",
             name = "Utilidad YGPS MediaTek",
             tier = DebloatTier.SAFE,
@@ -1210,6 +1238,62 @@ object DebloatCatalog {
             whatItDoes = "Complemento de edición inteligente e IA para la app Galería de HyperOS.",
             ecosystemWarning = "Rompe: herramientas avanzadas de edición IA dentro de la Galería de Xiaomi."
         ),
+        DebloatEntry(
+            packageName = "com.miui.securityadd",
+            name = "Complemento Seguridad / Barra Lateral",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Componente auxiliar de Seguridad que dibuja la barra lateral flotante y utilidades de video (~125 MB RAM).",
+            ecosystemWarning = "Rompe: barra lateral flotante de Game Turbo y Caja de Herramientas de Video (Joyose y el motor Game Turbo siguen intactos)."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.misound",
+            name = "Dolby Atmos / Xiaomi Sound (MiSound)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Servicio de efectos de sonido, ecualizador Xiaomi Sound y Dolby Atmos (~170 MB RAM).",
+            ecosystemWarning = "Rompe: ecualizador Dolby Atmos y ajustes Xiaomi Sound en Ajustes (el audio normal sigue funcionando)."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.gallery",
+            name = "Galería Xiaomi",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "App de galería fotográfica nativa y editor de Xiaomi (~84 MB RAM).",
+            ecosystemWarning = "Rompe: Galería Xiaomi y la vista previa directa desde la miniatura de la Cámara (instala Google Fotos o Fossify Gallery antes)."
+        ),
+        DebloatEntry(
+            packageName = "com.android.thememanager",
+            name = "Temas Xiaomi (Theme Manager)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Tienda y gestor de temas, íconos, fuentes y estilos de pantalla de bloqueo.",
+            ecosystemWarning = "Rompe: cambiar temas, estilos de bloqueo, paquetes de íconos y fuentes del sistema."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.aod",
+            name = "Pantalla Siempre Activa (AOD)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Controlador de Always-On Display y animaciones de reloj en pantalla apagada (UID 1000).",
+            ecosystemWarning = "Rompe: Pantalla Siempre Activa (AOD). Al ser UID 1000, HyperOS 4 solo lo congela de forma reversible."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.dialer",
+            name = "Teléfono de Google",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Aplicación predeterminada de marcador y llamadas de Google.",
+            ecosystemWarning = "Rompe: la app Teléfono de Google (instala otra app de llamadas antes de quitarla)."
+        ),
+        DebloatEntry(
+            packageName = "com.miuix.editor",
+            name = "Editor Contextual MIUIX",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Menú flotante extendido de edición de texto en aplicaciones nativas de HyperOS.",
+            ecosystemWarning = "Rompe: el menú contextual extendido de texto en algunas apps nativas de MIUI/HyperOS."
+        ),
+        DebloatEntry(
+            packageName = "com.android.updater",
+            name = "Actualizador del Sistema (OTA)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Buscador y descargador oficial de actualizaciones de HyperOS.",
+            ecosystemWarning = "Rompe: búsqueda y descarga de actualizaciones OTA de HyperOS hasta restaurarlo desde la Papelera."
+        ),
 
         // ==================== RED · EXPERT UNLOCK / SYSTEM CRITICAL (16 PACKAGES) ====================
         DebloatEntry(
@@ -1388,7 +1472,66 @@ object DebloatCatalog {
                 "com.google.android.gms.policy_sidecar_aps",
                 "com.google.android.wifi.resources.xiaomi",
                 "com.mediatek.gbaservice",
-                "com.android.cts.ctsshim"
+                "com.android.cts.ctsshim",
+                // Core HyperOS / UI / UID 1000
+                "com.xiaomi.misettings",
+                "com.lbe.security.miui",
+                "miui.systemui.plugin",
+                "com.miui.notification",
+                "com.miui.miwallpaper",
+                "com.miui.global.packageinstaller",
+                "com.android.wm.shell",
+                "com.android.intentresolver",
+                "com.android.provision",
+                "com.mediatek",
+                "com.android.inputdevices",
+                "com.android.localtransport",
+                "com.android.dynsystem",
+                // Storage / Downloads / Security / System Pickers
+                "com.google.android.documentsui",
+                "com.android.providers.downloads",
+                "com.android.externalstorage",
+                "com.android.mtp",
+                "com.android.certinstaller",
+                "com.android.credentialmanager",
+                "com.android.contactspicker",
+                "com.android.soundpicker",
+                "com.android.wallpapercropper",
+                "com.android.companiondevicemanager",
+                "com.google.android.configupdater",
+                // Telephony / Calls / Modem MTK UID 1001 / Network / Location
+                "com.android.server.telecom",
+                "com.android.server.telecomui",
+                "com.android.incallui",
+                "com.xiaomi.incallui",
+                "com.mediatek.telephony",
+                "com.mediatek.capctrl.service",
+                "com.mediatek.datachannel.service",
+                "com.xiaomi.ecc",
+                "com.android.carrierconfig",
+                "com.xiaomi.carrierconfig",
+                "com.xiaomi.apn",
+                "com.android.imsserviceentitlement",
+                "com.android.location.fused",
+                "com.mediatek.location.lppe.main",
+                "com.android.vpndialogs",
+                "com.android.wifi.dialog",
+                "com.google.android.wifi.resources",
+                "com.google.android.wifi.dialog",
+                "com.google.android.networkstack.tethering",
+                // Core Android 17 APEX / Mainline Modules
+                "com.google.android.ext.services",
+                "com.google.android.ext.shared",
+                "com.google.android.rkpdapp",
+                "com.google.android.providers.media.module",
+                "com.google.android.photopicker",
+                "com.google.android.modulemetadata",
+                "com.google.android.cellbroadcastservice",
+                "com.google.android.connectivity.resources",
+                "com.google.android.devicelockcontroller",
+                "com.google.android.sdksandbox",
+                "com.android.cts.priv.ctsshim",
+                "com.android.compos.payload"
             )
         ).toSet()
 

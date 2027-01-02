@@ -815,7 +815,11 @@
     "debloat_impact_overlay_modules": "Mainline module overlay (permissions, captive portal, health, provisioning); removing it can break those features.",
     "debloat_impact_overlay_generic": "System RRO overlay; removing it saves virtually no RAM/battery and can cause visual or config glitches.",
     "debloat_impact_product_data": "Preinstalled in /product/data-app/; unsafe removal on HyperOS can trigger issues after OTA updates.",
-    "debloat_impact_generic_critical": "Protected critical component; removing it can cause severe instability, system crashes, or bootloop."
+    "debloat_impact_generic_critical": "Protected critical component; removing it can cause severe instability, system crashes, or bootloop.",
+    "debloat_impact_storage_files": "Breaks the system file picker (used by HyperSuck and all apps), internal storage access, USB MTP, and Play Store downloads.",
+    "debloat_impact_gps_location": "Breaks fused GPS/location services for Google Maps, Waze, Uber, and emergency services.",
+    "debloat_impact_system_pickers": "Breaks the Share sheet, contact/ringtone/wallpaper pickers, physical keyboards/controllers, or wearable pairing.",
+    "debloat_impact_apex_core": "Core Android 17 APEX Mainline module; removing it can break system services, Play System Updates, or app compatibility."
   },
   "tweaks": {
     "offline_find_broadcast": {
@@ -2594,6 +2598,66 @@
       "name": "HyperOS Gallery AI Plugin",
       "whatItDoes": "Smart AI editing add-on for the HyperOS Gallery app.",
       "ecosystemWarning": "Breaks: advanced AI editing tools inside Xiaomi Gallery."
+    },
+    "com.google.mainline.adservices": {
+      "name": "Mainline AdServices (Metapackage)",
+      "whatItDoes": "Google Privacy Sandbox / AdServices Mainline metapackage.",
+      "ecosystemWarning": "Zero impact on Play Store, payments, or daily apps."
+    },
+    "com.google.mainline.telemetry": {
+      "name": "Google Mainline Telemetry",
+      "whatItDoes": "Mainline metapackage responsible for Google module telemetry.",
+      "ecosystemWarning": "Zero impact on daily use or OTA updates."
+    },
+    "com.goodix.fingerprint.setting": {
+      "name": "Goodix Factory Calibration",
+      "whatItDoes": "Factory calibration utility for the Goodix fingerprint sensor (/odm/app/goodix_sz_rodin).",
+      "ecosystemWarning": "100% safe; daily fingerprint unlock uses the /vendor driver."
+    },
+    "com.mi.globallayout": {
+      "name": "HyperOS Initial Promo Layout",
+      "whatItDoes": "Populates promotional folders and shortcuts during initial setup.",
+      "ecosystemWarning": "Unneeded after first boot; does not touch your current home screen."
+    },
+    "com.miui.securityadd": {
+      "name": "Security Add-on / Sidebar",
+      "whatItDoes": "Auxiliary Security component powering the floating sidebar and Video Toolbox (~125 MB RAM).",
+      "ecosystemWarning": "Breaks: Game Turbo floating sidebar & Video Toolbox (Joyose and core Game Turbo stay intact)."
+    },
+    "com.miui.misound": {
+      "name": "Dolby Atmos / Xiaomi Sound (MiSound)",
+      "whatItDoes": "Sound effects service, Xiaomi Sound equalizer, and Dolby Atmos (~170 MB RAM).",
+      "ecosystemWarning": "Breaks: Dolby Atmos & Xiaomi Sound equalizer in Settings (normal audio playback still works)."
+    },
+    "com.miui.gallery": {
+      "name": "Xiaomi Gallery",
+      "whatItDoes": "Native Xiaomi photo gallery and editor (~84 MB RAM).",
+      "ecosystemWarning": "Breaks: Xiaomi Gallery and direct camera thumbnail preview (install Google Photos or Fossify Gallery first)."
+    },
+    "com.android.thememanager": {
+      "name": "Xiaomi Themes (Theme Manager)",
+      "whatItDoes": "Theme store and manager for themes, icons, fonts, and lock screen styles.",
+      "ecosystemWarning": "Breaks: changing system themes, lock screen styles, icon packs, and fonts."
+    },
+    "com.miui.aod": {
+      "name": "Always-On Display (AOD)",
+      "whatItDoes": "Controller for Always-On Display and clock animations (UID 1000).",
+      "ecosystemWarning": "Breaks: Always-On Display (AOD). Being UID 1000, HyperOS 4 safely freezes it reversibly."
+    },
+    "com.google.android.dialer": {
+      "name": "Phone by Google",
+      "whatItDoes": "Default Google phone dialer and calling app.",
+      "ecosystemWarning": "Breaks: Google Phone app (install another dialer app before removing it)."
+    },
+    "com.miuix.editor": {
+      "name": "MIUIX Contextual Editor",
+      "whatItDoes": "Extended floating text-editing menu inside native HyperOS apps.",
+      "ecosystemWarning": "Breaks: extended text-selection menu in some native MIUI/HyperOS apps."
+    },
+    "com.android.updater": {
+      "name": "System Updater (OTA)",
+      "whatItDoes": "Official HyperOS OTA update checker and downloader.",
+      "ecosystemWarning": "Breaks: HyperOS OTA update checks/downloads until restored from Trash."
     }
   }
 }

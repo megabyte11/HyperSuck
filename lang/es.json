@@ -815,7 +815,11 @@
     "debloat_impact_overlay_modules": "Overlay de módulos Mainline (permisos, portales cautivos, salud o perfil de trabajo); quitarlo puede causar fallos en esas funciones.",
     "debloat_impact_overlay_generic": "Overlay RRO del sistema; quitarlo no libera casi nada de RAM/batería y puede causar fallos visuales o de configuración.",
     "debloat_impact_product_data": "App preinstalada en /product/data-app/; quitarla de forma incorrecta en HyperOS puede generar errores tras actualizaciones OTA.",
-    "debloat_impact_generic_critical": "Componente crítico protegido; quitarlo puede causar inestabilidad grave, cierres del sistema o bootloop."
+    "debloat_impact_generic_critical": "Componente crítico protegido; quitarlo puede causar inestabilidad grave, cierres del sistema o bootloop.",
+    "debloat_impact_storage_files": "Rompe el selector de archivos del sistema (usado por HyperSuck y todas las apps), acceso a almacenamiento interno, USB MTP y descargas de Play Store.",
+    "debloat_impact_gps_location": "Rompe la ubicación GPS/fusionada para Google Maps, Waze, Uber y servicios de emergencia.",
+    "debloat_impact_system_pickers": "Rompe el menú Compartir, selectores de contactos/tonos/fondos, teclados/mandos físicos o emparejamiento de accesorios.",
+    "debloat_impact_apex_core": "Módulo APEX Mainline de Android 17; quitarlo puede romper servicios del sistema, Play System Updates o compatibilidad de apps."
   },
   "tweaks": {
     "offline_find_broadcast": {
@@ -2594,6 +2598,66 @@
       "name": "Plugin IA Galería HyperOS",
       "whatItDoes": "Complemento de edición inteligente e IA para la app Galería de HyperOS.",
       "ecosystemWarning": "Rompe: herramientas avanzadas de edición IA dentro de la Galería de Xiaomi."
+    },
+    "com.google.mainline.adservices": {
+      "name": "Mainline AdServices (Metapaquete)",
+      "whatItDoes": "Metapaquete Mainline de Google Privacy Sandbox / AdServices.",
+      "ecosystemWarning": "Ninguno en Play Store, pagos ni apps diarias."
+    },
+    "com.google.mainline.telemetry": {
+      "name": "Mainline Telemetría Google",
+      "whatItDoes": "Metapaquete Mainline encargado de recopilar telemetría de módulos Google.",
+      "ecosystemWarning": "Ninguno en uso diario ni actualizaciones OTA."
+    },
+    "com.goodix.fingerprint.setting": {
+      "name": "Calibración Fábrica Goodix",
+      "whatItDoes": "Utilidad de calibración de fábrica para el lector de huella Goodix (/odm/app/goodix_sz_rodin).",
+      "ecosystemWarning": "100 % seguro; el sensor de huella normal funciona con el driver de /vendor."
+    },
+    "com.mi.globallayout": {
+      "name": "Diseño Inicial Promocional HyperOS",
+      "whatItDoes": "Distribuye carpetas y accesos promocionales del escritorio durante la configuración inicial.",
+      "ecosystemWarning": "Innecesario tras el primer arranque; no afecta tu escritorio actual."
+    },
+    "com.miui.securityadd": {
+      "name": "Complemento Seguridad / Barra Lateral",
+      "whatItDoes": "Componente auxiliar de Seguridad que dibuja la barra lateral flotante y utilidades de video (~125 MB RAM).",
+      "ecosystemWarning": "Rompe: barra lateral flotante de Game Turbo y Caja de Herramientas de Video (Joyose y el motor Game Turbo siguen intactos)."
+    },
+    "com.miui.misound": {
+      "name": "Dolby Atmos / Xiaomi Sound (MiSound)",
+      "whatItDoes": "Servicio de efectos de sonido, ecualizador Xiaomi Sound y Dolby Atmos (~170 MB RAM).",
+      "ecosystemWarning": "Rompe: ecualizador Dolby Atmos y ajustes Xiaomi Sound en Ajustes (el audio normal sigue funcionando)."
+    },
+    "com.miui.gallery": {
+      "name": "Galería Xiaomi",
+      "whatItDoes": "App de galería fotográfica nativa y editor de Xiaomi (~84 MB RAM).",
+      "ecosystemWarning": "Rompe: Galería Xiaomi y la vista previa directa desde la miniatura de la Cámara (instala Google Fotos o Fossify Gallery antes)."
+    },
+    "com.android.thememanager": {
+      "name": "Temas Xiaomi (Theme Manager)",
+      "whatItDoes": "Tienda y gestor de temas, íconos, fuentes y estilos de pantalla de bloqueo.",
+      "ecosystemWarning": "Rompe: cambiar temas, estilos de bloqueo, paquetes de íconos y fuentes del sistema."
+    },
+    "com.miui.aod": {
+      "name": "Pantalla Siempre Activa (AOD)",
+      "whatItDoes": "Controlador de Always-On Display y animaciones de reloj en pantalla apagada (UID 1000).",
+      "ecosystemWarning": "Rompe: Pantalla Siempre Activa (AOD). Al ser UID 1000, HyperOS 4 solo lo congela de forma reversible."
+    },
+    "com.google.android.dialer": {
+      "name": "Teléfono de Google",
+      "whatItDoes": "Aplicación predeterminada de marcador y llamadas de Google.",
+      "ecosystemWarning": "Rompe: la app Teléfono de Google (instala otra app de llamadas antes de quitarla)."
+    },
+    "com.miuix.editor": {
+      "name": "Editor Contextual MIUIX",
+      "whatItDoes": "Menú flotante extendido de edición de texto en aplicaciones nativas de HyperOS.",
+      "ecosystemWarning": "Rompe: el menú contextual extendido de texto en algunas apps nativas de MIUI/HyperOS."
+    },
+    "com.android.updater": {
+      "name": "Actualizador del Sistema (OTA)",
+      "whatItDoes": "Buscador y descargador oficial de actualizaciones de HyperOS.",
+      "ecosystemWarning": "Rompe: búsqueda y descarga de actualizaciones OTA de HyperOS hasta restaurarlo desde la Papelera."
     }
   }
 }
