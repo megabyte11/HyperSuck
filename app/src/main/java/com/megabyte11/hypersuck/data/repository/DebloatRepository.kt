@@ -55,7 +55,90 @@ class DebloatRepository(
 
     private fun isOverlayPackage(pkg: String): Boolean {
         val lower = pkg.lowercase()
-        return lower.contains(".overlay") || OVERLAY_SUFFIXES.any { lower.endsWith(it) }
+        return lower.contains(".overlay") ||
+            lower.endsWith("overlay") ||
+            lower.contains(".rro.") ||
+            OVERLAY_SUFFIXES.any { lower.endsWith(it) }
+    }
+
+    private fun resolveDangerImpactKey(pkg: String, apkPath: String): String {
+        val lower = pkg.lowercase()
+        when (pkg) {
+            "com.google.android.gms", "com.google.android.gsf", "com.android.vending" ->
+                return "debloat_impact_gms_play"
+            "com.google.android.verifier" ->
+                return "debloat_impact_play_verifier"
+            "com.google.android.gms.policy_sidecar_aps" ->
+                return "debloat_impact_gms_policy"
+            "com.google.android.gms.supervision" ->
+                return "debloat_impact_gms_supervision"
+            "android", "com.android.systemui", "com.miui.core", "com.miui.rom",
+            "com.miui.system", "com.miui.securitycore", "com.miui.home" ->
+                return "debloat_impact_core_bootloop"
+            "com.android.settings", "com.android.providers.settings" ->
+                return "debloat_impact_settings"
+            "com.android.permissioncontroller", "com.google.android.permissioncontroller",
+            "com.android.packageinstaller", "com.google.android.packageinstaller",
+            "com.miui.packageinstaller" ->
+                return "debloat_impact_installer_perms"
+            "com.android.webview", "com.google.android.webview" ->
+                return "debloat_impact_webview"
+            "com.android.setupwizard", "com.google.android.setupwizard" ->
+                return "debloat_impact_setupwizard"
+            "com.android.keychain", "com.android.se", "com.android.rkpdapp" ->
+                return "debloat_impact_security_crypto"
+            "com.android.phone", "com.android.providers.telephony", "com.xiaomi.phone",
+            "com.mediatek.ims", "com.mediatek.gbaservice", "com.android.ons",
+            "com.android.mms", "com.android.mms.service" ->
+                return "debloat_impact_telephony"
+            "com.android.emergency", "com.android.cellbroadcastservice",
+            "com.android.cellbroadcastreceiver", "com.google.android.cellbroadcastreceiver" ->
+                return "debloat_impact_emergency"
+            "com.android.networkstack", "com.google.android.networkstack",
+            "com.android.wifi.resources", "com.google.android.wifi.resources.xiaomi",
+            "com.android.captiveportallogin", "com.google.android.captiveportallogin" ->
+                return "debloat_impact_wifi_net"
+            "com.android.bluetooth", "com.google.android.bluetooth" ->
+                return "debloat_impact_bluetooth"
+            "com.xiaomi.xmsf" ->
+                return "debloat_impact_xmsf"
+            "com.xiaomi.micloud.sdk", "com.miui.cloudservice.sysbase" ->
+                return "debloat_impact_micloud_sdk"
+            "com.android.privatespace" ->
+                return "debloat_impact_privatespace"
+            "com.android.virtualmachine.res" ->
+                return "debloat_impact_vm_res"
+            "com.android.providers.contacts", "com.android.providers.media",
+            "com.android.providers.media.module", "com.android.contacts" ->
+                return "debloat_impact_providers"
+            "com.android.appsearch.apk", "com.google.android.appsearch.apk" ->
+                return "debloat_impact_appsearch"
+            "com.novatek.novavis" ->
+                return "debloat_impact_display_chip"
+            "com.android.cts.ctsshim" ->
+                return "debloat_impact_cts_shim"
+        }
+        if (isOverlayPackage(pkg)) {
+            return when {
+                lower.contains("gms") -> "debloat_impact_overlay_gms"
+                lower.contains("systemui") || lower.contains("statusbar") || lower == "com.miui.system.overlay" ->
+                    "debloat_impact_overlay_ui"
+                lower.contains("settings") || lower.contains("inputsettings") ->
+                    "debloat_impact_overlay_settings"
+                lower.contains("wallpaper") ->
+                    "debloat_impact_overlay_wallpaper"
+                lower.contains("bluetooth") || lower.contains("carrier") || lower.contains(".stk.") ->
+                    "debloat_impact_overlay_radio"
+                lower.contains("permission") || lower.contains("captiveportal") ||
+                    lower.contains("health") || lower.contains("provisioning") ->
+                    "debloat_impact_overlay_modules"
+                else -> "debloat_impact_overlay_generic"
+            }
+        }
+        if (apkPath.contains("/product/data-app/")) {
+            return "debloat_impact_product_data"
+        }
+        return "debloat_impact_generic_critical"
     }
 
     suspend fun loadCatalogStatus(): List<DebloatEntry> {
@@ -427,6 +510,7 @@ class DebloatRepository(
                                 isDangerous = true,
                                 dangerReasonKey = dangerReasonKey,
                                 catalogWarning = catalogEntry?.ecosystemWarning.orEmpty(),
+                                impactDetailKey = resolveDangerImpactKey(pkg, apkPath),
                                 selected = false // Anti-Bootloop Shield: unchecked by default!
                             )
                         )

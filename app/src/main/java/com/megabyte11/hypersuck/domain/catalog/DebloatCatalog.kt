@@ -1383,7 +1383,12 @@ object DebloatCatalog {
                 "com.android.emergency",
                 "com.google.android.captiveportallogin",
                 "com.google.android.appsearch.apk",
-                "com.android.virtualmachine.res"
+                "com.android.virtualmachine.res",
+                "com.google.android.verifier",
+                "com.google.android.gms.policy_sidecar_aps",
+                "com.google.android.wifi.resources.xiaomi",
+                "com.mediatek.gbaservice",
+                "com.android.cts.ctsshim"
             )
         ).toSet()
 

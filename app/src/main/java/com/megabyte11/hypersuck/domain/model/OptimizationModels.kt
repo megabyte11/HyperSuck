@@ -85,6 +85,7 @@ data class DebloatImportCandidate(
     val isDangerous: Boolean,
     val dangerReasonKey: String = "",
     val catalogWarning: String = "",
+    val impactDetailKey: String = "",
     val selected: Boolean = true
 )
 

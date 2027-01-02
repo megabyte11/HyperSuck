@@ -49,6 +49,7 @@ import com.megabyte11.hypersuck.core.i18n.DebloatText
 import com.megabyte11.hypersuck.core.i18n.LocalStrings
 import com.megabyte11.hypersuck.core.i18n.tr
 import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
+import com.megabyte11.hypersuck.domain.catalog.DebloatCatalog
 import com.megabyte11.hypersuck.domain.model.DebloatEntry
 import com.megabyte11.hypersuck.domain.model.DebloatImportCandidate
 import com.megabyte11.hypersuck.domain.model.DebloatImportMode
@@ -327,7 +328,11 @@ fun DebloatScreen(
             RedDangerConfirmDialog(
                 title = tr("debloat_import_confirm_title"),
                 intro = tr("debloat_import_confirm_body", preview.selectedRisky.size),
-                dangerousPackages = preview.selectedRisky.map { "${it.displayName} (${it.packageName})" },
+                dangerousPackages = preview.selectedRisky.map { cand ->
+                    val impact = resolveImportImpactText(cand, s)
+                    if (impact.isNotBlank()) "${cand.displayName} (${cand.packageName}) — $impact"
+                    else "${cand.displayName} (${cand.packageName})"
+                },
                 riskNote = tr("debloat_warn_risk"),
                 checkboxLabel = tr("debloat_warn_check"),
                 confirmLabel = tr("debloat_warn_confirm"),
@@ -1128,7 +1133,7 @@ private fun DebloatImportPreviewDialog(
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 310.dp),
+                        .heightIn(max = 360.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     if (preview.mode == DebloatImportMode.REMOVE) {
@@ -1145,6 +1150,7 @@ private fun DebloatImportPreviewDialog(
                                 ImportCandidateRow(
                                     candidate = cand,
                                     reasonLabel = "",
+                                    impactText = resolveImportImpactText(cand, s),
                                     customLabel = s.str("debloat_custom_badge"),
                                     onToggle = { onToggleCandidate(cand.packageName) }
                                 )
@@ -1216,6 +1222,7 @@ private fun DebloatImportPreviewDialog(
                                 ImportCandidateRow(
                                     candidate = cand,
                                     reasonLabel = s.str(cand.dangerReasonKey),
+                                    impactText = resolveImportImpactText(cand, s),
                                     customLabel = s.str("debloat_custom_badge"),
                                     onToggle = { onToggleCandidate(cand.packageName) }
                                 )
@@ -1393,10 +1400,28 @@ private fun InactiveCandidateRow(
     }
 }
 
+private fun resolveImportImpactText(
+    candidate: DebloatImportCandidate,
+    s: com.megabyte11.hypersuck.core.i18n.AppStrings
+): String {
+    val catalogEntry = DebloatCatalog.findEntry(candidate.packageName)
+    return if (candidate.isDangerous) {
+        val catWarn = catalogEntry?.let { s.debloat(it).ecosystemWarning }.orEmpty()
+        if (catWarn.isNotBlank()) catWarn
+        else if (candidate.impactDetailKey.isNotBlank()) s.str(candidate.impactDetailKey)
+        else ""
+    } else {
+        if (catalogEntry != null && catalogEntry.tier == DebloatTier.CAUTION_ECOSYSTEM) {
+            s.debloat(catalogEntry).ecosystemWarning
+        } else ""
+    }
+}
+
 @Composable
 private fun ImportCandidateRow(
     candidate: DebloatImportCandidate,
     reasonLabel: String,
+    impactText: String = "",
     customLabel: String,
     onToggle: () -> Unit
 ) {
@@ -1455,7 +1480,37 @@ private fun ImportCandidateRow(
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-            } else if (candidate.isCustom) {
+            }
+            if (candidate.isDangerous && impactText.isNotBlank()) {
+                Spacer(Modifier.height(3.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(6.dp))
+                        .background(ObsidianColors.BgDeep.copy(alpha = 0.52f))
+                        .border(0.7.dp, ObsidianColors.CoralDanger.copy(alpha = 0.35f), RoundedCornerShape(6.dp))
+                        .padding(horizontal = 7.dp, vertical = 4.dp)
+                ) {
+                    Text(
+                        text = impactText,
+                        fontSize = 10.5.sp,
+                        lineHeight = 14.sp,
+                        color = ObsidianColors.TextPrimary,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            } else if (!candidate.isDangerous && impactText.isNotBlank()) {
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = impactText,
+                    fontSize = 10.sp,
+                    lineHeight = 13.sp,
+                    color = ObsidianColors.AmberWarn,
+                    maxLines = 3,
+                    overflow = TextOverflow.Ellipsis
+                )
+            } else if (candidate.isCustom && !candidate.isDangerous) {
                 Text(
                     text = customLabel,
                     fontSize = 10.sp,
