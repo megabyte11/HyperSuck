@@ -937,11 +937,11 @@
       "warningNote": ""
     },
     "textclassifier_telephony_off": {
-      "title": "Cortar ML TextClassifier + Anomalias",
-      "shortDesc": "Para download de modelos NLP e relatórios internos de telefonia.",
-      "detailedInfo": "Aplica 2 overrides sticky: textclassifier/model_download_manager_enabled=false e telephony/is_telephony_anomaly_report_enabled=false.",
-      "impactNote": "Menos tarefas em fundo; seleção de texto, chamadas e VoWiFi seguem intactos.",
-      "revertNote": "Desative para limpar ambos.",
+      "title": "Cortar Downloads ML TextClassifier + Anomalias Modem (4 Flags)",
+      "shortDesc": "Interrompe downloads de modelos NLP, anomalias APN/modem e amplia timeout de conexão.",
+      "detailedInfo": "Aplica 4 overrides sticky: textclassifier/model_download_manager_enabled=false, telephony/is_telephony_anomaly_report_enabled=false, telephony/anomaly_apn_config_enabled=false e telephony/anomaly_network_connecting_timeout=300000.",
+      "impactNote": "Menos tarefas em segundo plano e relatórios de rede; seleção de texto, chamadas, 4G/5G e VoWiFi intactos.",
+      "revertNote": "Desativar executa clear_override nas 4 flags.",
       "warningNote": ""
     },
     "autofill_classification": {
@@ -1300,11 +1300,12 @@
       "revertNote": "Desmarque para executar clear_override media media_metrics_mode."
     },
     "odp_telemetry_kill_switch": {
-      "title": "Encerrar On-Device Personalization Residual (7 Flags)",
-      "shortDesc": "Desativa tarefas de elegibilidade, processo isolado, busca de chaves e logs ODP/FCP restantes.",
-      "detailedInfo": "Aplica 7 overrides sticky false em on_device_personalization: odp_background_jobs_logging_enabled, fcp_enable_background_jobs_logging, odp_enable_client_error_logging, fcp_enable_client_error_logging, enable_eligibility_task, enable_background_encryption_key_fetch e shared_isolated_process_feature_enabled.",
-      "impactNote": "Elimina jobs, processo isolado compartilhado e logs auxiliares de personalização de anúncios sem afetar Play Services.",
-      "revertNote": "Desativar executa clear_override nas 7 flags."
+      "title": "Encerrar On-Device Personalization Residual (9 Flags)",
+      "shortDesc": "Desativa elegibilidade, processo isolado, busca de chaves, agendamento periódico e logs ODP/FCP.",
+      "detailedInfo": "Aplica 9 overrides sticky em on_device_personalization: odp_background_jobs_logging_enabled=false, fcp_enable_background_jobs_logging=false, odp_enable_client_error_logging=false, fcp_enable_client_error_logging=false, enable_eligibility_task=false, enable_background_encryption_key_fetch=false, shared_isolated_process_feature_enabled=false, default_scheduling_period_secs=86400 e encryption_key_fetch_period_seconds=604800.",
+      "impactNote": "Elimina jobs, processo isolado compartilhado, consultas frequentes e logs auxiliares sem afetar Play Services.",
+      "revertNote": "Desativar executa clear_override nas 9 flags.",
+      "warningNote": ""
     },
     "wifi_bugreport_storage_maint": {
       "title": "Smart Idle Flash 4 h (UFS)",
@@ -1321,6 +1322,30 @@
       "impactNote": "Menos despertadores e gravações em disco no repouso; passos seguem contados em lotes.",
       "revertNote": "Desativar restaura set-delay 300 e set-record-delay 30.",
       "warningNote": ""
+    },
+    "am_profiler_throttle": {
+      "title": "Espaçar Perfilamento PSS e Varreduras do ActivityManager (3×)",
+      "shortDesc": "Reduz em 3× varreduras PSS (/proc/smaps), checagens de CPU e retenção de serviços inativos.",
+      "detailedInfo": "Configura 9 constantes verificadas ao vivo em dumpsys activity settings via global.activity_manager_constants (full_pss_min_interval=3600000, full_pss_lowered_interval=900000, memory_info_throttle_time=600000, power_check_interval=900000, usage_stats_interaction_interval_post_s=1800000, service_usage_interaction_time_post_s=30000, gc_min_interval=120000, content_provider_retain_time=10000, service_max_inactivity=900000). Sobrevive a reinicializações.",
+      "impactNote": "Menos CPU desperdiçada no system_server e liberação mais rápida de serviços ociosos. Mantém max_cached_processes e freezer cgroup v2 intactos (zero conflito com miui_sptm, greezer, fpsgo ou TurboSched v2).",
+      "revertNote": "Desativar remove global.activity_manager_constants e restaura as 9 constantes padrão imediatamente.",
+      "warningNote": ""
+    },
+    "bt_params_cloud_off": {
+      "title": "Bloquear Sync Cloud de Parâmetros Bluetooth",
+      "shortDesc": "Interrompe sincronização em nuvem de parâmetros Bluetooth da Xiaomi (leitor DEX verificado).",
+      "detailedInfo": "Define global.0#MiuiBluetoothParamsConfigService=0 (leitor DEX verificado em com.xiaomi.bluetooth). Evita consultas cloud desnecessárias do serviço Bluetooth. Reaplicado após reiniciar.",
+      "impactNote": "Zero impacto em áudio, chamadas, fones ou controles Bluetooth.",
+      "revertNote": "Reativar (valor 1).",
+      "warningNote": ""
+    },
+    "bt_third_party_l2cap_off": {
+      "title": "Desativar Popups de Fones 3.º e Telemetria L2CAP",
+      "shortDesc": "Desativa ganchos Xiaomi para fones de terceiros e relatório L2CAP proprietário (2 chaves).",
+      "detailedInfo": "Define secure.THIRD_PARTY_HEADSET_ENABLE=0 e secure.SUPPORT_REPORT_BATTERY_L2CAP_FOR_ROM=0 (leitores DEX confirmados em com.xiaomi.bluetooth). Sobrevive a reinicializações.",
+      "impactNote": "Áudio, microfone e bateria HFP padrão dos fones continuam funcionando normalmente.",
+      "revertNote": "Desativar restaura valor 1 em ambas as chaves.",
+      "warningNote": "Desativa: popups Xiaomi de fones de terceiros e telemetria L2CAP (áudio e bateria HFP padrão intactos)"
     }
   },
   "profiles": {
@@ -2216,6 +2241,131 @@
       "name": "Device Diagnostics (AOSP)",
       "whatItDoes": "Ferramenta do sistema para testes e diagnóstico de fábrica (appId não-UID1000).",
       "ecosystemWarning": "Seguro suspender ou remover; sem dependências de boot nem impacto diário."
+    },
+    "com.xiaomi.mtb": {
+      "name": "ModemTestBox Xiaomi",
+      "whatItDoes": "Ferramenta interna de laboratório para testes de modem de fábrica.",
+      "ecosystemWarning": "Nenhum; chamadas, 4G/5G e Wi-Fi funcionam normalmente."
+    },
+    "com.mediatek.miravision.ui": {
+      "name": "MiraVision Legacy (MediaTek)",
+      "whatItDoes": "Interface antiga de cor MediaTek (HyperOS usa DisplayFeature).",
+      "ecosystemWarning": "Nenhum; os modos de cor nativos do HyperOS seguem intactos."
+    },
+    "com.android.bluetoothmidiservice": {
+      "name": "Bluetooth MIDI Service",
+      "whatItDoes": "Suporte para instrumentos musicais MIDI sem fio via Bluetooth.",
+      "ecosystemWarning": "Remove apenas MIDI musical; fones e controles seguem normais."
+    },
+    "com.google.android.onetimeinitializer": {
+      "name": "Google OneTime Initializer",
+      "whatItDoes": "Assistente de uso único executado apenas após a primeira inicialização.",
+      "ecosystemWarning": "Nenhum após a configuração inicial."
+    },
+    "com.android.virtualization.terminal": {
+      "name": "Terminal VM Linux (AVF)",
+      "whatItDoes": "Aplicativo experimental de terminal Linux via Android Virtualization Framework.",
+      "ecosystemWarning": "Nenhum se você não usa a VM Linux integrada."
+    },
+    "com.mediatek.display.pqtuningbridge": {
+      "name": "MediaTek PQ Tuning Bridge",
+      "whatItDoes": "Ponte de calibração de qualidade de imagem (PQ) usada na fábrica.",
+      "ecosystemWarning": "Nenhum no uso diário da tela."
+    },
+    "com.android.apps.tag": {
+      "name": "Tags NFC Legacy (Tag)",
+      "whatItDoes": "Visualizador AOSP antigo para etiquetas NFC de texto simples.",
+      "ecosystemWarning": "Não afeta Google Wallet, pagamentos por aproximação ou apps NFC modernos."
+    },
+    "com.android.htmlviewer": {
+      "name": "Visualizador HTML do Sistema",
+      "whatItDoes": "Visualizador básico de arquivos HTML locais pré-instalado no Android.",
+      "ecosystemWarning": "Nenhum ao usar um navegador normal (Chrome/Brave/Firefox)."
+    },
+    "com.android.simappdialog": {
+      "name": "Diálogo Promocional SIM",
+      "whatItDoes": "Popup da operadora para instalar apps ao inserir um chip SIM.",
+      "ecosystemWarning": "Não afeta chamadas, SMS ou dados móveis."
+    },
+    "com.google.android.hotspot2.osulogin": {
+      "name": "Passpoint / Hotspot 2.0 Login",
+      "whatItDoes": "Portal de assinatura automática Passpoint para redes Wi-Fi comerciais.",
+      "ecosystemWarning": "Não afeta Wi-Fi normal nem portais cativos padrão."
+    },
+    "com.mediatek.atci.service": {
+      "name": "MediaTek ATCI Service",
+      "whatItDoes": "Serviço de comandos AT de testes de fábrica MediaTek (sharedUser=system).",
+      "ecosystemWarning": "Serviço de testes de fábrica MTK (sharedUser=system). Congela com segurança no HyperOS 4; em ROMs MTK antigas pode afetar diagnósticos USB."
+    },
+    "com.android.chrome": {
+      "name": "Google Chrome",
+      "whatItDoes": "Navegador web pré-instalado do Google.",
+      "ecosystemWarning": "Quebra: Google Chrome (instale Brave/Firefox/Edge antes; o WebView separado segue intacto)."
+    },
+    "com.google.android.apps.docs": {
+      "name": "Google Drive",
+      "whatItDoes": "App de armazenamento em nuvem e visualizador de documentos do Google.",
+      "ecosystemWarning": "Quebra: app oficial do Google Drive (reinstalável pela Play Store)."
+    },
+    "com.google.android.gm": {
+      "name": "Gmail",
+      "whatItDoes": "Cliente oficial de e-mail Gmail pré-instalado.",
+      "ecosystemWarning": "Quebra: app oficial do Gmail (reinstalável pela Play Store)."
+    },
+    "com.google.android.apps.maps": {
+      "name": "Google Maps",
+      "whatItDoes": "App oficial de mapas e navegação GPS do Google.",
+      "ecosystemWarning": "Quebra: app oficial do Google Maps (reinstalável pela Play Store)."
+    },
+    "com.google.android.googlequicksearchbox": {
+      "name": "App do Google / Busca",
+      "whatItDoes": "Busca do Google, feed Discover e host do Assistente / Gemini por voz.",
+      "ecosystemWarning": "Quebra: barra de busca Google, Assistente/Gemini por voz e Circular para Pesquisar."
+    },
+    "com.google.android.tts": {
+      "name": "Serviços de Fala do Google (TTS)",
+      "whatItDoes": "Motor de texto para fala usado por navegação, leitores e acessibilidade.",
+      "ecosystemWarning": "Quebra: leitura em voz alta, instruções faladas e acessibilidade por voz."
+    },
+    "com.android.calllogbackup": {
+      "name": "Backup do Registro de Chamadas",
+      "whatItDoes": "Faz backup automático do histórico de chamadas na sua conta Google.",
+      "ecosystemWarning": "Quebra: backup automático do histórico de chamadas no Google Drive."
+    },
+    "com.miui.backup": {
+      "name": "Backup Local do HyperOS",
+      "whatItDoes": "Ferramenta integrada de backup e restauração local da Xiaomi.",
+      "ecosystemWarning": "Quebra: 'Fazer backup e restaurar' local nas Configurações da Xiaomi."
+    },
+    "com.mediatek.voicecommand": {
+      "name": "Comandos de Voz MediaTek",
+      "whatItDoes": "Reconhecimento local de comandos de voz proprietário da MediaTek.",
+      "ecosystemWarning": "Quebra: comandos de voz locais da MediaTek na câmera e chamadas."
+    },
+    "com.mediatek.voiceunlock": {
+      "name": "Desbloqueio por Voz MediaTek",
+      "whatItDoes": "Módulo legado de desbloqueio por reconhecimento de voz MediaTek.",
+      "ecosystemWarning": "Quebra: desbloqueio legado por voz da MediaTek."
+    },
+    "com.android.pacprocessor": {
+      "name": "Processador Proxy PAC",
+      "whatItDoes": "Avalia scripts automáticos de proxy (PAC) em redes gerenciadas.",
+      "ecosystemWarning": "Quebra: scripts automáticos de proxy PAC em redes Wi-Fi corporativas ou universitárias."
+    },
+    "com.android.proxyhandler": {
+      "name": "Gerenciador de Proxy HTTP",
+      "whatItDoes": "Gerencia conexões de proxy HTTP configuradas manualmente no Wi-Fi.",
+      "ecosystemWarning": "Quebra: configuração manual de proxy HTTP em redes Wi-Fi."
+    },
+    "com.android.providers.calendar": {
+      "name": "Armazenamento de Calendário",
+      "whatItDoes": "Provedor central de eventos para apps de calendário (gera wakeups periódicos).",
+      "ecosystemWarning": "Quebra: banco de eventos para TODOS os apps de calendário do celular."
+    },
+    "com.miui.autoui.ext": {
+      "name": "AutoUI Tela Dividida",
+      "whatItDoes": "Extensão do HyperOS para adaptar layouts em tela dividida e janelas flutuantes.",
+      "ecosystemWarning": "Quebra: adaptação automática de layout em tela dividida / janela flutuante."
     }
   }
 }

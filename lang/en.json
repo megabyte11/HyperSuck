@@ -937,11 +937,11 @@
       "warningNote": ""
     },
     "textclassifier_telephony_off": {
-      "title": "Stop TextClassifier ML & Modem Reports",
-      "shortDesc": "Stops NLP model downloads and telephony anomaly reports.",
-      "detailedInfo": "Applies 2 sticky overrides: textclassifier/model_download_manager_enabled=false and telephony/is_telephony_anomaly_report_enabled=false.",
-      "impactNote": "Fewer background jobs; text selection, calls, and VoWiFi stay intact.",
-      "revertNote": "Toggle off to clear both overrides.",
+      "title": "Cut TextClassifier ML Downloads + Modem Anomalies (4 Flags)",
+      "shortDesc": "Stops NLP model downloads, APN/modem anomaly reports, and widens connection timeout.",
+      "detailedInfo": "Applies 4 sticky overrides: textclassifier/model_download_manager_enabled=false, telephony/is_telephony_anomaly_report_enabled=false, telephony/anomaly_apn_config_enabled=false, and telephony/anomaly_network_connecting_timeout=300000.",
+      "impactNote": "Fewer background jobs and network reports; text selection, calls, 4G/5G, and VoWiFi remain intact.",
+      "revertNote": "Disabling runs clear_override on all 4 flags.",
       "warningNote": ""
     },
     "autofill_classification": {
@@ -1300,11 +1300,12 @@
       "revertNote": "Toggle off to run clear_override media media_metrics_mode."
     },
     "odp_telemetry_kill_switch": {
-      "title": "Close Residual On-Device Personalization (7 Flags)",
-      "shortDesc": "Turns off eligibility tasks, shared isolated process, key fetches, and remaining ODP/FCP logging.",
-      "detailedInfo": "Applies 7 sticky false overrides under on_device_personalization: odp_background_jobs_logging_enabled, fcp_enable_background_jobs_logging, odp_enable_client_error_logging, fcp_enable_client_error_logging, enable_eligibility_task, enable_background_encryption_key_fetch, and shared_isolated_process_feature_enabled.",
-      "impactNote": "Stops ad personalization jobs, shared isolated process, and auxiliary logs without affecting Play Services.",
-      "revertNote": "Disabling runs clear_override on all 7 flags."
+      "title": "Close Residual On-Device Personalization (9 Flags)",
+      "shortDesc": "Stops eligibility, isolated process, key fetches, periodic scheduling, and ODP/FCP logging.",
+      "detailedInfo": "Applies 9 sticky overrides under on_device_personalization: odp_background_jobs_logging_enabled=false, fcp_enable_background_jobs_logging=false, odp_enable_client_error_logging=false, fcp_enable_client_error_logging=false, enable_eligibility_task=false, enable_background_encryption_key_fetch=false, shared_isolated_process_feature_enabled=false, default_scheduling_period_secs=86400, and encryption_key_fetch_period_seconds=604800.",
+      "impactNote": "Stops ad personalization jobs, shared isolated process, frequent polling, and auxiliary logs without affecting Play Services.",
+      "revertNote": "Disabling runs clear_override on all 9 flags.",
+      "warningNote": ""
     },
     "wifi_bugreport_storage_maint": {
       "title": "Smart Idle Flash 4 h (UFS)",
@@ -1321,6 +1322,30 @@
       "impactNote": "Fewer idle wakeups and disk writes; steps keep counting in larger batches.",
       "revertNote": "Toggle off to restore set-delay 300 and set-record-delay 30.",
       "warningNote": ""
+    },
+    "am_profiler_throttle": {
+      "title": "Throttle ActivityManager PSS Profiling & Sweeps (3×)",
+      "shortDesc": "Cuts PSS (/proc/smaps) scans, CPU checks, and idle service retention by 3×.",
+      "detailedInfo": "Configures 9 constants live-verified in dumpsys activity settings via global.activity_manager_constants (full_pss_min_interval=3600000, full_pss_lowered_interval=900000, memory_info_throttle_time=600000, power_check_interval=900000, usage_stats_interaction_interval_post_s=1800000, service_usage_interaction_time_post_s=30000, gc_min_interval=120000, content_provider_retain_time=10000, service_max_inactivity=900000). Survives reboots.",
+      "impactNote": "Less wasted CPU in system_server and faster release of idle services. Leaves max_cached_processes and cgroup v2 freezer untouched (zero conflict with miui_sptm, greezer, fpsgo, or TurboSched v2).",
+      "revertNote": "Disabling deletes global.activity_manager_constants and restores all 9 stock defaults immediately.",
+      "warningNote": ""
+    },
+    "bt_params_cloud_off": {
+      "title": "Block Bluetooth Params Cloud Sync",
+      "shortDesc": "Stops Xiaomi Bluetooth cloud parameter sync (DEX reader verified).",
+      "detailedInfo": "Sets global.0#MiuiBluetoothParamsConfigService=0 (verified DEX reader in com.xiaomi.bluetooth). Prevents unnecessary Bluetooth cloud checks. Re-applied after reboot.",
+      "impactNote": "Zero impact on audio, calls, earbuds, or Bluetooth controllers.",
+      "revertNote": "Re-enable (value 1).",
+      "warningNote": ""
+    },
+    "bt_third_party_l2cap_off": {
+      "title": "Disable 3rd-Party Headset Popups & L2CAP Telemetry",
+      "shortDesc": "Turns off Xiaomi hooks for third-party headsets and proprietary L2CAP reporting (2 keys).",
+      "detailedInfo": "Sets secure.THIRD_PARTY_HEADSET_ENABLE=0 and secure.SUPPORT_REPORT_BATTERY_L2CAP_FOR_ROM=0 (DEX readers confirmed in com.xiaomi.bluetooth). Survives reboots.",
+      "impactNote": "Audio, microphone, and standard HFP headset battery reporting continue working normally.",
+      "revertNote": "Disabling restores value 1 on both keys.",
+      "warningNote": "Disables: Xiaomi third-party headset popups and proprietary L2CAP telemetry (standard audio & HFP battery intact)"
     }
   },
   "profiles": {
@@ -2216,6 +2241,131 @@
       "name": "Device Diagnostics (AOSP)",
       "whatItDoes": "Factory/hardware diagnostics system tool (non-UID1000 appId).",
       "ecosystemWarning": "Safe to suspend or remove; no boot dependencies or daily impact."
+    },
+    "com.xiaomi.mtb": {
+      "name": "Xiaomi ModemTestBox",
+      "whatItDoes": "Internal factory laboratory tool for modem testing.",
+      "ecosystemWarning": "None; calls, 4G/5G, and Wi-Fi work normally."
+    },
+    "com.mediatek.miravision.ui": {
+      "name": "MediaTek MiraVision Legacy",
+      "whatItDoes": "Legacy MediaTek color settings UI (HyperOS uses DisplayFeature).",
+      "ecosystemWarning": "None; native HyperOS display color modes stay intact."
+    },
+    "com.android.bluetoothmidiservice": {
+      "name": "Bluetooth MIDI Service",
+      "whatItDoes": "Support for wireless Bluetooth MIDI musical instruments.",
+      "ecosystemWarning": "Only removes musical MIDI; headphones and gamepads work normally."
+    },
+    "com.google.android.onetimeinitializer": {
+      "name": "Google OneTime Initializer",
+      "whatItDoes": "One-time setup helper used only after first boot.",
+      "ecosystemWarning": "None after initial device setup."
+    },
+    "com.android.virtualization.terminal": {
+      "name": "Linux VM Terminal (AVF)",
+      "whatItDoes": "Experimental Linux terminal app powered by Android Virtualization Framework.",
+      "ecosystemWarning": "None unless you use the built-in Linux VM."
+    },
+    "com.mediatek.display.pqtuningbridge": {
+      "name": "MediaTek PQ Tuning Bridge",
+      "whatItDoes": "Factory picture-quality (PQ) tuning bridge.",
+      "ecosystemWarning": "None in daily display usage."
+    },
+    "com.android.apps.tag": {
+      "name": "Legacy NFC Tags (Tag)",
+      "whatItDoes": "Old AOSP viewer for plain-text NFC tags.",
+      "ecosystemWarning": "Does not affect Google Wallet, contactless payments, or modern NFC apps."
+    },
+    "com.android.htmlviewer": {
+      "name": "System HTML Viewer",
+      "whatItDoes": "Basic preinstalled viewer for local HTML files.",
+      "ecosystemWarning": "None when using a normal browser (Chrome/Brave/Firefox)."
+    },
+    "com.android.simappdialog": {
+      "name": "SIM Promo Dialog",
+      "whatItDoes": "Carrier popup prompting to install carrier apps after inserting a SIM.",
+      "ecosystemWarning": "Does not affect calls, SMS, or mobile data."
+    },
+    "com.google.android.hotspot2.osulogin": {
+      "name": "Passpoint / Hotspot 2.0 Login",
+      "whatItDoes": "Passpoint onboarding client for commercial Wi-Fi networks.",
+      "ecosystemWarning": "Does not affect regular Wi-Fi or standard captive portals."
+    },
+    "com.mediatek.atci.service": {
+      "name": "MediaTek ATCI Service",
+      "whatItDoes": "MediaTek factory AT-command testing service (sharedUser=system).",
+      "ecosystemWarning": "MTK factory test service (sharedUser=system). Freezes safely on HyperOS 4; on older MTK ROMs it may affect USB diagnostics."
+    },
+    "com.android.chrome": {
+      "name": "Google Chrome",
+      "whatItDoes": "Preinstalled Google web browser.",
+      "ecosystemWarning": "Breaks: Google Chrome (install Brave/Firefox/Edge first; separate WebView stays intact)."
+    },
+    "com.google.android.apps.docs": {
+      "name": "Google Drive",
+      "whatItDoes": "Google cloud storage and document viewer app.",
+      "ecosystemWarning": "Breaks: official Google Drive app (reinstallable from Play Store)."
+    },
+    "com.google.android.gm": {
+      "name": "Gmail",
+      "whatItDoes": "Preinstalled official Gmail client.",
+      "ecosystemWarning": "Breaks: official Gmail app (reinstallable from Play Store)."
+    },
+    "com.google.android.apps.maps": {
+      "name": "Google Maps",
+      "whatItDoes": "Official Google maps and GPS navigation app.",
+      "ecosystemWarning": "Breaks: official Google Maps app (reinstallable from Play Store)."
+    },
+    "com.google.android.googlequicksearchbox": {
+      "name": "Google App / Search",
+      "whatItDoes": "Google Search, Discover feed, and Assistant / Gemini voice host.",
+      "ecosystemWarning": "Breaks: Google Search bar, voice Assistant/Gemini, and Circle to Search."
+    },
+    "com.google.android.tts": {
+      "name": "Speech Services by Google (TTS)",
+      "whatItDoes": "Text-to-speech engine used by navigation, readers, and accessibility.",
+      "ecosystemWarning": "Breaks: read-aloud, spoken navigation prompts, and voice accessibility."
+    },
+    "com.android.calllogbackup": {
+      "name": "Call Log Backup",
+      "whatItDoes": "Automatically backs up call history to your Google account.",
+      "ecosystemWarning": "Breaks: automatic call history backup to Google Drive."
+    },
+    "com.miui.backup": {
+      "name": "HyperOS Local Backup",
+      "whatItDoes": "Built-in Xiaomi local backup and restore tool.",
+      "ecosystemWarning": "Breaks: local 'Back up and restore' inside Xiaomi Settings."
+    },
+    "com.mediatek.voicecommand": {
+      "name": "MediaTek Voice Command",
+      "whatItDoes": "Proprietary local MediaTek voice command recognition.",
+      "ecosystemWarning": "Breaks: local MediaTek voice commands for camera and calls."
+    },
+    "com.mediatek.voiceunlock": {
+      "name": "MediaTek Voice Unlock",
+      "whatItDoes": "Legacy MediaTek voiceprint unlock module.",
+      "ecosystemWarning": "Breaks: legacy MediaTek voice unlock feature."
+    },
+    "com.android.pacprocessor": {
+      "name": "PAC Proxy Processor",
+      "whatItDoes": "Evaluates automatic proxy (PAC) scripts on managed networks.",
+      "ecosystemWarning": "Breaks: automatic PAC proxy scripts on corporate or campus Wi-Fi."
+    },
+    "com.android.proxyhandler": {
+      "name": "HTTP Proxy Handler",
+      "whatItDoes": "Manages manually configured HTTP proxy settings on Wi-Fi.",
+      "ecosystemWarning": "Breaks: manual HTTP proxy configuration on Wi-Fi networks."
+    },
+    "com.android.providers.calendar": {
+      "name": "Calendar Storage",
+      "whatItDoes": "Central event provider for calendar apps (causes periodic wakeups).",
+      "ecosystemWarning": "Breaks: event database for ALL calendar apps on the phone."
+    },
+    "com.miui.autoui.ext": {
+      "name": "AutoUI Split-Screen Extension",
+      "whatItDoes": "HyperOS extension adapting app layouts in split-screen and floating windows.",
+      "ecosystemWarning": "Breaks: automatic layout adaptation in split-screen / floating windows."
     }
   }
 }

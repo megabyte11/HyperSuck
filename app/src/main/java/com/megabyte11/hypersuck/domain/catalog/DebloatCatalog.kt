@@ -431,6 +431,76 @@ object DebloatCatalog {
             whatItDoes = "Cliente heredado OMA DM para mensajes automáticos de configuración APN.",
             ecosystemWarning = "Ninguno; los APN ya configurados se conservan."
         ),
+        DebloatEntry(
+            packageName = "com.xiaomi.mtb",
+            name = "ModemTestBox Xiaomi",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Herramienta interna de laboratorio para pruebas de módem en fábrica.",
+            ecosystemWarning = "Ninguno; llamadas, 4G/5G y Wi-Fi funcionan normal."
+        ),
+        DebloatEntry(
+            packageName = "com.mediatek.miravision.ui",
+            name = "MiraVision Legacy (MediaTek)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Interfaz antigua de color MediaTek (HyperOS gestiona pantalla con DisplayFeature).",
+            ecosystemWarning = "Ninguno; los modos de color nativos de HyperOS siguen intactos."
+        ),
+        DebloatEntry(
+            packageName = "com.android.bluetoothmidiservice",
+            name = "Bluetooth MIDI Service",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Soporte para instrumentos musicales MIDI inalámbricos por Bluetooth.",
+            ecosystemWarning = "Solo quita MIDI musical; audífonos y mandos Bluetooth siguen igual."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.onetimeinitializer",
+            name = "Google OneTime Initializer",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Asistente de un solo uso ejecutado solo tras el primer encendido del equipo.",
+            ecosystemWarning = "Ninguno tras la configuración inicial."
+        ),
+        DebloatEntry(
+            packageName = "com.android.virtualization.terminal",
+            name = "Terminal VM Linux (AVF)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Aplicación experimental de terminal Linux basada en Android Virtualization Framework.",
+            ecosystemWarning = "Ninguno si no usas la máquina virtual Linux integrada."
+        ),
+        DebloatEntry(
+            packageName = "com.mediatek.display.pqtuningbridge",
+            name = "MediaTek PQ Tuning Bridge",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Puente de calibración de calidad de imagen (PQ) usado en fábrica.",
+            ecosystemWarning = "Ninguno en el uso diario de pantalla."
+        ),
+        DebloatEntry(
+            packageName = "com.android.apps.tag",
+            name = "Etiquetas NFC Legacy (Tag)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Visor AOSP antiguo para etiquetas NFC de texto plano.",
+            ecosystemWarning = "No afecta Google Wallet, pagos sin contacto ni lectura NFC de apps modernas."
+        ),
+        DebloatEntry(
+            packageName = "com.android.htmlviewer",
+            name = "Visor HTML del Sistema",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Visor básico de archivos HTML locales preinstalado en Android.",
+            ecosystemWarning = "Ninguno usando un navegador normal (Chrome/Brave/Firefox)."
+        ),
+        DebloatEntry(
+            packageName = "com.android.simappdialog",
+            name = "Diálogo Promocional SIM",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Ventana emergente de operadores para instalar su app al insertar una SIM.",
+            ecosystemWarning = "No afecta llamadas, SMS ni datos móviles."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.hotspot2.osulogin",
+            name = "Passpoint / Hotspot 2.0 Login",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Portal de suscripción automática Passpoint para redes Wi-Fi comerciales.",
+            ecosystemWarning = "No afecta Wi-Fi normal ni portales cautivos estándar."
+        ),
 
         // ==================== YELLOW · OPTIONAL / ECOSYSTEM (72 PACKAGES) ====================
         DebloatEntry(
@@ -937,6 +1007,111 @@ object DebloatCatalog {
             whatItDoes = "Estándar chino de autenticación biométrica (Alipay / ecosistemas CN).",
             ecosystemWarning = "Rompe: huella digital en Alipay y apps financieras chinas."
         ),
+        DebloatEntry(
+            packageName = "com.mediatek.atci.service",
+            name = "MediaTek ATCI Service",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Servicio de comandos AT de pruebas de fábrica MediaTek (sharedUser=system).",
+            ecosystemWarning = "Servicio de pruebas de fábrica MTK (sharedUser=system). En HyperOS 4 se congela sin riesgo; en ROMs MTK antiguas puede afectar diagnósticos USB."
+        ),
+        DebloatEntry(
+            packageName = "com.android.chrome",
+            name = "Google Chrome",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Navegador web preinstalado de Google.",
+            ecosystemWarning = "Rompe: Google Chrome (instala Brave/Firefox/Edge antes; WebView separado sigue intacto)."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.apps.docs",
+            name = "Google Drive",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "App de almacenamiento en la nube y visor de documentos de Google.",
+            ecosystemWarning = "Rompe: app oficial de Google Drive (reinstalable desde Play Store)."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.gm",
+            name = "Gmail",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Cliente oficial de correo Gmail preinstalado.",
+            ecosystemWarning = "Rompe: app oficial de Gmail (reinstalable desde Play Store)."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.apps.maps",
+            name = "Google Maps",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "App oficial de mapas y navegación GPS de Google.",
+            ecosystemWarning = "Rompe: app oficial de Google Maps (reinstalable desde Play Store)."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.googlequicksearchbox",
+            name = "App de Google / Buscador",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Buscador de Google, feed Discover y host del Asistente / Gemini por voz.",
+            ecosystemWarning = "Rompe: barra de búsqueda Google, Asistente/Gemini por voz y Circle to Search."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.tts",
+            name = "Síntesis de Voz Google (TTS)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Motor de texto a voz usado por navegación, lectores y accesibilidad.",
+            ecosystemWarning = "Rompe: lectura de texto en voz alta, indicaciones habladas y accesibilidad por voz."
+        ),
+        DebloatEntry(
+            packageName = "com.android.calllogbackup",
+            name = "Respaldo de Registro de Llamadas",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Copia automáticamente el historial de llamadas en tu cuenta Google.",
+            ecosystemWarning = "Rompe: copia de seguridad automática del historial de llamadas en Google Drive."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.backup",
+            name = "Copia de Seguridad Local HyperOS",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Herramienta integrada de respaldo y restauración local de Xiaomi.",
+            ecosystemWarning = "Rompe: 'Hacer copia de seguridad y restaurar' local en Ajustes de Xiaomi."
+        ),
+        DebloatEntry(
+            packageName = "com.mediatek.voicecommand",
+            name = "Comandos de Voz MediaTek",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Reconocimiento local de comandos de voz propietario de MediaTek.",
+            ecosystemWarning = "Rompe: comandos de voz locales de MediaTek en cámara y llamadas."
+        ),
+        DebloatEntry(
+            packageName = "com.mediatek.voiceunlock",
+            name = "Desbloqueo por Voz MediaTek",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Módulo heredado de desbloqueo mediante huella vocal MediaTek.",
+            ecosystemWarning = "Rompe: desbloqueo legacy por reconocimiento de voz de MediaTek."
+        ),
+        DebloatEntry(
+            packageName = "com.android.pacprocessor",
+            name = "Procesador Proxy PAC",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Evalúa scripts automáticos de proxy (PAC) en redes gestionadas.",
+            ecosystemWarning = "Rompe: scripts automáticos de proxy PAC en redes Wi-Fi corporativas o universitarias."
+        ),
+        DebloatEntry(
+            packageName = "com.android.proxyhandler",
+            name = "Gestor de Proxy HTTP",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Administra conexiones de proxy HTTP configuradas manualmente en Wi-Fi.",
+            ecosystemWarning = "Rompe: configuración manual de proxy HTTP en redes Wi-Fi."
+        ),
+        DebloatEntry(
+            packageName = "com.android.providers.calendar",
+            name = "Almacenamiento de Calendario",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Proveedor central de eventos para apps de calendario (genera wakeups periódicos).",
+            ecosystemWarning = "Rompe: base de datos de eventos para TODAS las apps de calendario del teléfono."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.autoui.ext",
+            name = "AutoUI Pantalla Dividida",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Extensión de HyperOS para adaptar interfaces en pantalla dividida y ventanas.",
+            ecosystemWarning = "Rompe: adaptación automática de diseño en pantalla dividida / ventana flotante."
+        ),
 
         // ==================== RED · EXPERT UNLOCK / SYSTEM CRITICAL (16 PACKAGES) ====================
         DebloatEntry(
@@ -1096,7 +1271,20 @@ object DebloatCatalog {
                 "com.android.bluetooth",
                 "com.google.android.bluetooth",
                 "com.android.privatespace",
-                "com.google.android.gms.supervision"
+                "com.google.android.gms.supervision",
+                "com.novatek.novavis",
+                "com.android.ons",
+                "com.android.mms.service",
+                "com.xiaomi.phone",
+                "com.android.contacts",
+                "com.android.mms",
+                "com.android.cellbroadcastservice",
+                "com.google.android.cellbroadcastreceiver",
+                "com.android.cellbroadcastreceiver",
+                "com.android.emergency",
+                "com.google.android.captiveportallogin",
+                "com.google.android.appsearch.apk",
+                "com.android.virtualmachine.res"
             )
         ).toSet()
 

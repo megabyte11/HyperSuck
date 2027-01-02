@@ -51,7 +51,15 @@ class OptimizationRepository(
             "fcp_enable_client_error_logging" to "false",
             "enable_eligibility_task" to "false",
             "enable_background_encryption_key_fetch" to "false",
-            "shared_isolated_process_feature_enabled" to "false"
+            "shared_isolated_process_feature_enabled" to "false",
+            "default_scheduling_period_secs" to "86400",
+            "encryption_key_fetch_period_seconds" to "604800"
+        )
+
+        private val TELEPHONY_ANOMALY_FLAGS = listOf(
+            "is_telephony_anomaly_report_enabled" to "false",
+            "anomaly_apn_config_enabled" to "false",
+            "anomaly_network_connecting_timeout" to "300000"
         )
 
         private val SAFETY_CENTER_FLAGS = listOf(
@@ -108,7 +116,8 @@ class OptimizationRepository(
             "global" to "angle_gl_driver_selection_pkgs",
             "global" to "angle_gl_driver_selection_values",
             "global" to "isExternalRamOn",
-            "system" to "locked_apps"
+            "system" to "locked_apps",
+            "secure" to "SUPPORT_REPORT_BATTERY_L2CAP_FOR_ROM"
         )
     }
 
@@ -240,6 +249,12 @@ class OptimizationRepository(
                 "safety_center_telemetry_off" -> SAFETY_CENTER_FLAGS.all { (k, v) ->
                     dcoMap["privacy/$k"] == v
                 }
+                "textclassifier_telephony_off" ->
+                    dcoMap["textclassifier/model_download_manager_enabled"] == "false" &&
+                        TELEPHONY_ANOMALY_FLAGS.all { (k, v) -> dcoMap["telephony/$k"] == v }
+                "bt_third_party_l2cap_off" ->
+                    secureMap["THIRD_PARTY_HEADSET_ENABLE"] == "0" &&
+                        secureMap["SUPPORT_REPORT_BATTERY_L2CAP_FOR_ROM"] == "0"
                 "wifi_bugreport_storage_maint" ->
                     dcoMap["storage_native_boot/smart_idle_maint_period"] == "240"
                 else -> current == t.optimizedValue
@@ -321,6 +336,8 @@ class OptimizationRepository(
                 after != tweak.optimizedValue
             tweak.id == "dropbox_max_files_100" && !enableOptimized ->
                 after.isEmpty() || after == tweak.defaultValue
+            tweak.id == "am_profiler_throttle" && !enableOptimized ->
+                after.isEmpty() || after == tweak.defaultValue
             else -> after == target
         }
         if (verified) {
@@ -339,6 +356,8 @@ class OptimizationRepository(
                     "if [ \"\$(settings get secure content_capture_enabled)\" = \"0\" ] && cmd content_capture get default-service-enabled 0 2>/dev/null | grep -q '^false'; then echo 0; else echo 1; fi"
                 "screensaver_off" ->
                     "if [ \"\$(settings get secure screensaver_enabled)\" = \"0\" ] && [ \"\$(settings get secure screensaver_activate_on_dock)\" = \"0\" ]; then echo 0; else echo 1; fi"
+                "bt_third_party_l2cap_off" ->
+                    "if [ \"\$(settings get secure THIRD_PARTY_HEADSET_ENABLE)\" = \"0\" ] && [ \"\$(settings get secure SUPPORT_REPORT_BATTERY_L2CAP_FOR_ROM)\" = \"0\" ]; then echo 0; else echo 1; fi"
                 else -> "settings get secure ${t.key}"
             }
             TweakBackend.SETTINGS_SYSTEM -> when (t.id) {
@@ -491,6 +510,9 @@ class OptimizationRepository(
         SAFETY_CENTER_FLAGS.forEach { (flag, _) ->
             sb.appendLine("cmd device_config clear_override privacy $flag 2>/dev/null")
         }
+        TELEPHONY_ANOMALY_FLAGS.forEach { (flag, _) ->
+            sb.appendLine("cmd device_config clear_override telephony $flag 2>/dev/null")
+        }
         listOf(
             "interaction_jank_monitor" to "enabled",
             "latency_tracker" to "enabled",
@@ -498,7 +520,6 @@ class OptimizationRepository(
             "statsd_java" to "include_certificate_hash",
             "autofill" to "android.service.autofill.autofill_w_metrics",
             "textclassifier" to "model_download_manager_enabled",
-            "telephony" to "is_telephony_anomaly_report_enabled",
             "app_hibernation" to "app_hibernation_targets_pre_s_apps",
             "connectivity" to "dhcp_rapid_commit_enabled",
             "connectivity" to "dhcp_init_reboot_enabled",
@@ -701,11 +722,17 @@ class OptimizationRepository(
                 }
             }
             "textclassifier_telephony_off" -> {
-                if (enableOptimized) {
-                    sb.appendLine("cmd device_config override telephony is_telephony_anomaly_report_enabled false")
-                } else {
-                    sb.appendLine("cmd device_config clear_override telephony is_telephony_anomaly_report_enabled")
+                TELEPHONY_ANOMALY_FLAGS.forEach { (flag, optVal) ->
+                    if (enableOptimized) {
+                        sb.appendLine("cmd device_config override telephony $flag '$optVal'")
+                    } else {
+                        sb.appendLine("cmd device_config clear_override telephony $flag")
+                    }
                 }
+            }
+            "bt_third_party_l2cap_off" -> {
+                val v = if (enableOptimized) "0" else "1"
+                sb.appendLine("settings put secure SUPPORT_REPORT_BATTERY_L2CAP_FOR_ROM $v")
             }
             "wifi_ra_min_lft_180" -> {
                 if (enableOptimized) {
@@ -755,7 +782,7 @@ class OptimizationRepository(
         val escaped = value.replace("'", "'\\''")
         return when (tweak.backend) {
             TweakBackend.SETTINGS_GLOBAL -> {
-                if (tweak.id == "dropbox_max_files_100" && !enableOptimized) {
+                if ((tweak.id == "dropbox_max_files_100" || tweak.id == "am_profiler_throttle") && !enableOptimized) {
                     "settings delete global ${tweak.key}"
                 } else {
                     "settings put global ${tweak.key} '$escaped'"

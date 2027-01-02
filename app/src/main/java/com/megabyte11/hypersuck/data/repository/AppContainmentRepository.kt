@@ -485,6 +485,7 @@ class AppContainmentRepository(
         val cmd = when (level) {
             ContainmentLevel.FREE -> buildString {
                 appendLine("cmd app_hibernation set-state $p false 2>/dev/null")
+                appendLine("cmd app_hibernation set-state --global $p false 2>/dev/null")
                 appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND allow")
                 appendLine("cmd appops set $p RUN_IN_BACKGROUND allow")
                 appendLine("cmd appops set $p 10008 allow 2>/dev/null")
@@ -500,6 +501,7 @@ class AppContainmentRepository(
             ContainmentLevel.ON_DEMAND_RARE -> buildString {
                 // Keep cached apps warm in RAM so cgroup v2 freezer & Xiaomi greezer freeze them at 0% CPU without cold-start battery spikes
                 appendLine("cmd app_hibernation set-state $p false 2>/dev/null")
+                appendLine("cmd app_hibernation set-state --global $p false 2>/dev/null")
                 appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore")
                 appendLine("cmd appops set $p RUN_IN_BACKGROUND ignore")
                 if (!item.isGame) {
@@ -512,6 +514,7 @@ class AppContainmentRepository(
 
             ContainmentLevel.STRICT_RESTRICTED -> buildString {
                 appendLine("cmd app_hibernation set-state $p false 2>/dev/null")
+                appendLine("cmd app_hibernation set-state --global $p false 2>/dev/null")
                 appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore")
                 appendLine("cmd appops set $p RUN_IN_BACKGROUND ignore")
                 appendLine("cmd appops set $p 10008 ignore 2>/dev/null")
@@ -530,6 +533,7 @@ class AppContainmentRepository(
             ContainmentLevel.HIBERNATED -> buildString {
                 if (!item.isProtectedCritical && !item.isGame && !item.isSystem) {
                     appendLine("cmd app_hibernation set-state $p true 2>/dev/null")
+                    appendLine("cmd app_hibernation set-state --global $p true 2>/dev/null")
                     appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND ignore")
                     appendLine("cmd appops set $p RUN_IN_BACKGROUND ignore")
                     appendLine("cmd appops set $p 10008 ignore 2>/dev/null")
@@ -674,6 +678,7 @@ class AppContainmentRepository(
             val p = item.packageName
             val uid = runCatching { context.packageManager.getApplicationInfo(p, 0).uid }.getOrDefault(-1)
             sb.appendLine("cmd app_hibernation set-state $p false 2>/dev/null")
+            sb.appendLine("cmd app_hibernation set-state --global $p false 2>/dev/null")
             sb.appendLine("cmd appops set $p RUN_ANY_IN_BACKGROUND allow 2>/dev/null")
             sb.appendLine("cmd appops set $p RUN_IN_BACKGROUND allow 2>/dev/null")
             sb.appendLine("cmd appops set $p 10008 allow 2>/dev/null")

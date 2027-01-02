@@ -226,6 +226,36 @@ object VerifiedTweaksCatalog {
             warningNote = "Afecta: llamadas manos libres HFP en relojes Xiaomi (audífonos y mandos siguen intactos)",
             includeInMasterProfile = false
         ),
+        TweakItem(
+            id = "bt_params_cloud_off",
+            title = "Bloquear Sync Cloud Parámetros Bluetooth",
+            shortDesc = "Detiene la sincronización cloud de parámetros Bluetooth de Xiaomi (lector DEX verificado).",
+            detailedInfo = "Apaga global.0#MiuiBluetoothParamsConfigService=0 (lector DEX verificado en com.xiaomi.bluetooth). Evita consultas cloud innecesarias del servicio Bluetooth. Se re-aplica tras reinicio.",
+            impactNote = "Cero impacto en audio, llamadas, audífonos o mandos Bluetooth.",
+            revertNote = "Activar nuevamente (valor 1).",
+            category = TweakCategory.BLE_ECOSYSTEM,
+            backend = TweakBackend.SETTINGS_GLOBAL,
+            key = "0#MiuiBluetoothParamsConfigService",
+            optimizedValue = "0",
+            defaultValue = "1",
+            resetsOnReboot = true,
+            includeInMasterProfile = true
+        ),
+        TweakItem(
+            id = "bt_third_party_l2cap_off",
+            title = "Apagar Popups Audífonos 3.º y Telemetría L2CAP",
+            shortDesc = "Desactiva ganchos Xiaomi para audífonos de terceros y reporte L2CAP propietario (2 claves).",
+            detailedInfo = "Pone secure.THIRD_PARTY_HEADSET_ENABLE=0 y secure.SUPPORT_REPORT_BATTERY_L2CAP_FOR_ROM=0 (lectores DEX confirmados en com.xiaomi.bluetooth). Sobrevive reinicios.",
+            impactNote = "Audio, micrófono y nivel de batería HFP estándar de tus audífonos siguen funcionando normal.",
+            revertNote = "Desactivar vuelve a poner 1 en ambas claves.",
+            category = TweakCategory.BLE_ECOSYSTEM,
+            backend = TweakBackend.SETTINGS_SECURE,
+            key = "THIRD_PARTY_HEADSET_ENABLE",
+            optimizedValue = "0",
+            defaultValue = "1",
+            warningNote = "Quita: popups Xiaomi de audífonos de terceros y telemetría L2CAP (audio y batería HFP estándar intactos)",
+            includeInMasterProfile = false
+        ),
 
         // ==================== 2. NETWORK, RADIO & DNS ====================
         TweakItem(
@@ -436,11 +466,11 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "odp_telemetry_kill_switch",
-            title = "Cierre Residual On-Device Personalization (7 Flags)",
-            shortDesc = "Apaga tareas de elegibilidad, proceso aislado, descarga de llaves y logging ODP/FCP restantes.",
-            detailedInfo = "Aplica 7 overrides sticky en false sobre on_device_personalization: odp_background_jobs_logging_enabled, fcp_enable_background_jobs_logging, odp_enable_client_error_logging, fcp_enable_client_error_logging, enable_eligibility_task, enable_background_encryption_key_fetch y shared_isolated_process_feature_enabled.",
-            impactNote = "Elimina jobs, proceso aislado compartido y registros auxiliares de personalización publicitaria sin afectar Play Services.",
-            revertNote = "Desactivar ejecuta clear_override en los 7 flags.",
+            title = "Cierre Residual On-Device Personalization (9 Flags)",
+            shortDesc = "Apaga elegibilidad, proceso aislado, descarga de llaves, agenda/llaves periódicas y logging ODP/FCP.",
+            detailedInfo = "Aplica 9 overrides sticky sobre on_device_personalization: odp_background_jobs_logging_enabled=false, fcp_enable_background_jobs_logging=false, odp_enable_client_error_logging=false, fcp_enable_client_error_logging=false, enable_eligibility_task=false, enable_background_encryption_key_fetch=false, shared_isolated_process_feature_enabled=false, default_scheduling_period_secs=86400 y encryption_key_fetch_period_seconds=604800.",
+            impactNote = "Elimina jobs, proceso aislado compartido, consultas frecuentes y logs auxiliares de personalización publicitaria sin afectar Play Services.",
+            revertNote = "Desactivar ejecuta clear_override en los 9 flags.",
             category = TweakCategory.TELEMETRY_AI,
             backend = TweakBackend.DEVICE_CONFIG_OVERRIDE,
             namespace = "on_device_personalization",
@@ -532,11 +562,11 @@ object VerifiedTweaksCatalog {
         ),
         TweakItem(
             id = "textclassifier_telephony_off",
-            title = "Cortar Descargas ML TextClassifier + Anomalías Módem",
-            shortDesc = "Detiene descarga de modelos NLP multilingües y reportes internos de telefonía.",
-            detailedInfo = "Aplica 2 overrides sticky: textclassifier/model_download_manager_enabled=false y telephony/is_telephony_anomaly_report_enabled=false.",
-            impactNote = "Menos trabajos en 2.º plano y menos tráfico oculto; selección de texto, llamadas y VoWiFi siguen intactos.",
-            revertNote = "Desactivar ejecuta clear_override en ambos flags.",
+            title = "Cortar Descargas ML TextClassifier + Anomalías Módem (4 Flags)",
+            shortDesc = "Detiene descarga de modelos NLP, anomalías APN/módem y espacia timeouts de conexión.",
+            detailedInfo = "Aplica 4 overrides sticky: textclassifier/model_download_manager_enabled=false, telephony/is_telephony_anomaly_report_enabled=false, telephony/anomaly_apn_config_enabled=false y telephony/anomaly_network_connecting_timeout=300000.",
+            impactNote = "Menos trabajos en 2.º plano y menos reportes de red; selección de texto, llamadas, 4G/5G y VoWiFi siguen intactos.",
+            revertNote = "Desactivar ejecuta clear_override en los 4 flags.",
             category = TweakCategory.TELEMETRY_AI,
             backend = TweakBackend.DEVICE_CONFIG_OVERRIDE,
             namespace = "textclassifier",
@@ -1076,6 +1106,21 @@ object VerifiedTweaksCatalog {
             key = "app_hibernation_targets_pre_s_apps",
             optimizedValue = "true",
             defaultValue = "false"
+        ),
+        TweakItem(
+            id = "am_profiler_throttle",
+            title = "Espaciar Perfilado PSS y Barridos de ActivityManager (3×)",
+            shortDesc = "Reduce 3× escaneos PSS (/proc/smaps), chequeos CPU y retención de servicios inactivos.",
+            detailedInfo = "Configura 9 constantes verificadas en vivo en dumpsys activity settings vía global.activity_manager_constants (full_pss_min_interval=3600000, full_pss_lowered_interval=900000, memory_info_throttle_time=600000, power_check_interval=900000, usage_stats_interaction_interval_post_s=1800000, service_usage_interaction_time_post_s=30000, gc_min_interval=120000, content_provider_retain_time=10000, service_max_inactivity=900000). Sobrevive reinicios.",
+            impactNote = "Menos CPU desperdiciada en system_server y liberación más rápida de servicios inactivos. No toca max_cached_processes ni cgroup v2 freezer (0 conflicto con miui_sptm, greezer, fpsgo o TurboSched v2).",
+            revertNote = "Desactivar elimina global.activity_manager_constants y restaura las 9 constantes stock al instante.",
+            category = TweakCategory.ANDROID_ENGINE,
+            backend = TweakBackend.SETTINGS_GLOBAL,
+            key = "activity_manager_constants",
+            optimizedValue = "full_pss_min_interval=3600000,full_pss_lowered_interval=900000,memory_info_throttle_time=600000,power_check_interval=900000,usage_stats_interaction_interval_post_s=1800000,service_usage_interaction_time_post_s=30000,gc_min_interval=120000,content_provider_retain_time=10000,service_max_inactivity=900000",
+            defaultValue = "",
+            resetsOnReboot = false,
+            includeInMasterProfile = true
         ),
         TweakItem(
             id = "batterystats_throttle",
