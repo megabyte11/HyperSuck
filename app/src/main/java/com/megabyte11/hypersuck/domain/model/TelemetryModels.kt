@@ -46,7 +46,12 @@ data class DeviceTelemetry(
     val turboSchedActive: Boolean = false,
     val greezerActive: Boolean = false,
     val smartPowerActive: Boolean = false,
-    val extraDimEnabled: Boolean = false
+    val extraDimEnabled: Boolean = false,
+    val dataTotalGb: Float = 0f,
+    val dataFreeGb: Float = 0f,
+    val storageAppsGb: Float = 0f,
+    val storageMediaGb: Float = 0f,
+    val storageOtherGb: Float = 0f
 ) {
     val memUsedPercent: Int
         get() = if (memTotalMb > 0) (((memTotalMb - memAvailableMb) * 100f) / memTotalMb).toInt() else 0
@@ -85,7 +90,8 @@ data class PendingJobEntry(
     val packageName: String,
     val jobCount: Int,
     val appLabel: String = "",
-    val isSystemApp: Boolean = false
+    val isSystemApp: Boolean = false,
+    val isBackgroundRestricted: Boolean = false
 )
 
 data class BackgroundAuditReport(

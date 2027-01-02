@@ -338,6 +338,8 @@ class OptimizationRepository(
                 after.isEmpty() || after == tweak.defaultValue
             tweak.id == "am_profiler_throttle" && !enableOptimized ->
                 after.isEmpty() || after == tweak.defaultValue
+            tweak.id in setOf("app_ops_settle_fast", "battery_saver_hardened") && !enableOptimized ->
+                after.isEmpty() || after == tweak.defaultValue
             else -> after == target
         }
         if (verified) {
@@ -782,7 +784,7 @@ class OptimizationRepository(
         val escaped = value.replace("'", "'\\''")
         return when (tweak.backend) {
             TweakBackend.SETTINGS_GLOBAL -> {
-                if ((tweak.id == "dropbox_max_files_100" || tweak.id == "am_profiler_throttle") && !enableOptimized) {
+                if (tweak.id in setOf("dropbox_max_files_100", "am_profiler_throttle", "app_ops_settle_fast", "battery_saver_hardened") && !enableOptimized) {
                     "settings delete global ${tweak.key}"
                 } else {
                     "settings put global ${tweak.key} '$escaped'"

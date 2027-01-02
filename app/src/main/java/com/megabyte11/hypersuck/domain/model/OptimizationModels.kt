@@ -140,7 +140,9 @@ data class AppContainmentItem(
     val isAutoStartBlocked: Boolean = false,
     val isTotalNetBlocked: Boolean = false,
     val isSensorsIdle: Boolean = false,
-    val isPrivacyHardened: Boolean = false
+    val isPrivacyHardened: Boolean = false,
+    val isForegroundServiceBlocked: Boolean = false,
+    val pendingJobCount: Int = 0
 )
 
 data class GameEntry(

@@ -1178,6 +1178,37 @@ object VerifiedTweaksCatalog {
             optimizedValue = "removed",
             defaultValue = "whitelisted",
             resetsOnReboot = true
+        ),
+        TweakItem(
+            id = "app_ops_settle_fast",
+            title = "Acortar Gracia de Permisos en Fondo (AppOps)",
+            shortDesc = "Reduce 3 s el margen extra de permisos al cerrar apps (5 s → 2 s).",
+            detailedInfo = "Configura global.app_ops_constants (top_state_settle_time=2000,fg_service_state_settle_time=2000,bg_state_settle_time=500). Verificado en vivo en dumpsys appops (+5s/+5s/+1s → +2s/+2s/+500ms). Sobrevive reinicios.",
+            impactNote = "Cierra antes el acceso residual a cámara, ubicación y sensores al salir de una app, sin cortar apps en uso.",
+            revertNote = "Desactivar elimina global.app_ops_constants y restaura los tiempos stock.",
+            category = TweakCategory.ANDROID_ENGINE,
+            backend = TweakBackend.SETTINGS_GLOBAL,
+            key = "app_ops_constants",
+            optimizedValue = "top_state_settle_time=2000,fg_service_state_settle_time=2000,bg_state_settle_time=500",
+            defaultValue = "",
+            resetsOnReboot = false,
+            includeInMasterProfile = true
+        ),
+        TweakItem(
+            id = "battery_saver_hardened",
+            title = "Reforzar Modo Ahorro de Batería",
+            shortDesc = "Al activar Ahorro de batería pausa hotword de voz y mantiene Data Saver.",
+            detailedInfo = "Configura global.battery_saver_constants (soundtrigger_mode=1,datasaver_disabled=false,advertise_is_enabled=true). Verificado en vivo en dumpsys power (Battery saver policy). Solo actúa mientras el Ahorro de batería está encendido.",
+            impactNote = "Mayor ahorro cuando enciendes el Ahorro de batería del sistema. No afecta uso normal.",
+            revertNote = "Desactivar elimina global.battery_saver_constants y vuelve a la política stock.",
+            category = TweakCategory.ANDROID_ENGINE,
+            backend = TweakBackend.SETTINGS_GLOBAL,
+            key = "battery_saver_constants",
+            optimizedValue = "soundtrigger_mode=1,datasaver_disabled=false,advertise_is_enabled=true",
+            defaultValue = "",
+            resetsOnReboot = false,
+            warningNote = "Solo aplica con Ahorro de batería activo: pausa la escucha por voz ('Hey Google') y aplica Data Saver.",
+            includeInMasterProfile = false
         )
     )
 

@@ -64,8 +64,18 @@ class SystemTelemetryRepository(
             echo "SWAP_TOTAL=${'$'}(grep -m1 'SwapTotal:' /proc/meminfo | awk '{print ${'$'}2}')"
             echo "SWAP_FREE=${'$'}(grep -m1 'SwapFree:' /proc/meminfo | awk '{print ${'$'}2}')"
             echo "SERVICES=${'$'}(dumpsys activity services | grep -c 'ServiceRecord{')"
-            echo "UFS_LAT=${'$'}(dumpsys diskstats | grep -m1 'Latency:' | sed 's/.*Latency: //;s/ms.*//')"
-            echo "DATA_FREE=${'$'}(dumpsys diskstats | grep -m1 'Data-Free:' | sed 's/.*= //;s/%.*//')"
+            _DS=${'$'}(dumpsys diskstats 2>/dev/null | head -n 18)
+            echo "UFS_LAT=${'$'}(echo "${'$'}_DS" | grep -m1 'Latency:' | sed 's/.*Latency: //;s/ms.*//')"
+            echo "DATA_FREE=${'$'}(echo "${'$'}_DS" | grep -m1 'Data-Free:' | sed 's/.*= //;s/%.*//')"
+            echo "DATA_FREE_K=${'$'}(echo "${'$'}_DS" | grep -m1 'Data-Free:' | sed 's/.*: //;s/K .*//')"
+            echo "DATA_TOTAL_K=${'$'}(echo "${'$'}_DS" | grep -m1 'Data-Free:' | sed 's/.* \/ //;s/K .*//')"
+            echo "APP_B=${'$'}(echo "${'$'}_DS" | grep -m1 '^App Size:' | awk '{print ${'$'}3}')"
+            echo "APPDATA_B=${'$'}(echo "${'$'}_DS" | grep -m1 '^App Data Size:' | awk '{print ${'$'}4}')"
+            echo "APPCACHE_B=${'$'}(echo "${'$'}_DS" | grep -m1 '^App Cache Size:' | awk '{print ${'$'}4}')"
+            echo "PHOTOS_B=${'$'}(echo "${'$'}_DS" | grep -m1 '^Photos Size:' | awk '{print ${'$'}3}')"
+            echo "VIDEOS_B=${'$'}(echo "${'$'}_DS" | grep -m1 '^Videos Size:' | awk '{print ${'$'}3}')"
+            echo "AUDIO_B=${'$'}(echo "${'$'}_DS" | grep -m1 '^Audio Size:' | awk '{print ${'$'}3}')"
+            echo "DL_B=${'$'}(echo "${'$'}_DS" | grep -m1 '^Downloads Size:' | awk '{print ${'$'}3}')"
             echo "SOH=${'$'}(settings get secure pc_sec_user0_ui_soh)"
             echo "EXT_RAM=${'$'}(settings get global isExternalRamOn)"
             echo "AUTOSYNC=${'$'}(dumpsys content | grep -m1 'Auto sync:' | sed 's/.*u0=//;s/ .*//')"
@@ -79,6 +89,8 @@ class SystemTelemetryRepository(
             echo "SOC=${'$'}(getprop ro.soc.model)"
             echo "SOC_FB=${'$'}(getprop ro.board.platform)"
             echo "GPU=${'$'}(dumpsys SurfaceFlinger 2>/dev/null | grep -m1 'GLES:' | sed 's/.*GLES: *[^,]*, *//;s/,.*//')"
+            echo "UFS_SPEC=${'$'}(cat /sys/devices/platform/soc/*.ufshc/spec_version /sys/class/scsi_host/*/spec_version /sys/block/sda/device/spec_version 2>/dev/null | head -n1)"
+            echo "UFS_PROP=${'$'}(getprop ro.boot.ufs)"
             echo "STORAGE=${'$'}(getprop ro.boot.boot_devices | grep -qiE 'ufs' && echo UFS || { getprop ro.boot.bootdevice | grep -qi emmc && echo eMMC || echo UFS; })"
             echo "REFRESH_MODE=${'$'}(_sf=${'$'}(settings get system is_smart_fps); if [ \"${'$'}_sf\" = \"0\" ]; then echo 1; else echo 0; fi)"
             echo "USER_REFRESH=${'$'}(_ur=${'$'}(settings get system user_refresh_rate); if [ -n \"${'$'}_ur\" ] && [ \"${'$'}_ur\" != \"null\" ]; then echo \"${'$'}_ur\"; else settings get secure miui_refresh_rate; fi)"
@@ -107,6 +119,29 @@ class SystemTelemetryRepository(
             .mapNotNull { it.toIntOrNull()?.div(1000) }
             .filter { it > 0 }
         val psiIoAvg10 = map["PSI_IO"]?.trim()?.toFloatOrNull() ?: -1f
+        val dataTotalGb = (map["DATA_TOTAL_K"]?.trim()?.toLongOrNull() ?: 0L) / 1048576f
+        val dataFreeGb = (map["DATA_FREE_K"]?.trim()?.toLongOrNull() ?: 0L) / 1048576f
+        val usedGb = (dataTotalGb - dataFreeGb).coerceAtLeast(0f)
+        val rawAppsGb = ((map["APP_B"]?.trim()?.toLongOrNull() ?: 0L) +
+            (map["APPDATA_B"]?.trim()?.toLongOrNull() ?: 0L) +
+            (map["APPCACHE_B"]?.trim()?.toLongOrNull() ?: 0L)) / 1073741824f
+        val rawMediaGb = ((map["PHOTOS_B"]?.trim()?.toLongOrNull() ?: 0L) +
+            (map["VIDEOS_B"]?.trim()?.toLongOrNull() ?: 0L) +
+            (map["AUDIO_B"]?.trim()?.toLongOrNull() ?: 0L) +
+            (map["DL_B"]?.trim()?.toLongOrNull() ?: 0L)) / 1073741824f
+        val storageAppsGb = rawAppsGb.coerceAtMost(usedGb)
+        val storageMediaGb = rawMediaGb.coerceAtMost((usedGb - storageAppsGb).coerceAtLeast(0f))
+        val storageOtherGb = (usedGb - storageAppsGb - storageMediaGb).coerceAtLeast(0f)
+
+        val ufsSpec = map["UFS_SPEC"].orEmpty().ifBlank { map["UFS_PROP"].orEmpty() }.lowercase()
+        val resolvedStorageType = when {
+            ufsSpec.contains("0400") || ufsSpec.startsWith("4.0") || ufsSpec == "400" -> "UFS 4.0"
+            ufsSpec.contains("0310") || ufsSpec.startsWith("3.1") || ufsSpec == "310" -> "UFS 3.1"
+            ufsSpec.contains("0300") || ufsSpec.startsWith("3.0") || ufsSpec == "300" -> "UFS 3.0"
+            ufsSpec.contains("0220") || ufsSpec.startsWith("2.2") || ufsSpec == "220" -> "UFS 2.2"
+            ufsSpec.contains("0210") || ufsSpec.startsWith("2.1") || ufsSpec == "210" -> "UFS 2.1"
+            else -> map["STORAGE"].orEmpty().ifBlank { "UFS" }
+        }
 
         return DeviceTelemetry(
             deviceModel = marketName,
@@ -135,7 +170,7 @@ class SystemTelemetryRepository(
             thermalHeadroom30s = map["HEADROOM"]?.trim()?.toFloatOrNull() ?: -1f,
             socName = map["SOC"].orEmpty().ifBlank { map["SOC_FB"].orEmpty() },
             gpuName = map["GPU"].orEmpty(),
-            storageType = map["STORAGE"].orEmpty().ifBlank { "UFS" },
+            storageType = resolvedStorageType,
             refreshRateMode = map["REFRESH_MODE"]?.toIntOrNull() ?: 0,
             userRefreshRate = map["USER_REFRESH"]?.toIntOrNull() ?: 120,
             restrictBackgroundEnabled = map["RESTRICT_BG"] == "1",
@@ -146,7 +181,12 @@ class SystemTelemetryRepository(
             turboSchedActive = map["TURBO_ON"] == "1",
             greezerActive = map["GREEZER_ON"] == "1",
             smartPowerActive = map["SMARTPWR_ON"] == "1",
-            extraDimEnabled = map["EXTRA_DIM"] == "1"
+            extraDimEnabled = map["EXTRA_DIM"] == "1",
+            dataTotalGb = dataTotalGb,
+            dataFreeGb = dataFreeGb,
+            storageAppsGb = storageAppsGb,
+            storageMediaGb = storageMediaGb,
+            storageOtherGb = storageOtherGb
         )
     }
 
@@ -154,7 +194,7 @@ class SystemTelemetryRepository(
         val script = """
             echo "APF_VER=${'$'}(dumpsys network_stack 2>/dev/null | grep -m1 -oE 'apfVersionSupported:?[[:space:]]*[0-9]+' | grep -oE '[0-9]+')"
             echo "HZ_LIST=${'$'}(dumpsys display 2>/dev/null | grep -m1 'mSupportedRefreshRates=' | sed 's/.*\[//;s/\].*//')"
-            echo "HAS_SSRU=${'$'}(service check ssru 2>/dev/null | grep -q 'not found' && echo 0 || echo 1)"
+            echo "HAS_SSRU=${'$'}(dumpsys ssru 2>/dev/null | grep -m1 '^Switch:' | grep -q '1' && echo 1 || echo 0)"
             echo "HAS_STEP=${'$'}(service check miui_step_counter_service 2>/dev/null | grep -q 'not found' && echo 0 || echo 1)"
             echo "HAS_DROP=${'$'}(grep -q 'perf\.drop_caches' /system/etc/selinux/plat_property_contexts 2>/dev/null && echo 1 || echo 0)"
             echo "HAS_PK=${'$'}(dumpsys activity service com.miui.powerkeeper/.statemachine.PowerStateMachineService 2>/dev/null | grep -q 'fpsconfig mPrivGames=' && echo 1 || echo 0)"
@@ -339,6 +379,21 @@ class SystemTelemetryRepository(
             }
         }
 
+        val topJobPkgs = jobCounts.entries.sortedByDescending { it.value }.take(30).map { it.key }
+        val restrictedJobPkgs = if (topJobPkgs.isNotEmpty()) {
+            val probe = topJobPkgs.joinToString("\n") { p ->
+                "echo \"$p|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)\""
+            }
+            shell.exec(probe).stdout.lineSequence()
+                .filter { it.contains("|") }
+                .mapNotNull { line ->
+                    val pkg = line.substringBefore("|").trim()
+                    val mode = line.substringAfter("|").trim()
+                    if (mode == "ignore" || mode == "deny") pkg else null
+                }
+                .toSet()
+        } else emptySet()
+
         val jobs = jobCounts.entries
             .map { (pkg, cnt) ->
                 val (label, isSys) = resolveAppMeta(pkg)
@@ -346,7 +401,8 @@ class SystemTelemetryRepository(
                     packageName = pkg,
                     jobCount = cnt,
                     appLabel = label,
-                    isSystemApp = isSys
+                    isSystemApp = isSys,
+                    isBackgroundRestricted = pkg in restrictedJobPkgs
                 )
             }
             .sortedByDescending { it.jobCount }
@@ -357,6 +413,35 @@ class SystemTelemetryRepository(
             pendingJobs = jobs,
             auditedAtMs = System.currentTimeMillis()
         )
+    }
+
+    suspend fun cancelPackageJobs(packageName: String): Boolean {
+        val res = shell.exec("cmd jobscheduler cancel -u 0 $packageName")
+        return res.isSuccess
+    }
+
+    suspend fun containAndClearJobs(packageName: String): Boolean {
+        val cmd = """
+            cmd jobscheduler cancel -u 0 $packageName 2>/dev/null
+            am set-standby-bucket $packageName restricted 2>/dev/null
+            cmd appops set $packageName RUN_ANY_IN_BACKGROUND ignore 2>/dev/null
+            cmd appops set $packageName RUN_IN_BACKGROUND ignore 2>/dev/null
+            am force-stop $packageName 2>/dev/null
+        """.trimIndent()
+        return shell.exec(cmd).isSuccess
+    }
+
+    suspend fun cleanSafePendingJobs(jobs: List<PendingJobEntry>): Int {
+        val targets = jobs.filter { job ->
+            !job.isSystemApp &&
+                !job.isBackgroundRestricted &&
+                job.packageName !in com.megabyte11.hypersuck.domain.catalog.DebloatCatalog.CRITICAL_BOOTLOOP_PACKAGES &&
+                job.packageName !in AppContainmentRepository.PROTECTED_CRITICAL_PACKAGES
+        }
+        if (targets.isEmpty()) return 0
+        val cmd = targets.joinToString("\n") { "cmd jobscheduler cancel -u 0 ${it.packageName} 2>/dev/null" }
+        shell.exec(cmd)
+        return targets.size
     }
 
     private fun extractJobPackageName(jobLine: String): String {

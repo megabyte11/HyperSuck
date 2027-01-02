@@ -51,6 +51,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -58,6 +59,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.megabyte11.hypersuck.R
 import com.megabyte11.hypersuck.core.i18n.LocalStrings
 import com.megabyte11.hypersuck.core.i18n.tr
 import com.megabyte11.hypersuck.domain.model.InfoDialogContent
@@ -330,6 +332,38 @@ fun MetricTile(
             }
         }
     }
+}
+
+/**
+ * Optional mascot drawable slots that fall back gracefully until the user drops
+ * custom PNGs (`mascot_maid.png`, `mascot_gaming.png`, `mascot_warning.png`) into `res/drawable/`.
+ */
+enum class MascotVariant(val resourceName: String, @DrawableRes val fallbackRes: Int) {
+    MAID("mascot_maid", R.drawable.mascot_working),
+    GAMING("mascot_gaming", R.drawable.mascot_optimizing),
+    WARNING("mascot_warning", R.drawable.mascot_shizuku_idle)
+}
+
+@Composable
+fun OptionalMascotSlot(
+    variant: MascotVariant,
+    slotLabel: String,
+    size: Dp = 74.dp,
+    accent: Color = ObsidianColors.CyanNeon,
+    animateFloat: Boolean = true
+) {
+    val context = LocalContext.current
+    val resId = remember(variant) {
+        val id = context.resources.getIdentifier(variant.resourceName, "drawable", context.packageName)
+        if (id != 0) id else variant.fallbackRes
+    }
+    MascotSlot(
+        drawableRes = resId,
+        slotLabel = slotLabel,
+        size = size,
+        accent = accent,
+        animateFloat = animateFloat
+    )
 }
 
 /**

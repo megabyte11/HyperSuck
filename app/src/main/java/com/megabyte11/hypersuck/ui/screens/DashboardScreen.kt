@@ -16,7 +16,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -28,6 +27,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -37,12 +38,15 @@ import com.megabyte11.hypersuck.R
 import com.megabyte11.hypersuck.core.i18n.LocalStrings
 import com.megabyte11.hypersuck.core.i18n.tr
 import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
+import com.megabyte11.hypersuck.data.repository.AppContainmentRepository
+import com.megabyte11.hypersuck.domain.catalog.DebloatCatalog
 import com.megabyte11.hypersuck.domain.catalog.QuickProfilesCatalog
 import com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog
 import com.megabyte11.hypersuck.domain.model.InfoDialogContent
 import com.megabyte11.hypersuck.domain.model.QuickProfile
 import com.megabyte11.hypersuck.ui.components.*
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
+import com.megabyte11.hypersuck.ui.theme.TabularMetricStyle
 import com.megabyte11.hypersuck.ui.viewmodel.MainUiState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -58,6 +62,9 @@ fun DashboardScreen(
     onRestoreBackup: () -> Unit,
     onRestoreFullSystemAndApps: () -> Unit,
     onRunBackgroundAudit: () -> Unit,
+    onCancelPendingJob: (String, String) -> Unit,
+    onContainPendingJobApp: (String, String) -> Unit,
+    onCleanSafePendingJobs: () -> Unit,
     onOpenBatteryTracker: () -> Unit,
     onOpenRunningServicesRam: () -> Unit,
     onDismissUpdate: () -> Unit,
@@ -80,7 +87,7 @@ fun DashboardScreen(
     var selectedChartMetric by remember { mutableStateOf(ChartMetric.RAM) }
     var showFullRestoreConfirm by remember { mutableStateOf(false) }
     var showUpdateNotesSheet by remember { mutableStateOf(false) }
-    var showHwStrip by remember { mutableStateOf(false) }
+    var showTelemetrySheet by remember { mutableStateOf(false) }
 
     val tempColor = when {
         tel.batteryTempC <= 0f -> ObsidianColors.TextMuted
@@ -100,7 +107,7 @@ fun DashboardScreen(
             .fillMaxSize()
             .padding(horizontal = 16.dp),
         contentPadding = PaddingValues(top = 12.dp, bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // ==================== NEW GITHUB RELEASE BANNER ====================
         state.availableUpdate?.let { upd ->
@@ -113,7 +120,7 @@ fun DashboardScreen(
                         MascotSlot(
                             drawableRes = R.drawable.mascot_update,
                             slotLabel = tr("upd_mascot_label"),
-                            size = 82.dp,
+                            size = 76.dp,
                             accent = ObsidianColors.EmeraldCool
                         )
                         Spacer(Modifier.width(12.dp))
@@ -181,7 +188,7 @@ fun DashboardScreen(
             }
         }
 
-        // ==================== HERO HUD CARD (NO CIRCULAR DIAL) ====================
+        // ==================== COMPACT HERO CARD ====================
         item {
             ObsidianGlassCard(
                 accentBorder = if (connected) ObsidianColors.CyanNeon else ObsidianColors.VioletCyber,
@@ -208,7 +215,7 @@ fun DashboardScreen(
                         MascotSlot(
                             drawableRes = mascotRes,
                             slotLabel = tr("dash_mascot"),
-                            size = 94.dp,
+                            size = 82.dp,
                             accent = when {
                                 !connected -> ObsidianColors.VioletCyber
                                 state.showCelebrationMascot -> ObsidianColors.EmeraldCool
@@ -216,7 +223,7 @@ fun DashboardScreen(
                             }
                         )
                     }
-                    Spacer(Modifier.width(14.dp))
+                    Spacer(Modifier.width(12.dp))
                     Column(modifier = Modifier.weight(1f)) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -226,6 +233,7 @@ fun DashboardScreen(
                             Text(
                                 text = if (connected) tel.deviceModel else "HyperSuck",
                                 style = MaterialTheme.typography.headlineMedium,
+                                fontSize = 20.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.weight(1f)
@@ -238,19 +246,19 @@ fun DashboardScreen(
                                     .background(ObsidianColors.EmeraldCool.copy(alpha = 0.14f))
                                     .border(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.5f), CircleShape)
                                     .clickable(onClick = onOpenBatteryTracker)
-                                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                                    .padding(horizontal = 9.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
                                     Icons.Rounded.Battery5Bar,
                                     contentDescription = tr("bat_open_btn"),
                                     tint = ObsidianColors.EmeraldCool,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(13.dp)
                                 )
                                 Spacer(Modifier.width(3.dp))
                                 Text(
                                     text = if (tel.batteryLevel > 0) "${tel.batteryLevel}% · ${tr("bat_short_label")}" else tr("bat_short_label"),
-                                    fontSize = 10.5.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = ObsidianColors.EmeraldCool,
                                     maxLines = 1
@@ -263,46 +271,36 @@ fun DashboardScreen(
                                     append("${tel.osVersion} · Android ${tel.androidVersion}")
                                     if (tel.socName.isNotBlank()) append(" · ${tel.socName}")
                                 }
-                            } else {
-                                tr("dash_tagline")
-                            },
+                            } else tr("dash_tagline"),
                             style = MaterialTheme.typography.bodySmall,
-                            color = ObsidianColors.CyanNeon
+                            color = ObsidianColors.CyanNeon,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(6.dp))
+                        val (statusText, statusColor) = when (state.shizukuStatus) {
+                            ShizukuStatus.CONNECTED -> tr("dash_shizuku_connected", state.shizukuEngineMode.label) to ObsidianColors.EmeraldCool
+                            ShizukuStatus.CONNECTING -> tr("dash_shizuku_connecting") to ObsidianColors.AmberWarn
+                            ShizukuStatus.PERMISSION_REQUIRED -> tr("dash_shizuku_perm") to ObsidianColors.AmberWarn
+                            ShizukuStatus.NOT_RUNNING -> tr("dash_shizuku_stopped") to ObsidianColors.CoralDanger
+                            ShizukuStatus.NOT_INSTALLED -> tr("dash_shizuku_missing") to ObsidianColors.CoralDanger
+                        }
                         Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(statusColor.copy(alpha = 0.15f))
+                                .border(1.dp, statusColor.copy(alpha = 0.5f), CircleShape)
+                                .padding(horizontal = 9.dp, vertical = 3.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            val (statusText, statusColor) = when (state.shizukuStatus) {
-                                ShizukuStatus.CONNECTED -> tr("dash_shizuku_connected", state.shizukuEngineMode.label) to ObsidianColors.EmeraldCool
-                                ShizukuStatus.CONNECTING -> tr("dash_shizuku_connecting") to ObsidianColors.AmberWarn
-                                ShizukuStatus.PERMISSION_REQUIRED -> tr("dash_shizuku_perm") to ObsidianColors.AmberWarn
-                                ShizukuStatus.NOT_RUNNING -> tr("dash_shizuku_stopped") to ObsidianColors.CoralDanger
-                                ShizukuStatus.NOT_INSTALLED -> tr("dash_shizuku_missing") to ObsidianColors.CoralDanger
-                            }
-                            Row(
-                                modifier = Modifier
-                                    .clip(CircleShape)
-                                    .background(statusColor.copy(alpha = 0.15f))
-                                    .border(1.dp, statusColor.copy(alpha = 0.5f), CircleShape)
-                                    .padding(horizontal = 10.dp, vertical = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                PulseDot(color = statusColor, active = connected, size = 7.dp)
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    text = statusText,
-                                    fontSize = 11.sp,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = statusColor
-                                )
-                            }
+                            PulseDot(color = statusColor, active = connected, size = 6.dp)
+                            Spacer(Modifier.width(5.dp))
+                            Text(text = statusText, fontSize = 10.5.sp, fontWeight = FontWeight.SemiBold, color = statusColor)
                         }
                     }
                 }
 
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -331,9 +329,9 @@ fun DashboardScreen(
                             ),
                             shape = RoundedCornerShape(12.dp)
                         ) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(tr("dash_audit_btn"), fontWeight = FontWeight.SemiBold, maxLines = 1)
+                            Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(17.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(tr("dash_audit_btn"), fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1)
                         }
                         OutlinedButton(
                             onClick = onDisconnectShizuku,
@@ -348,9 +346,8 @@ fun DashboardScreen(
                         }
                     }
                 }
-
                 if (connected) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(6.dp))
                     Text(
                         text = tr("dash_verified_line", activeTweaksCount, totalTweaks, if (tel.privateDnsMode == "hostname") tel.privateDnsHost else tel.privateDnsMode),
                         style = MaterialTheme.typography.bodySmall,
@@ -360,28 +357,124 @@ fun DashboardScreen(
             }
         }
 
-        // ==================== 2x2 SMART HOME METRIC TILES ====================
+        // ==================== DISEÑO 2: PERFILES 1-TOQUE PROMINENTLY AT TOP ====================
+        item {
+            ObsidianGlassCard(accentBorder = ObsidianColors.CyanNeon.copy(alpha = 0.5f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = ObsidianColors.CyanNeon, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(tr("profiles_title"), style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
+                        Text(tr("profiles_sub"), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                QuickProfilesCatalog.profiles.forEachIndexed { idx, profile ->
+                    val pText = s.profile(
+                        profile,
+                        VerifiedTweaksCatalog.visiblePostRebootIds(state.capabilities).size,
+                        VerifiedTweaksCatalog.visibleMasterIds(state.capabilities).size
+                    )
+                    val (profIcon, profAccent) = when {
+                        profile.runPostRebootCleanup && !profile.runStrictContainment -> Icons.Rounded.RestartAlt to ObsidianColors.CyanNeon
+                        profile.runStrictContainment -> Icons.Rounded.Bolt to ObsidianColors.CobaltElectric
+                        else -> Icons.Rounded.PrivacyTip to ObsidianColors.EmeraldCool
+                    }
+                    if (idx > 0) {
+                        HorizontalDivider(
+                            color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f),
+                            modifier = Modifier.padding(vertical = 6.dp)
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .tactilePressScale()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onPreviewProfile(profile) }
+                            .padding(vertical = 4.dp, horizontal = 2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LeadingIconBadge(icon = profIcon, accent = profAccent, size = 36.dp)
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = pText.name,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontSize = 13.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = pText.tagline,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Spacer(Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier
+                                .size(32.dp)
+                                .clip(CircleShape)
+                                .background(profAccent.copy(alpha = 0.16f))
+                                .border(1.dp, profAccent.copy(alpha = 0.45f), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = if (connected) Icons.Rounded.PlayArrow else Icons.Rounded.Visibility,
+                                contentDescription = tr("profiles_preview_btn"),
+                                tint = profAccent,
+                                modifier = Modifier.size(17.dp)
+                            )
+                        }
+                    }
+                }
+                HorizontalDivider(
+                    color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f),
+                    modifier = Modifier.padding(vertical = 6.dp)
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .clickable(enabled = connected && !state.isBusy) { showFullRestoreConfirm = true }
+                        .padding(vertical = 4.dp, horizontal = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    LeadingIconBadge(icon = Icons.Rounded.SettingsBackupRestore, accent = ObsidianColors.CoralDanger, size = 32.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        text = tr("dash_profile_stock_revert"),
+                        fontSize = 12.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = ObsidianColors.TextSecondary,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = ObsidianColors.TextMuted, modifier = Modifier.size(18.dp))
+                }
+            }
+        }
+
+        // ==================== 3-METRIC SENSOR STRIP (NO UFS LATENCY — LIVES IN DISCO) ====================
         item {
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                MetricTile(
-                    title = tr("tile_temp_title"),
-                    value = if (tel.batteryTempC > 0f) "${"%.1f".format(tel.batteryTempC)} °C" else "-- °C",
-                    subValue = buildString {
-                        if (tel.cpuTempC > 0f) append(s.str("tile_temp_cpu", "%.0f".format(tel.cpuTempC)))
-                        else append(s.str("tile_temp_bat", tel.batteryLevel))
-                        if (tel.thermalMarginPercent >= 0) append(" · " + s.str("tile_temp_margin", tel.thermalMarginPercent))
-                        else if (tel.cpuTempC > 0f) append(" · ${tel.batteryLevel}%")
-                    },
+                CompactSensorTile(
                     icon = Icons.Rounded.DeviceThermostat,
+                    label = tr("tile_temp_title"),
+                    value = if (tel.batteryTempC > 0f) "${"%.1f".format(tel.batteryTempC)}°C" else "--°C",
+                    sub = if (tel.cpuTempC > 0f) s.str("tile_temp_cpu", "%.0f".format(tel.cpuTempC)) else s.str("tile_temp_bat", tel.batteryLevel),
                     accent = tempColor,
                     modifier = Modifier.weight(1f),
-                    onInfoClick = {
-                        val headroomNote = if (tel.thermalMarginPercent >= 0) {
-                            s.str("tile_temp_headroom", tel.thermalMarginPercent)
-                        } else ""
+                    onClick = {
+                        val headroomNote = if (tel.thermalMarginPercent >= 0) s.str("tile_temp_headroom", tel.thermalMarginPercent) else ""
                         val zonesNote = if (tel.cpuTempC > 0f || tel.skinTempC > 0f || tel.paTempC > 0f) {
                             "\n\n" + s.str(
                                 "tile_temp_zones",
@@ -400,402 +493,69 @@ fun DashboardScreen(
                         )
                     }
                 )
-                MetricTile(
-                    title = tr("tile_ram_title"),
-                    value = if (tel.memAvailableMb > 0) "${"%.1f".format(tel.memAvailableMb / 1024f)} GB" else "-- GB",
-                    subValue = tr("tile_ram_sub", "%.1f".format(tel.swapFreeMb / 1024f)),
+                CompactSensorTile(
                     icon = Icons.Rounded.Memory,
+                    label = tr("tile_ram_title"),
+                    value = if (tel.memAvailableMb > 0) "${"%.1f".format(tel.memAvailableMb / 1024f)}G" else "--G",
+                    sub = tr("tile_ram_sub", "%.1f".format(tel.swapFreeMb / 1024f)),
                     accent = ObsidianColors.CyanNeon,
                     modifier = Modifier.weight(1f),
-                    actionHint = if (connected) tr("tile_ram_apps_hint") else null,
-                    onClick = if (connected) onOpenRunningServicesRam else null,
-                    onInfoClick = {
-                        val tot = if (tel.memTotalMb > 0) s.str("tile_ram_total_detected", (tel.memTotalMb + 512) / 1024) else s.str("tile_ram_total_fallback")
-                        onShowInfo(
-                            InfoDialogContent(
-                                title = s.str("tile_ram_info_title"),
-                                whatItDoes = s.str("tile_ram_info_body", tot),
-                                whatItAffects = s.str("tile_ram_info_affects"),
-                                howToRevert = s.str("tile_ram_info_revert")
-                            )
-                        )
-                    }
+                    onClick = if (connected) onOpenRunningServicesRam else null
                 )
-            }
-        }
-
-        item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                MetricTile(
-                    title = tr("tile_services_title"),
-                    value = if (tel.runningServicesCount > 0) "${tel.runningServicesCount}" else "--",
-                    subValue = tr("tile_services_sub"),
+                CompactSensorTile(
                     icon = Icons.Rounded.Layers,
+                    label = tr("tile_services_title"),
+                    value = if (tel.runningServicesCount > 0) "${tel.runningServicesCount}" else "--",
+                    sub = tr("tile_services_sub"),
                     accent = ObsidianColors.CobaltElectric,
                     modifier = Modifier.weight(1f),
-                    onInfoClick = {
-                        onShowInfo(
-                            InfoDialogContent(
-                                title = s.str("tile_services_info_title"),
-                                whatItDoes = s.str("tile_services_info_body"),
-                                whatItAffects = s.str("tile_services_info_affects"),
-                                howToRevert = s.str("tile_services_info_revert")
-                            )
-                        )
-                    }
-                )
-                MetricTile(
-                    title = tr("tile_latency_title", tel.storageType),
-                    value = if (tel.ufsLatencyMs >= 0) "${tel.ufsLatencyMs} ms" else "-- ms",
-                    subValue = if (tel.dataFreePercent >= 0) tr("tile_latency_free", tel.dataFreePercent) else tr("tile_latency_fallback"),
-                    icon = Icons.Rounded.Storage,
-                    accent = ObsidianColors.EmeraldCool,
-                    modifier = Modifier.weight(1f),
-                    onInfoClick = {
-                        onShowInfo(
-                            InfoDialogContent(
-                                title = s.str("tile_latency_info_title", tel.storageType),
-                                whatItDoes = s.str("tile_latency_info_body", tel.storageType),
-                                whatItAffects = s.str("tile_latency_info_affects"),
-                                howToRevert = s.str("tile_latency_info_revert")
-                            )
-                        )
-                    }
+                    onClick = { showTelemetrySheet = true }
                 )
             }
         }
 
-        // ==================== COLLAPSIBLE HARDWARE & HYPEROS ENGINE STRIP ====================
-        if (connected) {
-            item {
-                val maxGhz = tel.cpuFreqsMhz.maxOrNull()?.let { "%.2f".format(it / 1000f) } ?: "--"
-                val psiText = if (tel.psiIoAvg10 >= 0f) "${"%.1f".format(tel.psiIoAvg10)}%" else "--"
-                ObsidianGlassCard(
-                    modifier = Modifier.animateContentSize(),
-                    accentBorder = ObsidianColors.BorderSubtle.copy(alpha = 0.65f),
-                    cornerRadius = 14.dp
+        // ==================== TELEMETRÍA AVANZADA & 8 NÚCLEOS BUTTON ====================
+        item {
+            val maxGhz = tel.cpuFreqsMhz.maxOrNull()?.let { "%.2f".format(it / 1000f) } ?: "--"
+            ObsidianGlassCard(
+                accentBorder = ObsidianColors.BorderGlowCyan.copy(alpha = 0.7f),
+                cornerRadius = 15.dp,
+                onClick = { showTelemetrySheet = true }
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable { showHwStrip = !showHwStrip },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(
-                            Icons.Rounded.Speed,
-                            contentDescription = null,
-                            tint = ObsidianColors.CyanNeon,
-                            modifier = Modifier.size(16.dp)
-                        )
-                        Spacer(Modifier.width(8.dp))
+                    LeadingIconBadge(icon = Icons.Rounded.ShowChart, accent = ObsidianColors.CyanNeon, size = 38.dp)
+                    Spacer(Modifier.width(10.dp))
+                    Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = tr("hw_strip_summary", maxGhz, psiText),
-                            fontSize = 11.5.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = ObsidianColors.TextPrimary,
+                            text = tr("dash_telemetry_sheet_btn"),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontSize = 14.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
+                            overflow = TextOverflow.Ellipsis
                         )
-                        Spacer(Modifier.width(6.dp))
-                        PulseDot(
-                            color = if (tel.turboSchedActive) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted,
-                            active = tel.turboSchedActive,
-                            size = 6.dp
-                        )
-                        Spacer(Modifier.width(4.dp))
                         Text(
-                            text = tr("hw_strip_turbo"),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (tel.turboSchedActive) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        PulseDot(
-                            color = if (tel.greezerActive) ObsidianColors.CyanNeon else ObsidianColors.TextMuted,
-                            active = tel.greezerActive,
-                            size = 6.dp
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            text = tr("hw_strip_greezer"),
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (tel.greezerActive) ObsidianColors.CyanNeon else ObsidianColors.TextMuted
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Icon(
-                            imageVector = if (showHwStrip) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
-                            contentDescription = null,
-                            tint = ObsidianColors.TextSecondary,
-                            modifier = Modifier.size(18.dp)
+                            text = tr("dash_telemetry_sheet_sub", maxGhz, state.telemetryHistory.size),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ObsidianColors.TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
-                    AnimatedVisibility(
-                        visible = showHwStrip,
-                        enter = expandVertically(spring(dampingRatio = 0.85f, stiffness = 380f)) + fadeIn(),
-                        exit = shrinkVertically() + fadeOut()
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(top = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            HorizontalDivider(color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f))
-                            if (tel.cpuFreqsMhz.isNotEmpty()) {
-                                Text(
-                                    tr("hw_strip_cores"),
-                                    fontSize = 10.5.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ObsidianColors.CyanNeon
-                                )
-                                val rows = tel.cpuFreqsMhz.chunked(4)
-                                rows.forEachIndexed { rowIdx, chunk ->
-                                    Row(
-                                        modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                                    ) {
-                                        chunk.forEachIndexed { colIdx, mhz ->
-                                            val coreIdx = rowIdx * 4 + colIdx
-                                            Column(
-                                                modifier = Modifier
-                                                    .weight(1f)
-                                                    .clip(RoundedCornerShape(8.dp))
-                                                    .background(ObsidianColors.BgDeep.copy(alpha = 0.72f))
-                                                    .border(0.75.dp, ObsidianColors.BorderSubtle.copy(alpha = 0.4f), RoundedCornerShape(8.dp))
-                                                    .padding(vertical = 5.dp, horizontal = 4.dp),
-                                                horizontalAlignment = Alignment.CenterHorizontally
-                                            ) {
-                                                Text("C$coreIdx", fontSize = 9.sp, color = ObsidianColors.TextMuted)
-                                                Text(
-                                                    text = "${"%.2f".format(mhz / 1000f)}G",
-                                                    fontSize = 11.sp,
-                                                    fontWeight = FontWeight.Bold,
-                                                    color = ObsidianColors.TextPrimary
-                                                )
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                StatusPill(
-                                    label = tr("hw_strip_zone_cpu", if (tel.cpuTempC > 0f) "%.1f".format(tel.cpuTempC) else "--"),
-                                    accent = ObsidianColors.AmberWarn
-                                )
-                                StatusPill(
-                                    label = tr("hw_strip_zone_skin", if (tel.skinTempC > 0f) "%.1f".format(tel.skinTempC) else "--"),
-                                    accent = ObsidianColors.EmeraldCool
-                                )
-                                StatusPill(
-                                    label = tr("hw_strip_zone_pa", if (tel.paTempC > 0f) "%.1f".format(tel.paTempC) else "--"),
-                                    accent = ObsidianColors.VioletCyber
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                StatusPill(
-                                    label = tr("hw_strip_engine_state", "TurboSched v2", if (tel.turboSchedActive) tr("active") else tr("inactive")),
-                                    accent = if (tel.turboSchedActive) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted
-                                )
-                                StatusPill(
-                                    label = tr("hw_strip_engine_state", "SmartPower", if (tel.smartPowerActive) tr("active") else tr("inactive")),
-                                    accent = if (tel.smartPowerActive) ObsidianColors.CyanNeon else ObsidianColors.TextMuted
-                                )
-                            }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp)
-                            ) {
-                                StatusPill(
-                                    label = "APF v${state.capabilities.apfVersion}",
-                                    accent = if (state.capabilities.supportsApfV6Offloads) ObsidianColors.EmeraldCool else ObsidianColors.TextSecondary
-                                )
-                                if (state.capabilities.hasSsruService) {
-                                    StatusPill(
-                                        label = "SSRU",
-                                        accent = ObsidianColors.AmberWarn
-                                    )
-                                }
-                                if (state.capabilities.hasStepCounterService) {
-                                    StatusPill(
-                                        label = "StepCounter",
-                                        accent = ObsidianColors.CobaltElectric
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // ==================== SMART HOME GLOWING TELEMETRY CHART ====================
-        item {
-            ObsidianGlassCard(accentBorder = ObsidianColors.BorderGlowCyan) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        val metricLabel = when (selectedChartMetric) {
-                            ChartMetric.RAM -> tr("chart_metric_ram")
-                            ChartMetric.TEMP -> tr("chart_metric_temp")
-                            ChartMetric.SERVICES -> tr("chart_metric_services")
-                        }
-                        Text(tr("chart_title"), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            text = if (state.liveAutoAuditEnabled)
-                                tr("chart_sub_on", metricLabel)
-                            else
-                                tr("chart_sub_off"),
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    FilterChip(
-                        selected = state.liveAutoAuditEnabled,
-                        onClick = onToggleLiveAudit,
-                        leadingIcon = {
-                            PulseDot(
-                                color = if (state.liveAutoAuditEnabled) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted,
-                                active = state.liveAutoAuditEnabled,
-                                size = 6.dp
-                            )
-                        },
-                        label = {
-                            Text(
-                                text = if (state.liveAutoAuditEnabled) tr("chart_chip_on") else tr("chart_chip_off"),
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
+                    PulseDot(
+                        color = if (state.liveAutoAuditEnabled && connected) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted,
+                        active = state.liveAutoAuditEnabled && connected,
+                        size = 7.dp
                     )
-                    InfoIconButton(onClick = {
-                        onShowInfo(
-                            InfoDialogContent(
-                                title = s.str("chart_info_title"),
-                                whatItDoes = s.str("chart_info_body"),
-                                whatItAffects = s.str("chart_info_affects"),
-                                howToRevert = s.str("chart_info_revert")
-                            )
-                        )
-                    })
-                }
-                Spacer(Modifier.height(10.dp))
-                ObsidianSegmentedBar(
-                    options = listOf(
-                        SegmentOption(ChartMetric.RAM, tr("chart_metric_ram"), Icons.Rounded.Memory, ObsidianColors.CyanNeon),
-                        SegmentOption(ChartMetric.TEMP, tr("chart_metric_temp"), Icons.Rounded.Thermostat, ObsidianColors.AmberWarn),
-                        SegmentOption(ChartMetric.SERVICES, tr("chart_metric_services"), Icons.Rounded.Layers, ObsidianColors.VioletCyber)
-                    ),
-                    selected = selectedChartMetric,
-                    onSelect = { selectedChartMetric = it },
-                    compact = true
-                )
-                Spacer(Modifier.height(8.dp))
-                TelemetryAreaChart(
-                    samples = state.telemetryHistory,
-                    metric = selectedChartMetric
-                )
-            }
-        }
-
-        // ==================== UNIFIED QUICK PROFILES CARD ====================
-        item {
-            ObsidianGlassCard(accentBorder = ObsidianColors.CyanNeon.copy(alpha = 0.42f)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, tint = ObsidianColors.CyanNeon, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(tr("profiles_title"), style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
-                        Text(tr("profiles_sub"), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-                Spacer(Modifier.height(10.dp))
-                QuickProfilesCatalog.profiles.forEachIndexed { idx, profile ->
-                    val pText = s.profile(
-                        profile,
-                        VerifiedTweaksCatalog.visiblePostRebootIds(state.capabilities).size,
-                        VerifiedTweaksCatalog.visibleMasterIds(state.capabilities).size
-                    )
-                    val (profIcon, profAccent) = when {
-                        profile.runPostRebootCleanup && !profile.runStrictContainment -> Icons.Rounded.RestartAlt to ObsidianColors.CyanNeon
-                        profile.runStrictContainment -> Icons.Rounded.Bolt to ObsidianColors.CobaltElectric
-                        else -> Icons.Rounded.PrivacyTip to ObsidianColors.EmeraldCool
-                    }
-                    if (idx > 0) {
-                        HorizontalDivider(
-                            color = ObsidianColors.BorderSubtle.copy(alpha = 0.35f),
-                            modifier = Modifier.padding(vertical = 8.dp)
-                        )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .tactilePressScale()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onPreviewProfile(profile) }
-                            .padding(vertical = 4.dp, horizontal = 2.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        LeadingIconBadge(icon = profIcon, accent = profAccent, size = 38.dp)
-                        Spacer(Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = pText.name,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontSize = 14.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = pText.badge,
-                                fontSize = 10.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = profAccent,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = pText.tagline,
-                                style = MaterialTheme.typography.bodySmall,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .clip(CircleShape)
-                                .background(profAccent.copy(alpha = 0.16f))
-                                .border(1.dp, profAccent.copy(alpha = 0.45f), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = if (connected) Icons.Rounded.PlayArrow else Icons.Rounded.Visibility,
-                                contentDescription = tr("profiles_preview_btn"),
-                                tint = profAccent,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                    }
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = ObsidianColors.CyanNeon, modifier = Modifier.size(20.dp))
                 }
             }
         }
 
-        // ==================== LIVE WAKEUPS, SYNCS & JOBS AUDITOR ====================
+        // ==================== LIVE WAKEUPS (PRESERVED) + INTERACTIVE PENDING JOBS ====================
         item {
             val audit = state.backgroundAudit
             var auditFilter by remember { mutableStateOf("USER") }
@@ -807,6 +567,14 @@ fun DashboardScreen(
             }
             val filteredJobs = remember(audit.pendingJobs, auditFilter) {
                 if (auditFilter == "USER") audit.pendingJobs.filter { !it.isSystemApp } else audit.pendingJobs
+            }
+            val safeJobTargetsCount = remember(audit.pendingJobs) {
+                audit.pendingJobs.count { job ->
+                    !job.isSystemApp &&
+                        !job.isBackgroundRestricted &&
+                        job.packageName !in DebloatCatalog.CRITICAL_BOOTLOOP_PACKAGES &&
+                        job.packageName !in AppContainmentRepository.PROTECTED_CRITICAL_PACKAGES
+                }
             }
             val shownWakeups = if (expandWakeups) filteredWakeups else filteredWakeups.take(15)
             val shownJobs = if (expandJobs) filteredJobs else filteredJobs.take(15)
@@ -826,10 +594,8 @@ fun DashboardScreen(
                         Column {
                             Text(tr("audit_title"), style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
                             Text(
-                                text = if (audit.auditedAtMs > 0L)
-                                    tr("audit_sub_done", audit.totalPeriodicSyncs)
-                                else
-                                    tr("audit_sub_idle"),
+                                text = if (audit.auditedAtMs > 0L) tr("audit_sub_done", audit.totalPeriodicSyncs)
+                                else tr("audit_sub_idle"),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = ObsidianColors.TextSecondary
                             )
@@ -943,12 +709,32 @@ fun DashboardScreen(
                         }
 
                         Spacer(Modifier.height(10.dp))
-                        Text(
-                            text = "${tr("audit_top_jobs")} (${filteredJobs.size})",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = ObsidianColors.CyanNeon
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "${tr("audit_top_jobs")} (${filteredJobs.size})",
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ObsidianColors.CyanNeon
+                            )
+                            if (safeJobTargetsCount > 0) {
+                                Text(
+                                    text = tr("audit_jobs_clean_safe", safeJobTargetsCount),
+                                    fontSize = 10.5.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = ObsidianColors.EmeraldCool,
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(8.dp))
+                                        .background(ObsidianColors.EmeraldCool.copy(alpha = 0.14f))
+                                        .border(0.8.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.45f), RoundedCornerShape(8.dp))
+                                        .clickable(enabled = connected && !state.isBusy) { onCleanSafePendingJobs() }
+                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                )
+                            }
+                        }
                         Spacer(Modifier.height(5.dp))
                         if (shownJobs.isEmpty()) {
                             Text(
@@ -958,44 +744,87 @@ fun DashboardScreen(
                             )
                         } else {
                             shownJobs.forEach { j ->
-                                Row(
+                                val isProtectedOrSys = j.isSystemApp ||
+                                    j.packageName in DebloatCatalog.CRITICAL_BOOTLOOP_PACKAGES ||
+                                    j.packageName in AppContainmentRepository.PROTECTED_CRITICAL_PACKAGES
+                                Column(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
+                                        .padding(vertical = 5.dp)
                                 ) {
-                                    RealAppIcon(
-                                        packageName = j.packageName,
-                                        fallbackIcon = if (j.isSystemApp) Icons.Rounded.Memory else Icons.Rounded.WorkHistory,
-                                        accent = ObsidianColors.CyanNeon,
-                                        size = 34.dp
-                                    )
-                                    Spacer(Modifier.width(9.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = j.appLabel.ifBlank { j.packageName },
-                                            fontSize = 12.5.sp,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = ObsidianColors.TextPrimary,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        RealAppIcon(
+                                            packageName = j.packageName,
+                                            fallbackIcon = if (j.isSystemApp) Icons.Rounded.Memory else Icons.Rounded.WorkHistory,
+                                            accent = if (j.isBackgroundRestricted) ObsidianColors.EmeraldCool else ObsidianColors.CyanNeon,
+                                            size = 34.dp
                                         )
+                                        Spacer(Modifier.width(9.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                            ) {
+                                                Text(
+                                                    text = j.appLabel.ifBlank { j.packageName },
+                                                    fontSize = 12.5.sp,
+                                                    fontWeight = FontWeight.SemiBold,
+                                                    color = ObsidianColors.TextPrimary,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis,
+                                                    modifier = Modifier.weight(1f, fill = false)
+                                                )
+                                                if (j.isBackgroundRestricted) {
+                                                    StatusPill(
+                                                        label = tr("audit_job_retained"),
+                                                        accent = ObsidianColors.EmeraldCool
+                                                    )
+                                                }
+                                            }
+                                            Text(
+                                                text = j.packageName,
+                                                fontSize = 10.sp,
+                                                color = ObsidianColors.TextMuted,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Spacer(Modifier.width(6.dp))
                                         Text(
-                                            text = j.packageName,
-                                            fontSize = 10.sp,
-                                            color = ObsidianColors.TextMuted,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis
+                                            text = tr("audit_jobs_fmt", j.jobCount),
+                                            fontSize = 11.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = ObsidianColors.CyanNeon,
+                                            maxLines = 1
                                         )
                                     }
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(
-                                        text = tr("audit_jobs_fmt", j.jobCount),
-                                        fontSize = 11.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = ObsidianColors.CyanNeon,
-                                        maxLines = 1
-                                    )
+                                    Spacer(Modifier.height(5.dp))
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 43.dp),
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        JobActionChip(
+                                            label = tr("audit_job_clear_btn"),
+                                            icon = Icons.Rounded.CleaningServices,
+                                            accent = ObsidianColors.CyanNeon,
+                                            enabled = connected && !state.isBusy,
+                                            onClick = { onCancelPendingJob(j.packageName, j.appLabel.ifBlank { j.packageName }) }
+                                        )
+                                        if (!isProtectedOrSys && !j.isBackgroundRestricted) {
+                                            JobActionChip(
+                                                label = tr("audit_job_contain_btn"),
+                                                icon = Icons.Rounded.AcUnit,
+                                                accent = ObsidianColors.AmberWarn,
+                                                enabled = connected && !state.isBusy,
+                                                onClick = { onContainPendingJobApp(j.packageName, j.appLabel.ifBlank { j.packageName }) }
+                                            )
+                                        }
+                                    }
                                 }
                             }
                             if (filteredJobs.size > 15) {
@@ -1022,10 +851,8 @@ fun DashboardScreen(
             ObsidianGlassCard(accentBorder = ObsidianColors.EmeraldCool.copy(alpha = 0.45f)) {
                 Text(tr("backup_title"), style = MaterialTheme.typography.titleMedium, fontSize = 15.sp)
                 Text(
-                    text = if (state.hasBackup)
-                        tr("backup_sub_exists", state.backupDate?.take(10) ?: "OK")
-                    else
-                        tr("backup_sub_empty"),
+                    text = if (state.hasBackup) tr("backup_sub_exists", state.backupDate?.take(10) ?: "OK")
+                    else tr("backup_sub_empty"),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(Modifier.height(10.dp))
@@ -1064,6 +891,153 @@ fun DashboardScreen(
         }
     }
 
+    // ==================== TELEMETRÍA AVANZADA & 8 NÚCLEOS BOTTOM SHEET ====================
+    if (showTelemetrySheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val psiText = if (tel.psiIoAvg10 >= 0f) "${"%.1f".format(tel.psiIoAvg10)}%" else "--"
+        ModalBottomSheet(
+            onDismissRequest = { showTelemetrySheet = false },
+            sheetState = sheetState,
+            containerColor = ObsidianColors.BgElevated,
+            dragHandle = { BottomSheetDefaults.DragHandle(color = ObsidianColors.BorderSubtle) }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp)
+                    .navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(tr("chart_title"), style = MaterialTheme.typography.titleLarge, color = ObsidianColors.CyanNeon)
+                        Text(
+                            text = if (state.liveAutoAuditEnabled) tr("chart_sub_on", when (selectedChartMetric) {
+                                ChartMetric.RAM -> tr("chart_metric_ram")
+                                ChartMetric.TEMP -> tr("chart_metric_temp")
+                                ChartMetric.SERVICES -> tr("chart_metric_services")
+                            }) else tr("chart_sub_off"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ObsidianColors.TextSecondary
+                        )
+                    }
+                    FilterChip(
+                        selected = state.liveAutoAuditEnabled,
+                        onClick = onToggleLiveAudit,
+                        leadingIcon = {
+                            PulseDot(
+                                color = if (state.liveAutoAuditEnabled) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted,
+                                active = state.liveAutoAuditEnabled,
+                                size = 6.dp
+                            )
+                        },
+                        label = {
+                            Text(
+                                text = if (state.liveAutoAuditEnabled) tr("chart_chip_on") else tr("chart_chip_off"),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
+                    )
+                }
+
+                ObsidianSegmentedBar(
+                    options = listOf(
+                        SegmentOption(ChartMetric.RAM, tr("chart_metric_ram"), Icons.Rounded.Memory, ObsidianColors.CyanNeon),
+                        SegmentOption(ChartMetric.TEMP, tr("chart_metric_temp"), Icons.Rounded.Thermostat, ObsidianColors.AmberWarn),
+                        SegmentOption(ChartMetric.SERVICES, tr("chart_metric_services"), Icons.Rounded.Layers, ObsidianColors.VioletCyber)
+                    ),
+                    selected = selectedChartMetric,
+                    onSelect = { selectedChartMetric = it },
+                    compact = true
+                )
+                TelemetryAreaChart(samples = state.telemetryHistory, metric = selectedChartMetric)
+
+                HorizontalDivider(color = ObsidianColors.BorderSubtle.copy(alpha = 0.4f))
+
+                if (tel.cpuFreqsMhz.isNotEmpty()) {
+                    Text(
+                        tr("hw_strip_cores"),
+                        fontSize = 11.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ObsidianColors.CyanNeon
+                    )
+                    tel.cpuFreqsMhz.chunked(4).forEachIndexed { rowIdx, chunk ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            chunk.forEachIndexed { colIdx, mhz ->
+                                val coreIdx = rowIdx * 4 + colIdx
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(ObsidianColors.BgDeep.copy(alpha = 0.72f))
+                                        .border(0.75.dp, ObsidianColors.BorderSubtle.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                                    horizontalAlignment = Alignment.CenterHorizontally
+                                ) {
+                                    Text("C$coreIdx", fontSize = 9.5.sp, color = ObsidianColors.TextMuted)
+                                    Text(
+                                        text = "${"%.2f".format(mhz / 1000f)}G",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = ObsidianColors.TextPrimary
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    StatusPill(tr("hw_strip_zone_cpu", if (tel.cpuTempC > 0f) "%.1f".format(tel.cpuTempC) else "--"), ObsidianColors.AmberWarn)
+                    StatusPill(tr("hw_strip_zone_skin", if (tel.skinTempC > 0f) "%.1f".format(tel.skinTempC) else "--"), ObsidianColors.EmeraldCool)
+                    StatusPill(tr("hw_strip_zone_pa", if (tel.paTempC > 0f) "%.1f".format(tel.paTempC) else "--"), ObsidianColors.VioletCyber)
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    StatusPill(
+                        tr("hw_strip_engine_state", "TurboSched v2", if (tel.turboSchedActive) tr("active") else tr("inactive")),
+                        if (tel.turboSchedActive) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted
+                    )
+                    StatusPill(
+                        tr("hw_strip_engine_state", "Greezer", if (tel.greezerActive) tr("active") else tr("inactive")),
+                        if (tel.greezerActive) ObsidianColors.CyanNeon else ObsidianColors.TextMuted
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    StatusPill(
+                        tr("hw_strip_engine_state", "SmartPower", if (tel.smartPowerActive) tr("active") else tr("inactive")),
+                        if (tel.smartPowerActive) ObsidianColors.VioletCyber else ObsidianColors.TextMuted
+                    )
+                    StatusPill("PSI I/O · $psiText", ObsidianColors.CobaltElectric)
+                    StatusPill(
+                        "APF v${state.capabilities.apfVersion}",
+                        if (state.capabilities.supportsApfV6Offloads) ObsidianColors.EmeraldCool else ObsidianColors.TextSecondary
+                    )
+                }
+            }
+        }
+    }
+
     if (showUpdateNotesSheet) {
         state.availableUpdate?.let { upd ->
             ModalBottomSheet(
@@ -1088,11 +1062,7 @@ fun DashboardScreen(
                         Column {
                             StatusPill(tr("upd_release_badge", upd.latestTag), ObsidianColors.EmeraldCool, Icons.Rounded.NewReleases)
                             Spacer(Modifier.height(4.dp))
-                            Text(
-                                text = tr("upd_sheet_title", upd.latestTag),
-                                style = MaterialTheme.typography.titleLarge,
-                                color = ObsidianColors.TextPrimary
-                            )
+                            Text(tr("upd_sheet_title", upd.latestTag), style = MaterialTheme.typography.titleLarge, color = ObsidianColors.TextPrimary)
                         }
                     }
                     Spacer(Modifier.height(12.dp))
@@ -1150,10 +1120,7 @@ fun DashboardScreen(
             containerColor = ObsidianColors.BgElevated,
             title = { Text(tr("backup_confirm_title"), color = ObsidianColors.TextPrimary) },
             text = {
-                Text(
-                    "${tr("backup_confirm_body")}\n\n${tr("backup_confirm_note")}",
-                    color = ObsidianColors.TextSecondary
-                )
+                Text("${tr("backup_confirm_body")}\n\n${tr("backup_confirm_note")}", color = ObsidianColors.TextSecondary)
             },
             confirmButton = {
                 Button(
@@ -1172,7 +1139,6 @@ fun DashboardScreen(
         )
     }
 
-    // Profile Transparency Preview BottomSheet (always explains EVERY single step before applying!)
     state.activeProfilePreview?.let { profile ->
         val pText = s.profile(
             profile,
@@ -1194,12 +1160,7 @@ fun DashboardScreen(
                 Spacer(Modifier.height(4.dp))
                 Text(pText.tagline, style = MaterialTheme.typography.bodyMedium)
                 Spacer(Modifier.height(14.dp))
-                Text(
-                    tr("profile_modal_will_do").uppercase(),
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = ObsidianColors.CyanNeon
-                )
+                Text(tr("profile_modal_will_do").uppercase(), fontSize = 11.sp, fontWeight = FontWeight.Bold, color = ObsidianColors.CyanNeon)
                 Spacer(Modifier.height(6.dp))
                 pText.whatItDoesList.forEach { line ->
                     Row(modifier = Modifier.padding(vertical = 3.dp)) {
@@ -1240,5 +1201,52 @@ fun DashboardScreen(
                 Spacer(Modifier.height(12.dp))
             }
         }
+    }
+}
+
+@Composable
+private fun CompactSensorTile(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    sub: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null
+) {
+    ObsidianGlassCard(
+        modifier = modifier,
+        accentBorder = accent.copy(alpha = 0.5f),
+        cornerRadius = 15.dp,
+        onClick = onClick
+    ) {
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.height(6.dp))
+        AnimatedMetricValue(text = value, style = TabularMetricStyle.copy(fontSize = 18.sp), color = ObsidianColors.TextPrimary)
+        Text(label, fontSize = 10.5.sp, color = ObsidianColors.TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(sub, fontSize = 9.5.sp, color = accent.copy(alpha = 0.9f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun JobActionChip(
+    label: String,
+    icon: ImageVector,
+    accent: Color,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(accent.copy(alpha = if (enabled) 0.14f else 0.06f))
+            .border(0.8.dp, accent.copy(alpha = if (enabled) 0.5f else 0.2f), RoundedCornerShape(8.dp))
+            .clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 8.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = if (enabled) accent else ObsidianColors.TextMuted, modifier = Modifier.size(12.dp))
+        Spacer(Modifier.width(4.dp))
+        Text(label, fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = if (enabled) accent else ObsidianColors.TextMuted)
     }
 }

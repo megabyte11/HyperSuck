@@ -810,6 +810,94 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         }
     }
 
+    fun toggleAppForegroundServiceBlock(item: AppContainmentItem) {
+        val block = !item.isForegroundServiceBlocked
+        runBusy(s(if (block) "vm_fg_on_busy" else "vm_fg_off_busy", item.label), celebrate = true) {
+            val updated = app.containmentRepository.toggleForegroundServiceBlock(item, block)
+            _state.update { cur ->
+                cur.copy(containmentApps = cur.containmentApps.map { if (it.packageName == updated.packageName) updated else it })
+            }
+            _snackbar.tryEmit(s(if (updated.isForegroundServiceBlocked) "vm_fg_on_done" else "vm_fg_off_done", item.label))
+        }
+    }
+
+    fun cancelAppJobs(item: AppContainmentItem) {
+        runBusy(s("vm_jobs_cancel_busy", item.label), celebrate = true) {
+            val updated = app.containmentRepository.cancelPackageJobs(item)
+            _state.update { cur ->
+                cur.copy(containmentApps = cur.containmentApps.map { if (it.packageName == updated.packageName) updated else it })
+            }
+            _snackbar.tryEmit(s("vm_jobs_cancel_done", item.label))
+        }
+    }
+
+    fun applyAppPreset(item: AppContainmentItem, preset: String) =
+        runBusy(s("vm_preset_busy", item.label), celebrate = true) {
+            val updated = app.containmentRepository.applyPreset(item, preset)
+            _state.update { cur ->
+                cur.copy(containmentApps = cur.containmentApps.map { if (it.packageName == updated.packageName) updated else it })
+            }
+            silentRefreshTelemetryOnly()
+            _snackbar.tryEmit(s("vm_preset_done", item.label))
+        }
+
+    fun uninstallUserAppFromContainment(item: AppContainmentItem) =
+        runBusy(s("vm_processing", item.label), celebrate = true) {
+            val catalogEntry = com.megabyte11.hypersuck.domain.catalog.DebloatCatalog.findEntry(item.packageName)
+            val entry = catalogEntry ?: DebloatEntry(
+                packageName = item.packageName,
+                name = item.label,
+                tier = if (item.packageName in com.megabyte11.hypersuck.domain.catalog.DebloatCatalog.CRITICAL_BOOTLOOP_PACKAGES) {
+                    DebloatTier.PROTECTED_LOCKED
+                } else {
+                    DebloatTier.CAUTION_ECOSYSTEM
+                },
+                whatItDoes = item.packageName,
+                ecosystemWarning = "",
+                isInstalled = true,
+                isCustom = true
+            )
+            val res = app.debloatRepository.removeOrNeutralize(entry, allowProtectedOverride = false)
+            val updatedApps = app.containmentRepository.loadUserAppsContainment()
+            val updatedDebloat = app.debloatRepository.loadCatalogStatus()
+            _state.update { it.copy(containmentApps = updatedApps, debloatList = updatedDebloat) }
+            silentRefreshTelemetryOnly()
+            _snackbar.tryEmit(res.message)
+        }
+
+    fun cancelPendingJob(pkg: String, label: String) =
+        runBusy(s("vm_jobs_cancel_busy", label), celebrate = true) {
+            app.telemetryRepository.cancelPackageJobs(pkg)
+            val report = app.telemetryRepository.readBackgroundAuditReport()
+            _state.update { it.copy(backgroundAudit = report) }
+            _snackbar.tryEmit(s("vm_jobs_cancel_done", label))
+        }
+
+    fun containPendingJobApp(pkg: String, label: String) =
+        runBusy(s("vm_jobs_contain_busy", label), celebrate = true) {
+            app.telemetryRepository.containAndClearJobs(pkg)
+            val report = app.telemetryRepository.readBackgroundAuditReport()
+            _state.update { it.copy(backgroundAudit = report) }
+            _snackbar.tryEmit(s("vm_jobs_contain_done", label))
+        }
+
+    fun cleanSafePendingJobs() =
+        runBusy(s("vm_jobs_clean_all_busy"), celebrate = true) {
+            val count = app.telemetryRepository.cleanSafePendingJobs(_state.value.backgroundAudit.pendingJobs)
+            val report = app.telemetryRepository.readBackgroundAuditReport()
+            _state.update { it.copy(backgroundAudit = report) }
+            _snackbar.tryEmit(s("vm_jobs_clean_all_done", count))
+        }
+
+    fun prepareGameSession(game: GameEntry) =
+        runBusy(s("vm_game_prep_busy", game.label), celebrate = true) {
+            val (_, freedMb) = app.gamingStorageRepository.prepareGameSession(game)
+            val updated = app.gamingStorageRepository.loadGames()
+            _state.update { it.copy(gamesList = updated) }
+            silentRefreshTelemetryOnly()
+            _snackbar.tryEmit(s("vm_game_prep_done", game.label, freedMb))
+        }
+
     fun openRunningServicesRam() = runBusy(s("vm_ram_apps_busy")) {
         val res = app.shizukuClient.exec("am start -f 0x10008000 -n com.android.settings/.SubSettings --es :settings:show_fragment com.android.settings.applications.RunningServices")
         if (!res.isSuccess || res.stdout.contains("Error", ignoreCase = true) || res.stderr.contains("Exception", ignoreCase = true)) {

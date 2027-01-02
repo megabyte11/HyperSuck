@@ -678,7 +678,72 @@
     "debloat_parse_err_empty": "A área de transferência ou arquivo está vazio.",
     "debloat_parse_err_json": "JSON inválido",
     "debloat_parse_err_no_apps": "O JSON não contém uma lista 'apps' ou 'packages'.",
-    "debloat_parse_err_no_valid_pkgs": "Nenhum nome de pacote válido foi encontrado."
+    "debloat_parse_err_no_valid_pkgs": "Nenhum nome de pacote válido foi encontrado.",
+    "apps_sheet_sec_containment": "Contenção persistente",
+    "apps_sheet_sec_net_sensors": "Rede e Sensores",
+    "apps_sheet_sec_advanced": "Avançado",
+    "apps_fw_total_title": "Sem rede total (Chain-3)",
+    "apps_fw_total_sub": "Bloqueia Wi-Fi e dados mesmo em primeiro plano",
+    "apps_sensors_title": "Sensores em espera",
+    "apps_sensors_sub": "Silencia giroscópio e acelerômetro ao fechar",
+    "apps_privacy_title": "Privacidade reforçada",
+    "apps_privacy_sub": "Bloqueia área de transferência, BLE e rede local",
+    "apps_fg_block_title": "Bloquear 1.º plano (START_FOREGROUND)",
+    "apps_fg_block_sub": "Impede este app de iniciar serviços persistentes",
+    "apps_fg_block_warn": "Não use em música, chamadas, alarmes ou gerenciadores de download (ex. 1DM+).",
+    "apps_cancel_jobs_btn": "Cancelar {0} jobs pendentes",
+    "apps_protect_switch_title": "Proteger app (Escudo)",
+    "apps_protect_switch_sub": "Impede que perfis automáticos restrinjam o app",
+    "apps_xiaomi_battery_btn": "Bateria Xiaomi",
+    "apps_uninstall_btn": "Desinstalar",
+    "apps_uninstall_confirm_title": "Desinstalar este app?",
+    "apps_uninstall_confirm_body": "Remoção segura para usuário 0 (apps de sistema podem ser restaurados na Lixeira do Debloat).",
+    "apps_customize_btn": "Personalizar app",
+    "apps_protected_tap_gear": "Protegido · Toque em Ajustes para personalizar",
+    "apps_preset_normal": "Normal",
+    "apps_preset_strict": "Estrita",
+    "apps_preset_max": "Máxima",
+    "apps_guide_fg": "1P: Bloqueia serviço em primeiro plano (START_FOREGROUND ignore)",
+    "dash_profile_stock_revert": "Stock / Reverter tudo ao original",
+    "dash_telemetry_sheet_btn": "Telemetria avançada e 8 núcleos",
+    "dash_telemetry_sheet_sub": "Pico {0} GHz · {1} amostras · Motores HyperOS 4",
+    "audit_jobs_clean_safe": "Limpar seguros ({0})",
+    "audit_job_retained": "Retida",
+    "audit_job_clear_btn": "Limpar",
+    "audit_job_contain_btn": "Conter",
+    "gaming_hz_auto_short": "Auto Hz",
+    "gaming_ram_all_short": "RAM Todos ({0})",
+    "gaming_launchpad_title": "Launchpad de jogos ({0})",
+    "gaming_prepare_btn": "Preparar",
+    "gaming_res_1080p_45": "1080p · 45",
+    "gaming_res_hdp_45": "HD+ · 45",
+    "gaming_res_1080p_60": "1080p · 60",
+    "disk_asst_pending": "Assistente: {0} tarefas sugeridas",
+    "disk_asst_healthy": "Assistente: disco em ótimo estado",
+    "disk_asst_sub": "Varredura real: limpeza ART, TRIM UFS e manutenção inativa.",
+    "disk_storage_card_title": "Armazenamento (/data)",
+    "disk_latency_pill": "Latência · {0} ms",
+    "disk_latency_pill_na": "Latência · -- ms",
+    "disk_free_real_line": "Livre real (/data): {0} GB ({1} % · Ótimo >20 %)",
+    "disk_free_pct_only": "Livre real (/data): {0} % (Ótimo >20 %)",
+    "disk_leg_apps": "Apps",
+    "disk_leg_media": "Mídia",
+    "disk_leg_other": "Outros",
+    "disk_leg_free": "Livre",
+    "vm_fg_on_busy": "Bloqueando 1.º plano em {0}…",
+    "vm_fg_off_busy": "Restaurando 1.º plano em {0}…",
+    "vm_fg_on_done": "1.º plano bloqueado em {0}.",
+    "vm_fg_off_done": "1.º plano restaurado em {0}.",
+    "vm_jobs_cancel_busy": "Cancelando jobs de {0}…",
+    "vm_jobs_cancel_done": "Jobs pendentes cancelados em {0}.",
+    "vm_jobs_contain_busy": "Contendo e limpando jobs de {0}…",
+    "vm_jobs_contain_done": "{0} contido e jobs removidos.",
+    "vm_jobs_clean_all_busy": "Limpando jobs de apps seguros…",
+    "vm_jobs_clean_all_done": "Jobs cancelados em {0} apps seguros.",
+    "vm_preset_busy": "Aplicando preset em {0}…",
+    "vm_preset_done": "Preset aplicado em {0}.",
+    "vm_game_prep_busy": "Preparando {0}…",
+    "vm_game_prep_done": "{0} pronto (+{1} MB RAM livre)."
   },
   "tweaks": {
     "offline_find_broadcast": {
@@ -1346,6 +1411,22 @@
       "impactNote": "Áudio, microfone e bateria HFP padrão dos fones continuam funcionando normalmente.",
       "revertNote": "Desativar restaura valor 1 em ambas as chaves.",
       "warningNote": "Desativa: popups Xiaomi de fones de terceiros e telemetria L2CAP (áudio e bateria HFP padrão intactos)"
+    },
+    "app_ops_settle_fast": {
+      "title": "Reduzir Carência de Permissões em Fundo (AppOps)",
+      "shortDesc": "Corta 3 s da margem extra de permissões ao fechar apps (5 s → 2 s).",
+      "detailedInfo": "Define global.app_ops_constants (top_state_settle_time=2000,fg_service_state_settle_time=2000,bg_state_settle_time=500). Verificado ao vivo em dumpsys appops (+5s/+5s/+1s → +2s/+2s/+500ms). Persiste após reiniciar.",
+      "impactNote": "Fecha antes o acesso residual a câmera, localização e sensores ao sair de um app, sem interromper o uso ativo.",
+      "revertNote": "Desativar remove global.app_ops_constants e restaura os tempos stock.",
+      "warningNote": ""
+    },
+    "battery_saver_hardened": {
+      "title": "Reforçar Economia de Bateria",
+      "shortDesc": "Quando Economia de bateria estiver ativa, pausa hotword de voz e mantém Data Saver.",
+      "detailedInfo": "Define global.battery_saver_constants (soundtrigger_mode=1,datasaver_disabled=false,advertise_is_enabled=true). Verificado ao vivo em dumpsys power. Só atua enquanto a Economia de bateria estiver ligada.",
+      "impactNote": "Mais economia quando você ativa a Economia de bateria do sistema. Sem impacto no uso normal.",
+      "revertNote": "Desativar remove global.battery_saver_constants e volta à política stock.",
+      "warningNote": "Aplica apenas com Economia de bateria ativa: pausa ativação por voz (Hey Google) e ativa Data Saver."
     }
   },
   "profiles": {
@@ -1499,6 +1580,11 @@
       "claim": "PowerModeSettings (persist.sys.aries.power_profile) e dhcp_rapid_commit_enabled",
       "verdict": "PLACEBO REMOVIDO",
       "explanation": "Auditoria DEX no OS4.0.2.0 confirmou 0 leitores para persist.sys.aries.power_profile (legado do Xiaomi Mi 2 de 2012) e 0 referências para dhcp_rapid_commit_enabled no NetworkStack Android 17. Use o menu real de Bateria (PowerCenter) para Ultimate / Balanceado."
+    },
+    "22": {
+      "claim": "cmd activity compact system",
+      "verdict": "SEM EFEITO NO HYPEROS 4",
+      "explanation": "Verificado ao vivo via /proc/vmstat no HyperOS 4: pswpout, compact_migrate_scanned e compact_free_scanned moveram 0 páginas pois use_compaction=false."
     }
   },
   "debloat": {
@@ -2366,6 +2452,76 @@
       "name": "AutoUI Tela Dividida",
       "whatItDoes": "Extensão do HyperOS para adaptar layouts em tela dividida e janelas flutuantes.",
       "ecosystemWarning": "Quebra: adaptação automática de layout em tela dividida / janela flutuante."
+    },
+    "com.google.android.apps.nbu.files": {
+      "name": "Files do Google",
+      "whatItDoes": "Gerenciador de arquivos do Google com tarefas de limpeza e análise em segundo plano (19 jobs na auditoria).",
+      "ecosystemWarning": "Nenhum se você usar outro explorador (ZArchiver, Solid Explorer ou Arquivos Xiaomi); reinstalável na Play Store."
+    },
+    "com.google.ar.core": {
+      "name": "Serviços do Google Play para RA (ARCore)",
+      "whatItDoes": "Motor de realidade aumentada do Google para apps 3D ou medição.",
+      "ecosystemWarning": "Desativa apenas o modo RA/3D em apps como Pokémon GO ou Google Maps Live View."
+    },
+    "com.android.musicfx": {
+      "name": "MusicFX (Equalizador Legacy)",
+      "whatItDoes": "Equalizador legado do AOSP (o HyperOS gerencia áudio via Dolby Atmos / Efeitos Xiaomi).",
+      "ecosystemWarning": "Nenhum; áudio do sistema, Bluetooth e Dolby Atmos continuam normais."
+    },
+    "com.android.avatarpicker": {
+      "name": "Seletor de Avatar Android",
+      "whatItDoes": "Interface auxiliar para escolher foto de perfil local no Android.",
+      "ecosystemWarning": "Remove apenas o seletor de avatar multiusuário; fotos e apps não são afetados."
+    },
+    "com.android.eyedropper": {
+      "name": "Conta-gotas do Sistema",
+      "whatItDoes": "Ferramenta auxiliar AOSP para capturar cores da tela.",
+      "ecosystemWarning": "Nenhum no uso diário."
+    },
+    "com.android.sharedstoragebackup": {
+      "name": "Backup Armazenamento Compartilhado",
+      "whatItDoes": "Módulo legado AOSP para backups ADB de arquivos compartilhados.",
+      "ecosystemWarning": "Nenhum; não afeta backups do Google Drive nem WhatsApp."
+    },
+    "com.google.android.as": {
+      "name": "Android System Intelligence (AiAi)",
+      "whatItDoes": "Serviços IA do Google em segundo plano: Legenda Instantânea, sugestões contextuais e Content Capture (4 processos, 17 jobs).",
+      "ecosystemWarning": "Quebra: Legenda Instantânea, respostas inteligentes e seleção contextual IA."
+    },
+    "com.google.android.apps.walletnfcrel": {
+      "name": "Carteira do Google (Wallet)",
+      "whatItDoes": "App de pagamentos NFC sem contato, cartões e passes (7 jobs na auditoria).",
+      "ecosystemWarning": "Quebra: pagamentos NFC com Carteira do Google e cartões salvos."
+    },
+    "com.google.android.contactkeys": {
+      "name": "Verificador de Chaves de Contatos",
+      "whatItDoes": "Módulo E2EE do Google para validar chaves criptográficas de contatos.",
+      "ecosystemWarning": "Quebra: verificação por QR code de criptografia ponta a ponta no Google Mensagens."
+    },
+    "com.google.android.contacts": {
+      "name": "Contatos do Google",
+      "whatItDoes": "Interface oficial de agenda do Google (o banco de contatos do sistema é separado).",
+      "ecosystemWarning": "Quebra: app Contatos do Google (instale outro antes; o provedor central continua intacto)."
+    },
+    "com.android.settings.intelligence": {
+      "name": "Sugestões de Configurações",
+      "whatItDoes": "Motor de recomendações e busca inteligente na tela inicial de Configurações.",
+      "ecosystemWarning": "Quebra: sugestões superiores e pode limitar resultados da busca em Configurações."
+    },
+    "com.android.managedprovisioning": {
+      "name": "Perfil de Trabalho (MDM)",
+      "whatItDoes": "Provisionador de perfis corporativos gerenciados (Android Enterprise / Island / Shelter).",
+      "ecosystemWarning": "Quebra: criar ou configurar Perfil de Trabalho ou clonadores por perfil de trabalho."
+    },
+    "com.mediatek.callrecorder": {
+      "name": "Gravador de Chamadas MediaTek",
+      "whatItDoes": "Serviço nativo de gravação de chamadas para plataformas MediaTek.",
+      "ecosystemWarning": "Quebra: gravação nativa de chamadas se habilitada na sua região/operadora."
+    },
+    "com.hyper.gallery.plugin": {
+      "name": "Plugin IA Galeria HyperOS",
+      "whatItDoes": "Complemento de edição inteligente e IA para a Galeria do HyperOS.",
+      "ecosystemWarning": "Quebra: ferramentas avançadas de edição IA na Galeria Xiaomi."
     }
   }
 }

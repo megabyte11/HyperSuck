@@ -501,6 +501,48 @@ object DebloatCatalog {
             whatItDoes = "Portal de suscripción automática Passpoint para redes Wi-Fi comerciales.",
             ecosystemWarning = "No afecta Wi-Fi normal ni portales cautivos estándar."
         ),
+        DebloatEntry(
+            packageName = "com.google.android.apps.nbu.files",
+            name = "Files de Google",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Explorador de archivos de Google con tareas de limpieza y análisis en segundo plano (19 jobs en auditoría).",
+            ecosystemWarning = "Ninguno si usas otro explorador (ZArchiver, Solid Explorer o Archivos Xiaomi); reinstalable desde Play Store."
+        ),
+        DebloatEntry(
+            packageName = "com.google.ar.core",
+            name = "Servicios de Google Play para RA (ARCore)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Motor de realidad aumentada de Google para apps de cámara 3D o medición.",
+            ecosystemWarning = "Solo deja de funcionar la vista RA/3D en juegos como Pokémon GO o Google Maps Live View."
+        ),
+        DebloatEntry(
+            packageName = "com.android.musicfx",
+            name = "MusicFX (Ecualizador Legacy)",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Ecualizador heredado de Android AOSP (HyperOS gestiona el sonido con Dolby Atmos / Efectos Xiaomi).",
+            ecosystemWarning = "Ninguno; el audio del sistema, Bluetooth y Dolby Atmos siguen funcionando normal."
+        ),
+        DebloatEntry(
+            packageName = "com.android.avatarpicker",
+            name = "Selector de Avatar Android",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Interfaz auxiliar para elegir foto de perfil de usuario local en Android.",
+            ecosystemWarning = "Solo quita el selector de avatar del menú multiusuario; no afecta tus fotos ni apps."
+        ),
+        DebloatEntry(
+            packageName = "com.android.eyedropper",
+            name = "Cuentagotas del Sistema",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Herramienta auxiliar AOSP para muestrear colores de pantalla.",
+            ecosystemWarning = "Ninguno en uso diario."
+        ),
+        DebloatEntry(
+            packageName = "com.android.sharedstoragebackup",
+            name = "Backup Almacenamiento Compartido",
+            tier = DebloatTier.SAFE,
+            whatItDoes = "Módulo heredado AOSP para respaldos ADB de archivos compartidos.",
+            ecosystemWarning = "Ninguno; no afecta copias de Google Drive ni WhatsApp."
+        ),
 
         // ==================== YELLOW · OPTIONAL / ECOSYSTEM (72 PACKAGES) ====================
         DebloatEntry(
@@ -1112,6 +1154,62 @@ object DebloatCatalog {
             whatItDoes = "Extensión de HyperOS para adaptar interfaces en pantalla dividida y ventanas.",
             ecosystemWarning = "Rompe: adaptación automática de diseño en pantalla dividida / ventana flotante."
         ),
+        DebloatEntry(
+            packageName = "com.google.android.as",
+            name = "Android System Intelligence (AiAi)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Servicios IA de Google en segundo plano: Subtítulos en vivo, sugerencias contextuales y Content Capture (4 procesos, 17 jobs en auditoría).",
+            ecosystemWarning = "Rompe: Live Caption (Subtítulos en vivo), respuestas inteligentes y selección contextual de texto IA."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.apps.walletnfcrel",
+            name = "Billetera de Google (Wallet)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "App de pagos sin contacto NFC, tarjetas bancarias y pases (7 jobs en auditoría).",
+            ecosystemWarning = "Rompe: pagos NFC con Google Wallet y tarjetas/boletos guardados allí."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.contactkeys",
+            name = "Verificador de Claves de Contactos",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Módulo E2EE de Google para validar claves criptográficas de contactos.",
+            ecosystemWarning = "Rompe: verificación por código QR de cifrado extremo a extremo en Google Mensajes."
+        ),
+        DebloatEntry(
+            packageName = "com.google.android.contacts",
+            name = "Contactos de Google",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Interfaz oficial de agenda de Google (la base de datos del sistema es aparte).",
+            ecosystemWarning = "Rompe: la app Contactos de Google (instala otra app de contactos antes; el proveedor central no se toca)."
+        ),
+        DebloatEntry(
+            packageName = "com.android.settings.intelligence",
+            name = "Sugerencias de Ajustes",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Motor de recomendaciones y búsqueda inteligente en la pantalla principal de Ajustes.",
+            ecosystemWarning = "Rompe: las sugerencias superiores y puede limitar resultados del buscador en Ajustes."
+        ),
+        DebloatEntry(
+            packageName = "com.android.managedprovisioning",
+            name = "Perfil de Trabajo (MDM)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Aprovisionador de perfiles corporativos administrados (Android Enterprise / Island / Shelter).",
+            ecosystemWarning = "Rompe: crear o configurar Perfil de Trabajo empresarial o apps de clonación por perfil de trabajo."
+        ),
+        DebloatEntry(
+            packageName = "com.mediatek.callrecorder",
+            name = "Grabador de Llamadas MediaTek",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Servicio nativo de grabación de llamadas para plataformas MediaTek.",
+            ecosystemWarning = "Rompe: grabación nativa de llamadas si tu región/operador la tiene habilitada."
+        ),
+        DebloatEntry(
+            packageName = "com.hyper.gallery.plugin",
+            name = "Plugin IA Galería HyperOS",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Complemento de edición inteligente e IA para la app Galería de HyperOS.",
+            ecosystemWarning = "Rompe: herramientas avanzadas de edición IA dentro de la Galería de Xiaomi."
+        ),
 
         // ==================== RED · EXPERT UNLOCK / SYSTEM CRITICAL (16 PACKAGES) ====================
         DebloatEntry(
@@ -1261,6 +1359,7 @@ object DebloatCatalog {
                 "com.miui.system",
                 "com.miui.securitycore",
                 "com.xiaomi.xmsf",
+                "com.xiaomi.micloud.sdk",
                 "com.xiaomi.trustservice",
                 "com.miui.screenrecorder",
                 "com.android.setupwizard",

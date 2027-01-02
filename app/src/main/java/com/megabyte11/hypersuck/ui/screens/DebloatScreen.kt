@@ -414,17 +414,27 @@ fun DebloatScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             item {
-                SectionHeader(
-                    icon = Icons.Rounded.CleaningServices,
-                    title = tr("debloat_title"),
-                    subtitle = tr("debloat_sub"),
-                    accent = ObsidianColors.EmeraldCool,
-                    trailing = {
-                        IconButton(onClick = onLoad, enabled = connected && !state.isBusy) {
-                            Icon(Icons.Rounded.Refresh, contentDescription = tr("reload"), tint = ObsidianColors.EmeraldCool)
-                        }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OptionalMascotSlot(
+                        variant = MascotVariant.MAID,
+                        slotLabel = tr("debloat_title"),
+                        size = 56.dp,
+                        accent = ObsidianColors.EmeraldCool
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(text = tr("debloat_title"), style = MaterialTheme.typography.titleLarge)
+                        Text(text = tr("debloat_sub"), style = MaterialTheme.typography.bodySmall)
                     }
-                )
+                    IconButton(onClick = onLoad, enabled = connected && !state.isBusy) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = tr("reload"), tint = ObsidianColors.EmeraldCool)
+                    }
+                }
             }
 
             // Streamlined 2-button toolbar: Import Preset (File / Clipboard) & Export
@@ -1475,20 +1485,12 @@ private fun RedDangerConfirmDialog(
         containerColor = ObsidianColors.BgElevated,
         titleContentColor = ObsidianColors.CoralDanger,
         icon = {
-            Box(
-                modifier = Modifier
-                    .size(52.dp)
-                    .clip(CircleShape)
-                    .background(ObsidianColors.CoralDanger.copy(alpha = 0.18f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    Icons.Rounded.WarningAmber,
-                    contentDescription = null,
-                    tint = ObsidianColors.CoralDanger,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
+            OptionalMascotSlot(
+                variant = MascotVariant.WARNING,
+                slotLabel = title,
+                size = 76.dp,
+                accent = ObsidianColors.CoralDanger
+            )
         },
         title = {
             Text(title, fontWeight = FontWeight.ExtraBold, color = ObsidianColors.CoralDanger)

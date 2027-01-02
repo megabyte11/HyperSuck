@@ -88,12 +88,12 @@ class GamingStorageRepository(
             val p = app.packageName
             val rawCfg = cfgMap[p].orEmpty()
             val downscaleLabel = when {
-                rawCfg.contains("Scaling:0.9") && rawCfg.contains("Fps:45") -> "Eco 45 · 0.90"
-                rawCfg.contains("Scaling:0.85") && rawCfg.contains("Fps:45") -> "Frío 45 · 0.85"
-                rawCfg.contains("Scaling:0.85") && rawCfg.contains("Fps:60") -> "Equil. 60 · 0.85"
-                rawCfg.contains("Scaling:0.80") || rawCfg.contains("Scaling:0.8") -> "0.80 (~976p)"
-                rawCfg.contains("Scaling:0.85") -> "0.85 (~1080p)"
-                rawCfg.contains("Scaling:0.9") -> "0.90 (~1100p)"
+                rawCfg.contains("Scaling:0.9") && rawCfg.contains("Fps:45") -> "1080p · 45"
+                rawCfg.contains("Scaling:0.85") && rawCfg.contains("Fps:45") -> "HD+ · 45"
+                rawCfg.contains("Scaling:0.85") && rawCfg.contains("Fps:60") -> "1080p · 60"
+                rawCfg.contains("Scaling:0.80") || rawCfg.contains("Scaling:0.8") -> "720p HD"
+                rawCfg.contains("Scaling:0.85") -> "HD+ (0.85)"
+                rawCfg.contains("Scaling:0.9") -> "1080p FHD"
                 rawCfg.contains("Fps:45") -> "Nativo · 45 FPS"
                 rawCfg.contains("Fps:60") -> "Nativo · 60 FPS"
                 rawCfg.contains("Fps:90") -> "Nativo · 90 FPS"
@@ -394,13 +394,21 @@ class GamingStorageRepository(
         }
     }
 
+    suspend fun prepareGameSession(game: GameEntry): Pair<Boolean, Int> {
+        val protectOk = toggleMtkGameDriver(game.packageName, true)
+        val (purgeOk, freedMb) = purgeKernelPageCache()
+        return (protectOk || purgeOk) to freedMb
+    }
+
     suspend fun runFstrimAndArtCleanup(): String {
         val cleanup = shell.exec("pm art cleanup")
-        val trim = shell.exec("sm idle-maint run")
-        val freedLine = cleanup.combinedOutput.ifBlank { "ART verificado" }
-        val trimLine = if (trim.isSuccess) "fstrim flash completado" else "fstrim: ${trim.stderr}"
-        DebugLogger.ok("Storage", "$freedLine | $trimLine")
-        return "$freedLine · $trimLine"
+        val fstrim = shell.exec("sm fstrim")
+        val idleMaint = shell.exec("sm idle-maint run")
+        val freedLine = cleanup.combinedOutput.ifBlank { "ART OK" }
+        val trimLine = if (fstrim.isSuccess) "sm fstrim OK" else "sm fstrim: ${fstrim.stderr.take(60)}"
+        val maintLine = if (idleMaint.isSuccess) "idle-maint OK" else "idle-maint: ${idleMaint.stderr.take(60)}"
+        DebugLogger.ok("Storage", "$freedLine | $trimLine | $maintLine")
+        return "$freedLine · $trimLine · $maintLine"
     }
 
     suspend fun disableMemoryExtension(): Boolean {

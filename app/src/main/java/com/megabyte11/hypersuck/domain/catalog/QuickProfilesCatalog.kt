@@ -172,6 +172,11 @@ object MythsCatalog {
             claim = "PowerModeSettings (persist.sys.aries.power_profile) y dhcp_rapid_commit_enabled",
             verdict = "PLACEBO ELIMINADO",
             explanation = "Auditoría DEX en OS4.0.2.0 confirmó 0 lectores para persist.sys.aries.power_profile (herencia del Xiaomi Mi 2 de 2012) y 0 referencias para dhcp_rapid_commit_enabled en NetworkStack Android 17. Usa el menú real de Batería (PowerCenter) para Modo ultimate / Balanceado."
+        ),
+        MythEntry(
+            claim = "cmd activity compact system",
+            verdict = "SIN EFECTO HYPEROS 4",
+            explanation = "Verificado en vivo mediante /proc/vmstat en HyperOS 4: pswpout, compact_migrate_scanned y compact_free_scanned movieron 0 páginas porque use_compaction=false bajo la gestión de memoria nativa."
         )
     )
 }

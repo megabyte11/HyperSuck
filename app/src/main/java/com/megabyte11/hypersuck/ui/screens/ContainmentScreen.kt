@@ -4,7 +4,6 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -19,8 +18,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -28,10 +28,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.megabyte11.hypersuck.core.i18n.LocalStrings
 import com.megabyte11.hypersuck.core.i18n.tr
 import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
+import com.megabyte11.hypersuck.domain.catalog.DebloatCatalog
 import com.megabyte11.hypersuck.domain.model.AppContainmentItem
 import com.megabyte11.hypersuck.domain.model.ContainmentLevel
 import com.megabyte11.hypersuck.domain.model.InfoDialogContent
@@ -46,6 +47,7 @@ import com.megabyte11.hypersuck.ui.components.*
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
 import com.megabyte11.hypersuck.ui.viewmodel.MainUiState
 
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun ContainmentScreen(
     state: MainUiState,
@@ -55,6 +57,10 @@ fun ContainmentScreen(
     onToggleTotalFirewall: (AppContainmentItem) -> Unit,
     onToggleSensorsIdle: (AppContainmentItem) -> Unit,
     onTogglePrivacyHardening: (AppContainmentItem) -> Unit,
+    onToggleForegroundServiceBlock: (AppContainmentItem) -> Unit,
+    onCancelAppJobs: (AppContainmentItem) -> Unit,
+    onApplyPreset: (AppContainmentItem, String) -> Unit,
+    onUninstallApp: (AppContainmentItem) -> Unit,
     onApplyAllRecommended: () -> Unit,
     onCleanLockedApps: () -> Unit,
     onDisconnectShizuku: () -> Unit,
@@ -66,9 +72,15 @@ fun ContainmentScreen(
     var filter by remember { mutableStateOf("TARGET") }
     var searchQuery by remember { mutableStateOf("") }
     var showGuide by remember { mutableStateOf(false) }
+    var customizePkg by remember { mutableStateOf<String?>(null) }
+    var pendingUninstallItem by remember { mutableStateOf<AppContainmentItem?>(null) }
 
     LaunchedEffect(connected) {
         if (connected && state.containmentApps.isEmpty()) onLoadApps()
+    }
+
+    val activeSheetItem = customizePkg?.let { pkg ->
+        state.containmentApps.firstOrNull { it.packageName == pkg }
     }
 
     val targetCount = remember(state.containmentApps) {
@@ -93,12 +105,342 @@ fun ContainmentScreen(
         else base.filter { it.label.lowercase().contains(q) || it.packageName.lowercase().contains(q) }
     }
 
+    // Per-App Customize ModalBottomSheet (Diseño C)
+    if (activeSheetItem != null) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val item = activeSheetItem
+        val currentLevel = resolveContainmentLevel(item)
+        val canAct = connected && !state.isBusy
+        val canHibernate = !item.isProtectedCritical && !item.isGame && !item.isSystem
+
+        ModalBottomSheet(
+            onDismissRequest = { customizePkg = null },
+            sheetState = sheetState,
+            containerColor = ObsidianColors.BgElevated,
+            dragHandle = { BottomSheetDefaults.DragHandle(color = ObsidianColors.BorderSubtle) }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp)
+                    .navigationBarsPadding(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                // Header
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RealAppIcon(
+                        packageName = item.packageName,
+                        fallbackIcon = if (item.isGame) Icons.Rounded.SportsEsports else Icons.Rounded.Apps,
+                        accent = if (item.isProtectedCritical) ObsidianColors.EmeraldCool else ObsidianColors.CyanNeon,
+                        size = 48.dp
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = item.label,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = ObsidianColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = item.packageName,
+                            fontSize = 11.sp,
+                            color = ObsidianColors.TextMuted,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        StatusPill(
+                            label = "Bucket ${item.currentBucket} · bg:${item.currentBgMode}",
+                            accent = ObsidianColors.CyanNeon
+                        )
+                    }
+                }
+
+                HorizontalDivider(color = ObsidianColors.BorderSubtle.copy(alpha = 0.4f))
+
+                // Section 1: Persistent Containment
+                Text(
+                    text = tr("apps_sheet_sec_containment"),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ObsidianColors.CyanNeon
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    SheetLevelChip(
+                        label = tr("apps_status_free"),
+                        icon = Icons.Rounded.Bolt,
+                        accent = ObsidianColors.AmberWarn,
+                        selected = currentLevel == ContainmentLevel.FREE,
+                        enabled = canAct,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSetLevel(item, ContainmentLevel.FREE) }
+                    )
+                    SheetLevelChip(
+                        label = tr("apps_status_sleeping"),
+                        icon = Icons.Rounded.Bedtime,
+                        accent = ObsidianColors.CobaltElectric,
+                        selected = currentLevel == ContainmentLevel.ON_DEMAND_RARE,
+                        enabled = canAct && !item.isProtectedCritical,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSetLevel(item, ContainmentLevel.ON_DEMAND_RARE) }
+                    )
+                    SheetLevelChip(
+                        label = tr("apps_status_frozen"),
+                        icon = Icons.Rounded.AcUnit,
+                        accent = ObsidianColors.CyanNeon,
+                        selected = currentLevel == ContainmentLevel.STRICT_RESTRICTED,
+                        enabled = canAct && !item.isProtectedCritical,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSetLevel(item, ContainmentLevel.STRICT_RESTRICTED) }
+                    )
+                    SheetLevelChip(
+                        label = tr("apps_status_hibernated"),
+                        icon = Icons.Rounded.NightsStay,
+                        accent = ObsidianColors.VioletCyber,
+                        selected = currentLevel == ContainmentLevel.HIBERNATED,
+                        enabled = canAct && canHibernate,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onSetLevel(item, ContainmentLevel.HIBERNATED) }
+                    )
+                }
+
+                HorizontalDivider(color = ObsidianColors.BorderSubtle.copy(alpha = 0.4f))
+
+                // Section 2: Network & Sensors
+                Text(
+                    text = tr("apps_sheet_sec_net_sensors"),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ObsidianColors.VioletCyber
+                )
+                SheetSwitchRow(
+                    icon = Icons.Rounded.WifiOff,
+                    title = tr("apps_fw_total_title"),
+                    subtitle = tr("apps_fw_total_sub"),
+                    checked = item.isTotalNetBlocked,
+                    enabled = canAct && !item.isProtectedCritical,
+                    accent = ObsidianColors.CoralDanger,
+                    onCheckedChange = { onToggleTotalFirewall(item) }
+                )
+                SheetSwitchRow(
+                    icon = Icons.Rounded.SensorsOff,
+                    title = tr("apps_sensors_title"),
+                    subtitle = tr("apps_sensors_sub"),
+                    checked = item.isSensorsIdle,
+                    enabled = canAct && !item.isProtectedCritical,
+                    accent = ObsidianColors.AmberWarn,
+                    onCheckedChange = { onToggleSensorsIdle(item) }
+                )
+                SheetSwitchRow(
+                    icon = Icons.Rounded.PrivacyTip,
+                    title = tr("apps_privacy_title"),
+                    subtitle = tr("apps_privacy_sub"),
+                    checked = item.isPrivacyHardened,
+                    enabled = canAct && !item.isProtectedCritical,
+                    accent = ObsidianColors.EmeraldCool,
+                    onCheckedChange = { onTogglePrivacyHardening(item) }
+                )
+
+                HorizontalDivider(color = ObsidianColors.BorderSubtle.copy(alpha = 0.4f))
+
+                // Section 3: Advanced
+                Text(
+                    text = tr("apps_sheet_sec_advanced"),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = ObsidianColors.AmberWarn
+                )
+                SheetSwitchRow(
+                    icon = Icons.Rounded.LayersClear,
+                    title = tr("apps_fg_block_title"),
+                    subtitle = tr("apps_fg_block_sub"),
+                    checked = item.isForegroundServiceBlocked,
+                    enabled = canAct,
+                    accent = ObsidianColors.AmberWarn,
+                    onCheckedChange = { onToggleForegroundServiceBlock(item) }
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(ObsidianColors.AmberWarn.copy(alpha = 0.12f))
+                        .border(1.dp, ObsidianColors.AmberWarn.copy(alpha = 0.4f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 10.dp, vertical = 7.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.WarningAmber, contentDescription = null, tint = ObsidianColors.AmberWarn, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = tr("apps_fg_block_warn"),
+                        fontSize = 11.sp,
+                        color = ObsidianColors.AmberWarn,
+                        lineHeight = 14.sp
+                    )
+                }
+
+                if (item.pendingJobCount > 0) {
+                    OutlinedButton(
+                        onClick = { onCancelAppJobs(item) },
+                        enabled = canAct,
+                        modifier = Modifier.fillMaxWidth(),
+                        border = BorderStroke(1.dp, ObsidianColors.CyanNeon.copy(alpha = 0.55f)),
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.CyanNeon),
+                        shape = RoundedCornerShape(11.dp)
+                    ) {
+                        Icon(Icons.Rounded.CleaningServices, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(tr("apps_cancel_jobs_btn", item.pendingJobCount), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+
+                SheetSwitchRow(
+                    icon = if (item.isProtectedCritical) Icons.Rounded.VerifiedUser else Icons.Rounded.Shield,
+                    title = tr("apps_protect_switch_title"),
+                    subtitle = tr("apps_protect_switch_sub"),
+                    checked = item.isProtectedCritical,
+                    enabled = true,
+                    accent = ObsidianColors.EmeraldCool,
+                    onCheckedChange = { onToggleProtection(item) }
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            runCatching {
+                                context.startActivity(
+                                    Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.parse("package:${item.packageName}")
+                                    ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                                )
+                            }
+                        },
+                        modifier = Modifier.weight(1f),
+                        border = BorderStroke(1.dp, ObsidianColors.BorderSubtle),
+                        shape = RoundedCornerShape(11.dp)
+                    ) {
+                        Icon(Icons.Rounded.BatteryChargingFull, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(5.dp))
+                        Text(tr("apps_xiaomi_battery_btn"), fontSize = 11.5.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+
+                    if (!item.isProtectedCritical) {
+                        OutlinedButton(
+                            onClick = { pendingUninstallItem = item },
+                            enabled = canAct,
+                            modifier = Modifier.weight(1f),
+                            border = BorderStroke(1.dp, ObsidianColors.CoralDanger.copy(alpha = 0.65f)),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                containerColor = ObsidianColors.CoralDanger.copy(alpha = 0.12f),
+                                contentColor = ObsidianColors.CoralDanger
+                            ),
+                            shape = RoundedCornerShape(11.dp)
+                        ) {
+                            Icon(Icons.Rounded.DeleteOutline, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text(tr("apps_uninstall_btn"), fontSize = 11.5.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Uninstall confirmation modal with WARNING mascot slot
+    pendingUninstallItem?.let { target ->
+        val isCritical = target.packageName in DebloatCatalog.CRITICAL_BOOTLOOP_PACKAGES
+        val accent = if (isCritical) ObsidianColors.CoralDanger else ObsidianColors.AmberWarn
+        AlertDialog(
+            onDismissRequest = { pendingUninstallItem = null },
+            containerColor = ObsidianColors.BgElevated,
+            icon = {
+                OptionalMascotSlot(
+                    variant = MascotVariant.WARNING,
+                    slotLabel = target.label,
+                    size = 76.dp,
+                    accent = accent
+                )
+            },
+            title = {
+                Text(
+                    text = if (isCritical) tr("debloat_warn_title") else tr("apps_uninstall_confirm_title"),
+                    fontWeight = FontWeight.ExtraBold,
+                    color = accent
+                )
+            },
+            text = {
+                Surface(
+                    color = accent.copy(alpha = 0.12f),
+                    shape = RoundedCornerShape(12.dp),
+                    border = BorderStroke(1.dp, accent.copy(alpha = 0.55f))
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = target.label,
+                            fontWeight = FontWeight.Bold,
+                            color = ObsidianColors.TextPrimary
+                        )
+                        Text(
+                            text = target.packageName,
+                            fontSize = 11.sp,
+                            color = ObsidianColors.TextMuted
+                        )
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = if (isCritical) tr("debloat_warn_risk") else tr("apps_uninstall_confirm_body"),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = ObsidianColors.TextSecondary
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        pendingUninstallItem = null
+                        customizePkg = null
+                        onUninstallApp(target)
+                    },
+                    enabled = !isCritical,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = accent,
+                        contentColor = if (isCritical) Color.White else ObsidianColors.BgDeep
+                    )
+                ) {
+                    Text(tr("apps_uninstall_btn"), fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingUninstallItem = null }) {
+                    Text(tr("cancel"), color = ObsidianColors.TextPrimary)
+                }
+            }
+        )
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
             .padding(horizontal = 16.dp),
         contentPadding = PaddingValues(top = 12.dp, bottom = 110.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         item {
             SectionHeader(
@@ -114,7 +456,7 @@ fun ContainmentScreen(
             )
         }
 
-        // Clean symmetrical quick-action card (details tucked inside (i))
+        // Quick master actions card
         item {
             ObsidianGlassCard(accentBorder = ObsidianColors.CyanNeon.copy(alpha = 0.45f)) {
                 Row(
@@ -143,7 +485,7 @@ fun ContainmentScreen(
                         )
                     })
                 }
-                Spacer(Modifier.height(12.dp))
+                Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -187,7 +529,7 @@ fun ContainmentScreen(
             }
         }
 
-        // Symmetrical 3-segment filter bar with icons & counts
+        // 3-segment filter bar
         item {
             ObsidianSegmentedBar(
                 options = listOf(
@@ -209,7 +551,7 @@ fun ContainmentScreen(
             )
         }
 
-        // Collapsible plain-Spanish legend explaining all 4 modes + badges
+        // Collapsible guide
         item {
             val guideChevronRot by animateFloatAsState(
                 targetValue = if (showGuide) 180f else 0f,
@@ -261,30 +603,29 @@ fun ContainmentScreen(
                         Text(tr("apps_guide_chain3"), fontSize = 11.sp, color = ObsidianColors.CoralDanger)
                         Text(tr("apps_guide_sensors"), fontSize = 11.sp, color = ObsidianColors.AmberWarn)
                         Text(tr("apps_guide_privacy"), fontSize = 11.sp, color = ObsidianColors.EmeraldCool)
+                        Text(tr("apps_guide_fg"), fontSize = 11.sp, color = ObsidianColors.AmberWarn)
                     }
                 }
             }
         }
 
-        // Shimmer Skeleton loading state
+        // Diseño C App Rows
         if (state.isBusy && state.containmentApps.isEmpty()) {
             items(6) { ShimmerSkeletonCard(showBottomBar = true) }
         } else {
             items(shown, key = { it.packageName }) { item ->
-                val currentLevel = when {
-                    item.isHibernated -> ContainmentLevel.HIBERNATED
-                    item.currentBgMode == "allow" -> ContainmentLevel.FREE
-                    item.currentBucket >= 45 -> ContainmentLevel.STRICT_RESTRICTED
-                    else -> ContainmentLevel.ON_DEMAND_RARE
-                }
-
-                // Human-readable semantic status
+                val currentLevel = resolveContainmentLevel(item)
                 val (statusLabel, statusIcon, statusColor) = when {
                     item.isProtectedCritical -> Triple(tr("apps_status_protected"), Icons.Rounded.VerifiedUser, ObsidianColors.EmeraldCool)
                     currentLevel == ContainmentLevel.HIBERNATED -> Triple(tr("apps_status_hibernated"), Icons.Rounded.NightsStay, ObsidianColors.VioletCyber)
                     currentLevel == ContainmentLevel.STRICT_RESTRICTED -> Triple(tr("apps_status_frozen"), Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
                     currentLevel == ContainmentLevel.ON_DEMAND_RARE -> Triple(tr("apps_status_sleeping"), Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric)
                     else -> Triple(tr("apps_status_free"), Icons.Rounded.Bolt, ObsidianColors.AmberWarn)
+                }
+                val selectedPreset = when (currentLevel) {
+                    ContainmentLevel.FREE -> "normal"
+                    ContainmentLevel.ON_DEMAND_RARE -> "strict"
+                    ContainmentLevel.STRICT_RESTRICTED, ContainmentLevel.HIBERNATED -> "max"
                 }
 
                 ObsidianGlassCard(
@@ -295,20 +636,6 @@ fun ContainmentScreen(
                         else -> ObsidianColors.BorderSubtle.copy(alpha = 0.55f)
                     }
                 ) {
-                    val haptics = LocalHapticFeedback.current
-                    val shieldTint by animateColorAsState(
-                        targetValue = if (item.isProtectedCritical) ObsidianColors.EmeraldCool else ObsidianColors.TextMuted.copy(alpha = 0.65f),
-                        animationSpec = HyperMotion.ColorSpec,
-                        label = "shieldTint"
-                    )
-                    val shieldScale by animateFloatAsState(
-                        targetValue = if (item.isProtectedCritical) 1.14f else 1f,
-                        animationSpec = HyperMotion.PressSpring,
-                        label = "shieldScale"
-                    )
-                    val canAct = connected && !state.isBusy
-
-                    // Top Row: Real App Icon + Title/Actions on Line 1 + Single-Row Status & Hibernar on Line 2
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -317,224 +644,92 @@ fun ContainmentScreen(
                             packageName = item.packageName,
                             fallbackIcon = if (item.isGame) Icons.Rounded.SportsEsports else Icons.Rounded.Apps,
                             accent = statusColor,
-                            size = 46.dp
+                            size = 42.dp
                         )
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(10.dp))
                         Column(modifier = Modifier.weight(1f)) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text(
-                                    text = item.label,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontSize = 15.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                InfoIconButton(onClick = {
-                                    onShowInfo(
-                                        InfoDialogContent(
-                                            title = item.label,
-                                            whatItDoes = s.str(
-                                                "apps_info_body",
-                                                statusLabel,
-                                                item.packageName,
-                                                item.currentBgMode,
-                                                if (item.isAutoStartBlocked) "ignore" else "allow",
-                                                item.currentWakeLockMode,
-                                                item.currentBucket,
-                                                if (item.isNetBlocked) s.str("apps_info_blocked") else s.str("apps_info_free"),
-                                                item.isHibernated,
-                                                if (item.isTotalNetBlocked) s.str("apps_info_blocked") else s.str("apps_info_free"),
-                                                if (item.isSensorsIdle) s.str("apps_info_blocked") else s.str("apps_info_free"),
-                                                if (item.isPrivacyHardened) s.str("apps_info_blocked") else s.str("apps_info_free")
-                                            ),
-                                            whatItAffects = if (item.isGame) s.str("apps_info_game_affects") else s.str("apps_info_app_affects"),
-                                            howToRevert = s.str("apps_info_revert")
-                                        )
-                                    )
-                                })
-                                IconButton(
-                                    onClick = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onToggleProtection(item)
-                                    },
-                                    modifier = Modifier
-                                        .size(34.dp)
-                                        .tactilePressScale(pressedScale = 0.85f)
-                                ) {
-                                    Icon(
-                                        imageVector = if (item.isProtectedCritical) Icons.Rounded.VerifiedUser else Icons.Rounded.Shield,
-                                        contentDescription = if (item.isProtectedCritical) tr("apps_protect_remove") else tr("apps_protect_add"),
-                                        tint = shieldTint,
-                                        modifier = Modifier
-                                            .graphicsLayer {
-                                                scaleX = shieldScale
-                                                scaleY = shieldScale
-                                            }
-                                            .size(18.dp)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                                            data = Uri.parse("package:${item.packageName}")
-                                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                        }
-                                        context.startActivity(intent)
-                                    },
-                                    modifier = Modifier.size(34.dp)
-                                ) {
-                                    Icon(
-                                        Icons.Rounded.BatterySaver,
-                                        contentDescription = tr("apps_xiaomi_battery"),
-                                        tint = ObsidianColors.AmberWarn,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
+                            Text(
+                                text = item.label,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontSize = 14.5.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             Spacer(Modifier.height(4.dp))
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalAlignment = Alignment.CenterVertically
+                            FlowRow(
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
                             ) {
-                                Row(
-                                    modifier = Modifier.weight(1f),
-                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    StatusPill(label = statusLabel, accent = statusColor, icon = statusIcon)
-                                    if (item.isSystem) {
-                                        StatusPill(
-                                            label = tr("apps_preinstalled_badge"),
-                                            accent = ObsidianColors.TextMuted,
-                                            icon = Icons.Rounded.Android
-                                        )
-                                    }
-                                    if (item.isGame) {
-                                        MicroIconBadge(
-                                            icon = Icons.Rounded.SportsEsports,
-                                            accent = ObsidianColors.VioletCyber,
-                                            contentDescription = tr("apps_game_badge")
-                                        )
-                                    }
-                                    if (item.isAutoStartBlocked) {
-                                        MicroIconBadge(
-                                            icon = Icons.Rounded.Block,
-                                            accent = ObsidianColors.VioletCyber,
-                                            contentDescription = tr("apps_autostart_badge")
-                                        )
-                                    }
-                                    if (item.isNetBlocked) {
-                                        MicroIconBadge(
-                                            icon = Icons.Rounded.WifiOff,
-                                            accent = ObsidianColors.CoralDanger,
-                                            contentDescription = tr("apps_net_badge")
-                                        )
-                                    }
-                                    if (item.isTotalNetBlocked) {
-                                        MicroIconBadge(
-                                            icon = Icons.Rounded.CloudOff,
-                                            accent = ObsidianColors.CoralDanger,
-                                            contentDescription = tr("apps_chain3_badge")
-                                        )
-                                    }
-                                    if (item.isSensorsIdle) {
-                                        MicroIconBadge(
-                                            icon = Icons.Rounded.SensorsOff,
-                                            accent = ObsidianColors.AmberWarn,
-                                            contentDescription = tr("apps_sensors_badge")
-                                        )
-                                    }
-                                    if (item.isPrivacyHardened) {
-                                        MicroIconBadge(
-                                            icon = Icons.Rounded.PrivacyTip,
-                                            accent = ObsidianColors.EmeraldCool,
-                                            contentDescription = tr("apps_privacy_badge")
-                                        )
-                                    }
+                                StatusPill(label = statusLabel, accent = statusColor, icon = statusIcon)
+                                if (item.isTotalNetBlocked) CompactCodeBadge("R", ObsidianColors.CoralDanger)
+                                if (item.isSensorsIdle) CompactCodeBadge("S", ObsidianColors.AmberWarn)
+                                if (item.isPrivacyHardened) CompactCodeBadge("P", ObsidianColors.EmeraldCool)
+                                if (item.isForegroundServiceBlocked) CompactCodeBadge("1P", ObsidianColors.AmberWarn)
+                                if (item.pendingJobCount > 0) {
+                                    StatusPill(
+                                        label = "${item.pendingJobCount} jobs",
+                                        accent = ObsidianColors.CyanNeon
+                                    )
                                 }
                             }
+                        }
+                        IconButton(
+                            onClick = { customizePkg = item.packageName },
+                            modifier = Modifier
+                                .size(38.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(ObsidianColors.BgDeep.copy(alpha = 0.65f))
+                                .border(1.dp, ObsidianColors.BorderSubtle.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.Tune,
+                                contentDescription = tr("apps_customize_btn"),
+                                tint = ObsidianColors.CyanNeon,
+                                modifier = Modifier.size(19.dp)
+                            )
                         }
                     }
 
-                    // Bottom Row: Symmetrical 3-segment control bar + single compact micro-chip tray
-                    if (!item.isProtectedCritical) {
-                        Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(9.dp))
+
+                    if (item.isProtectedCritical) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(ObsidianColors.EmeraldCool.copy(alpha = 0.1f))
+                                .border(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                .clickable { customizePkg = item.packageName }
+                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = ObsidianColors.EmeraldCool, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = tr("apps_protected_tap_gear"),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                color = ObsidianColors.EmeraldCool,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = ObsidianColors.EmeraldCool, modifier = Modifier.size(16.dp))
+                        }
+                    } else {
                         ObsidianSegmentedBar(
                             options = listOf(
-                                SegmentOption(ContainmentLevel.FREE, tr("apps_seg_free"), Icons.Rounded.Bolt, ObsidianColors.AmberWarn),
-                                SegmentOption(ContainmentLevel.ON_DEMAND_RARE, tr("apps_seg_sleep"), Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric),
-                                SegmentOption(ContainmentLevel.STRICT_RESTRICTED, tr("apps_seg_freeze"), Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
+                                SegmentOption("normal", tr("apps_preset_normal"), Icons.Rounded.Bolt, ObsidianColors.AmberWarn),
+                                SegmentOption("strict", tr("apps_preset_strict"), Icons.Rounded.Bedtime, ObsidianColors.CyanNeon),
+                                SegmentOption("max", tr("apps_preset_max"), Icons.Rounded.NightsStay, ObsidianColors.VioletCyber)
                             ),
-                            selected = currentLevel,
-                            enabled = canAct,
+                            selected = selectedPreset,
+                            enabled = connected && !state.isBusy,
                             compact = true,
-                            onSelect = { lvl -> onSetLevel(item, lvl) }
-                        )
-                        Spacer(Modifier.height(7.dp))
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(5.dp)
-                        ) {
-                            if (!item.isGame && !item.isSystem) {
-                                val hibernated = currentLevel == ContainmentLevel.HIBERNATED
-                                AppActionMicroChip(
-                                    label = tr("apps_chip_hib_short"),
-                                    icon = Icons.Rounded.NightsStay,
-                                    accent = ObsidianColors.VioletCyber,
-                                    active = hibernated,
-                                    enabled = canAct,
-                                    modifier = Modifier.weight(1f),
-                                    onClick = {
-                                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                        onSetLevel(
-                                            item,
-                                            if (hibernated) ContainmentLevel.STRICT_RESTRICTED
-                                            else ContainmentLevel.HIBERNATED
-                                        )
-                                    }
-                                )
+                            onSelect = { preset ->
+                                if (preset != selectedPreset) {
+                                    onApplyPreset(item, preset)
+                                }
                             }
-                            AppActionMicroChip(
-                                label = tr("apps_chip_chain3"),
-                                icon = Icons.Rounded.CloudOff,
-                                accent = ObsidianColors.CoralDanger,
-                                active = item.isTotalNetBlocked,
-                                enabled = canAct,
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onToggleTotalFirewall(item)
-                                }
-                            )
-                            AppActionMicroChip(
-                                label = tr("apps_chip_sensors"),
-                                icon = Icons.Rounded.SensorsOff,
-                                accent = ObsidianColors.AmberWarn,
-                                active = item.isSensorsIdle,
-                                enabled = canAct,
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onToggleSensorsIdle(item)
-                                }
-                            )
-                            AppActionMicroChip(
-                                label = tr("apps_chip_privacy"),
-                                icon = Icons.Rounded.PrivacyTip,
-                                accent = ObsidianColors.EmeraldCool,
-                                active = item.isPrivacyHardened,
-                                enabled = canAct,
-                                modifier = Modifier.weight(1f),
-                                onClick = {
-                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    onTogglePrivacyHardening(item)
-                                }
-                            )
-                        }
+                        )
                     }
                 }
             }
@@ -542,49 +737,90 @@ fun ContainmentScreen(
     }
 }
 
+private fun resolveContainmentLevel(item: AppContainmentItem): ContainmentLevel = when {
+    item.isHibernated -> ContainmentLevel.HIBERNATED
+    item.currentBgMode == "allow" -> ContainmentLevel.FREE
+    item.currentBucket >= 45 -> ContainmentLevel.STRICT_RESTRICTED
+    else -> ContainmentLevel.ON_DEMAND_RARE
+}
+
 @Composable
-private fun AppActionMicroChip(
+private fun CompactCodeBadge(code: String, accent: Color) {
+    Box(
+        modifier = Modifier
+            .clip(RoundedCornerShape(6.dp))
+            .background(accent.copy(alpha = 0.16f))
+            .border(0.8.dp, accent.copy(alpha = 0.5f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 5.dp, vertical = 2.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text = code, fontSize = 9.5.sp, fontWeight = FontWeight.ExtraBold, color = accent)
+    }
+}
+
+@Composable
+private fun SheetLevelChip(
     label: String,
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    accent: androidx.compose.ui.graphics.Color,
-    active: Boolean,
+    icon: ImageVector,
+    accent: Color,
+    selected: Boolean,
     enabled: Boolean,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    Row(
+    val bg = if (selected) accent.copy(alpha = 0.24f) else ObsidianColors.BgDeep.copy(alpha = 0.65f)
+    val border = if (selected) accent else ObsidianColors.BorderSubtle.copy(alpha = 0.5f)
+    val fg = when {
+        !enabled -> ObsidianColors.TextMuted.copy(alpha = 0.45f)
+        selected -> accent
+        else -> ObsidianColors.TextSecondary
+    }
+    Column(
         modifier = modifier
-            .tactilePressScale(enabled = enabled)
-            .clip(RoundedCornerShape(9.dp))
-            .background(
-                if (active) accent.copy(alpha = 0.22f)
-                else ObsidianColors.BgDeep.copy(alpha = 0.68f)
-            )
-            .border(
-                width = if (active) 1.dp else 0.75.dp,
-                color = if (active) accent.copy(alpha = 0.78f)
-                else ObsidianColors.BorderSubtle.copy(alpha = 0.48f),
-                shape = RoundedCornerShape(9.dp)
-            )
+            .clip(RoundedCornerShape(11.dp))
+            .background(bg)
+            .border(1.dp, border, RoundedCornerShape(11.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 5.dp, vertical = 5.dp),
-        horizontalArrangement = Arrangement.Center,
+            .padding(vertical = 8.dp, horizontal = 4.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = fg, modifier = Modifier.size(16.dp))
+        Text(label, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun SheetSwitchRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    checked: Boolean,
+    enabled: Boolean,
+    accent: Color,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(ObsidianColors.BgDeep.copy(alpha = 0.52f))
+            .border(1.dp, if (checked) accent.copy(alpha = 0.45f) else ObsidianColors.BorderSubtle.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = if (active) accent else ObsidianColors.TextSecondary,
-            modifier = Modifier.size(11.5.dp)
-        )
-        Spacer(Modifier.width(3.dp))
-        Text(
-            text = label,
-            fontSize = 10.sp,
-            fontWeight = if (active) FontWeight.Bold else FontWeight.Medium,
-            color = if (active) accent else ObsidianColors.TextSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
+        Icon(icon, contentDescription = null, tint = if (checked) accent else ObsidianColors.TextMuted, modifier = Modifier.size(19.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(title, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = ObsidianColors.TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, fontSize = 10.5.sp, color = ObsidianColors.TextSecondary, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(8.dp))
+        ObsidianGlowSwitch(
+            checked = checked,
+            enabled = enabled,
+            activeColor = accent,
+            onCheckedChange = onCheckedChange
         )
     }
 }

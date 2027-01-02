@@ -410,6 +410,16 @@ class AppContainmentRepository(
             .let { out -> Regex("\\b\\d{4,6}\\b").findAll(out).map { it.value.toInt() }.toSet() }
         val chain3Enabled = shell.exec("cmd connectivity get-chain3-enabled 2>/dev/null").stdout.contains("enabled")
         val savedSensorIdle = prefs.getStringSet("user_sensor_idle_pkgs", emptySet()) ?: emptySet()
+        val jobCountMap = mutableMapOf<String, Int>()
+        shell.exec("dumpsys jobscheduler 2>/dev/null | grep -E '^  JOB '").stdout.lineSequence().forEach { rawLine ->
+            val line = rawLine.trim()
+            if (line.startsWith("JOB ")) {
+                val tok = line.substringAfterLast(' ').trim()
+                val beforeSlash = tok.substringBefore('/').substringAfterLast('@').trim()
+                val pkg = if (beforeSlash.contains('.')) beforeSlash else ""
+                if (pkg.isNotBlank()) jobCountMap[pkg] = (jobCountMap[pkg] ?: 0) + 1
+            }
+        }
 
         val installedApps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
             .filter {
@@ -425,7 +435,7 @@ class AppContainmentRepository(
                 "\$(cmd connectivity get-package-networking-enabled $p 2>/dev/null | grep -q ':deny' && echo 1 || echo 0)"
             } else "0"
             sb.appendLine(
-                "echo \"$p|\$(am get-standby-bucket $p 2>/dev/null)|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p WAKE_LOCK 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd app_hibernation get-state $p 2>/dev/null)|\$(cmd appops get $p 10008 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p READ_CLIPBOARD 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|$c3Check\""
+                "echo \"$p|\$(am get-standby-bucket $p 2>/dev/null)|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p WAKE_LOCK 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd app_hibernation get-state $p 2>/dev/null)|\$(cmd appops get $p 10008 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|\$(cmd appops get $p READ_CLIPBOARD 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)|$c3Check|\$(cmd appops get $p START_FOREGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)\""
             )
         }
         val out = shell.exec(sb.toString()).stdout
@@ -453,6 +463,7 @@ class AppContainmentRepository(
             val autoStartMode = parts?.getOrNull(5)?.trim().orEmpty()
             val clipMode = parts?.getOrNull(6)?.trim().orEmpty()
             val totalNetDenied = parts?.getOrNull(7)?.trim() == "1"
+            val fgMode = parts?.getOrNull(8)?.trim().orEmpty()
             AppContainmentItem(
                 packageName = pkg,
                 label = pm.getApplicationLabel(app).toString(),
@@ -469,7 +480,9 @@ class AppContainmentRepository(
                 isAutoStartBlocked = autoStartMode == "ignore" || autoStartMode == "deny",
                 isTotalNetBlocked = totalNetDenied,
                 isSensorsIdle = pkg in savedSensorIdle,
-                isPrivacyHardened = clipMode == "ignore" || clipMode == "deny"
+                isPrivacyHardened = clipMode == "ignore" || clipMode == "deny",
+                isForegroundServiceBlocked = fgMode == "ignore" || fgMode == "deny",
+                pendingJobCount = jobCountMap[pkg] ?: 0
             )
         }
     }
@@ -491,6 +504,7 @@ class AppContainmentRepository(
                 appendLine("cmd appops set $p 10008 allow 2>/dev/null")
                 appendLine("cmd appops set $p WAKE_LOCK allow")
                 appendLine("cmd appops set $p SCHEDULE_EXACT_ALARM default")
+                appendLine("cmd appops set --user 0 $p START_FOREGROUND default 2>/dev/null")
                 appendLine("am set-standby-bucket $p active")
                 if (uid > 0) appendLine("cmd netpolicy remove restrict-background-blacklist $uid 2>/dev/null")
                 appendLine("cmd connectivity set-package-networking-enabled true $p 2>/dev/null")
@@ -527,6 +541,7 @@ class AppContainmentRepository(
                 if (uid > 0 && !item.isProtectedCritical) {
                     appendLine("cmd netpolicy add restrict-background-blacklist $uid 2>/dev/null")
                 }
+                appendLine("cmd jobscheduler cancel -u 0 $p 2>/dev/null")
                 appendLine("am force-stop $p")
             }
 
@@ -544,6 +559,7 @@ class AppContainmentRepository(
                     appendLine("am set-standby-bucket $p restricted")
                     appendLine("cmd deviceidle whitelist -$p 2>/dev/null")
                     if (uid > 0) appendLine("cmd netpolicy add restrict-background-blacklist $uid 2>/dev/null")
+                    appendLine("cmd jobscheduler cancel -u 0 $p 2>/dev/null")
                     appendLine("am force-stop $p")
                 }
             }
@@ -576,8 +592,42 @@ class AppContainmentRepository(
             isAutoStartBlocked = afterAutoStart,
             isTotalNetBlocked = if (level == ContainmentLevel.FREE) false else item.isTotalNetBlocked,
             isSensorsIdle = if (level == ContainmentLevel.FREE) false else item.isSensorsIdle,
-            isPrivacyHardened = if (level == ContainmentLevel.FREE) false else item.isPrivacyHardened
+            isPrivacyHardened = if (level == ContainmentLevel.FREE) false else item.isPrivacyHardened,
+            isForegroundServiceBlocked = if (level == ContainmentLevel.FREE) false else item.isForegroundServiceBlocked,
+            pendingJobCount = if (level == ContainmentLevel.STRICT_RESTRICTED || level == ContainmentLevel.HIBERNATED) 0 else item.pendingJobCount
         )
+    }
+
+    suspend fun toggleForegroundServiceBlock(item: AppContainmentItem, block: Boolean): AppContainmentItem {
+        val p = item.packageName
+        val mode = if (block) "ignore" else "default"
+        shell.exec("cmd appops set --user 0 $p START_FOREGROUND $mode 2>/dev/null")
+        val after = shell.exec("cmd appops get $p START_FOREGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1").stdout.trim()
+        val verified = after == "ignore" || after == "deny"
+        DebugLogger.ok("Foreground", "$p -> block=$block mode=$after verified=$verified")
+        return item.copy(isForegroundServiceBlocked = verified)
+    }
+
+    suspend fun cancelPackageJobs(item: AppContainmentItem): AppContainmentItem {
+        val p = item.packageName
+        shell.exec("cmd jobscheduler cancel -u 0 $p 2>/dev/null")
+        val remaining = shell.exec("dumpsys jobscheduler 2>/dev/null | grep -E '^  JOB ' | grep -c '$p/'").stdout.trim().toIntOrNull() ?: 0
+        DebugLogger.ok("Jobs", "$p -> cancelled, remaining=$remaining")
+        return item.copy(pendingJobCount = remaining)
+    }
+
+    suspend fun applyPreset(item: AppContainmentItem, preset: String): AppContainmentItem {
+        val targetLevel = when (preset) {
+            "normal" -> ContainmentLevel.FREE
+            "strict" -> ContainmentLevel.ON_DEMAND_RARE
+            "max" -> if (!item.isProtectedCritical && !item.isGame && !item.isSystem) {
+                ContainmentLevel.HIBERNATED
+            } else {
+                ContainmentLevel.STRICT_RESTRICTED
+            }
+            else -> ContainmentLevel.ON_DEMAND_RARE
+        }
+        return applyContainment(item, targetLevel)
     }
 
     suspend fun toggleTotalFirewall(item: AppContainmentItem, block: Boolean): AppContainmentItem {
