@@ -53,9 +53,10 @@ class DebloatRepository(
         }.getOrDefault(pkg)
     }
 
-    private fun isOverlayPackage(pkg: String): Boolean {
+    private fun isOverlayPackage(pkg: String, apkPath: String = ""): Boolean {
         val lower = pkg.lowercase()
-        return lower.contains(".overlay") ||
+        return apkPath.contains("/overlay/") ||
+            lower.contains(".overlay") ||
             lower.endsWith("overlay") ||
             lower.contains(".rro.") ||
             OVERLAY_SUFFIXES.any { lower.endsWith(it) }
@@ -151,10 +152,12 @@ class DebloatRepository(
             "com.android.cts.ctsshim" ->
                 return "debloat_impact_cts_shim"
         }
-        if (isOverlayPackage(pkg)) {
+        if (isOverlayPackage(pkg, apkPath)) {
             return when {
                 lower.contains("gms") -> "debloat_impact_overlay_gms"
-                lower.contains("systemui") || lower.contains("statusbar") || lower == "com.miui.system.overlay" ->
+                lower.contains("systemui") || lower.contains("statusbar") ||
+                    lower.contains("navbar") || lower.contains("cutout") ||
+                    lower == "com.miui.system.overlay" ->
                     "debloat_impact_overlay_ui"
                 lower.contains("settings") || lower.contains("inputsettings") ->
                     "debloat_impact_overlay_settings"
@@ -167,6 +170,9 @@ class DebloatRepository(
                     "debloat_impact_overlay_modules"
                 else -> "debloat_impact_overlay_generic"
             }
+        }
+        if (apkPath.contains("/apex/")) {
+            return "debloat_impact_apex_core"
         }
         if (apkPath.contains("/product/data-app/")) {
             return "debloat_impact_product_data"
@@ -529,8 +535,9 @@ class DebloatRepository(
                     val apkPath = pathMap[pkg].orEmpty()
                     val dangerReasonKey = when {
                         pkg in DebloatCatalog.CRITICAL_BOOTLOOP_PACKAGES -> "debloat_danger_bootloop"
+                        apkPath.contains("/apex/") -> "debloat_danger_bootloop"
                         apkPath.contains("/product/data-app/") -> "debloat_danger_product_data"
-                        isOverlayPackage(pkg) -> "debloat_danger_overlay"
+                        isOverlayPackage(pkg, apkPath) -> "debloat_danger_overlay"
                         else -> ""
                     }
                     if (dangerReasonKey.isNotEmpty()) {
