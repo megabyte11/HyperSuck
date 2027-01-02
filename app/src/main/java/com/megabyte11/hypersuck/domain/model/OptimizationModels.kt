@@ -155,7 +155,8 @@ data class GameEntry(
     val aotStatus: String = "verify",
     val inTurboSched: Boolean = false,
     val isSsruVip: Boolean = false,
-    val isPowerKeeper120Hz: Boolean = false
+    val isPowerKeeper120Hz: Boolean = false,
+    val isInGameTurbo: Boolean = false
 )
 
 data class QuickProfile(

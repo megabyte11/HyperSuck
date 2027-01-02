@@ -253,6 +253,17 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         }
     }
 
+    fun refreshGamingGamesSilently() {
+        val st = _state.value
+        if (st.shizukuStatus != ShizukuStatus.CONNECTED || st.isBusy) return
+        viewModelScope.launch {
+            runCatching {
+                val games = app.gamingStorageRepository.loadGames()
+                _state.update { it.copy(gamesList = games) }
+            }
+        }
+    }
+
     fun openRobloxExtrasSheet() {
         _state.update { it.copy(showRobloxExtrasSheet = true) }
         if (_state.value.shizukuStatus == ShizukuStatus.CONNECTED) {

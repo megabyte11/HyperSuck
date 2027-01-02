@@ -229,6 +229,7 @@ class MainActivity : ComponentActivity() {
                                     AppTab.GAMING -> GamingLabScreen(
                                         state = state,
                                         onLoad = viewModel::loadGamingLab,
+                                        onSilentRefresh = viewModel::refreshGamingGamesSilently,
                                         onEnableMtkAll = viewModel::enableMtkDriverAllGames,
                                         onToggleMtk = viewModel::toggleMtkDriver,
                                         onToggleAngle = viewModel::toggleAngle,

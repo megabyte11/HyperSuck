@@ -743,7 +743,9 @@
     "vm_preset_busy": "Applying preset to {0}…",
     "vm_preset_done": "Preset applied to {0}.",
     "vm_game_prep_busy": "Preparing {0}…",
-    "vm_game_prep_done": "{0} ready (+{1} MB free RAM)."
+    "vm_game_prep_done": "{0} ready (+{1} MB free RAM).",
+    "gaming_purge_cache_short": "Purge Cache",
+    "gaming_onetap_sub_no_ssru": "drop_caches=3 + FixedPerf (0% background)"
   },
   "tweaks": {
     "offline_find_broadcast": {

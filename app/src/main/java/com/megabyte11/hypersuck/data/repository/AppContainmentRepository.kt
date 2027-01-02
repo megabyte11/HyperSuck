@@ -393,13 +393,18 @@ class AppContainmentRepository(
     suspend fun loadUserAppsContainment(): List<AppContainmentItem> {
         val pm = context.packageManager
         val lockedAndDefaults = shell.exec(
-            "echo \"LOCK=\$(settings get system locked_apps)\"; echo \"IME=\$(settings get secure default_input_method)\"; echo \"SMS=\$(settings get secure sms_default_application)\""
+            "echo \"LOCK=\$(settings get system locked_apps)\"; echo \"IME=\$(settings get secure default_input_method)\"; echo \"SMS=\$(settings get secure sms_default_application)\"; echo \"GTB=\$(dumpsys activity service com.miui.securitycenter/com.miui.gamebooster.service.GameBoosterService 2>/dev/null | grep -m1 'Gtb gamelist:')\""
         ).stdout
         val lockedRaw = lockedAndDefaults.lines().firstOrNull { it.startsWith("LOCK=") }?.removePrefix("LOCK=").orEmpty()
         val activeImePkg = lockedAndDefaults.lines().firstOrNull { it.startsWith("IME=") }
             ?.removePrefix("IME=")?.substringBefore("/")?.trim().orEmpty()
         val defaultSmsPkg = lockedAndDefaults.lines().firstOrNull { it.startsWith("SMS=") }
             ?.removePrefix("SMS=")?.trim().orEmpty()
+        val gtbRaw = lockedAndDefaults.lines().firstOrNull { it.startsWith("GTB=") }?.removePrefix("GTB=").orEmpty()
+        val gameTurboSet = if (gtbRaw.contains("[") && gtbRaw.contains("]")) {
+            gtbRaw.substringAfter("[").substringBefore("]")
+                .split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
+        } else emptySet()
         val autoCriticalSet = buildSet {
             if (activeImePkg.isNotBlank() && activeImePkg != "null") add(activeImePkg)
             if (defaultSmsPkg.isNotBlank() && defaultSmsPkg != "null") add(defaultSmsPkg)
@@ -448,7 +453,7 @@ class AppContainmentRepository(
 
         return installedApps.map { app ->
             val pkg = app.packageName
-            val isGame = (app.category == ApplicationInfo.CATEGORY_GAME) || pkg in KNOWN_GAME_PACKAGES
+            val isGame = (app.category == ApplicationInfo.CATEGORY_GAME) || pkg in KNOWN_GAME_PACKAGES || pkg in gameTurboSet
             val isProtected = isPackageEffectivelyProtected(pkg, autoCriticalSet)
             val recommended = when {
                 isProtected -> ContainmentLevel.FREE

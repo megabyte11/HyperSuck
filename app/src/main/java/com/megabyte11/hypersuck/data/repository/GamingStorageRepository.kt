@@ -31,27 +31,60 @@ class GamingStorageRepository(
 
     suspend fun loadGames(): List<GameEntry> {
         val pm = context.packageManager
-        val optInRaw = shell.exec("settings get global updatable_driver_production_opt_in_apps").stdout
-        val optInSet = optInRaw.split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toSet()
+        val probeOut = shell.exec(
+            """
+            echo "OPT_IN=${'$'}(settings get global updatable_driver_production_opt_in_apps)"
+            echo "PERF_PROC=${'$'}(settings get system perf_proc_game_List)"
+            echo "TURBO=${'$'}(settings get system turbo_sched_core_app_list)"
+            echo "ANGLE_PKGS=${'$'}(settings get global angle_gl_driver_selection_pkgs)"
+            echo "ANGLE_VALS=${'$'}(settings get global angle_gl_driver_selection_values)"
+            echo "GTB_LIST=${'$'}(dumpsys activity service com.miui.securitycenter/com.miui.gamebooster.service.GameBoosterService 2>/dev/null | grep -m1 'Gtb gamelist:')"
+            echo "JOYOSE_REC=${'$'}(dumpsys activity service com.xiaomi.joyose 2>/dev/null | grep 'The GameBoosterRecord packageName is' | sed 's/.*packageName is //' | tr '\n' ',')"
+            echo "PK_LINE=${'$'}(dumpsys activity service com.miui.powerkeeper/.statemachine.PowerStateMachineService 2>/dev/null | grep -m1 'fpsconfig mPrivGames=')"
+            """.trimIndent()
+        ).stdout
+        val probeMap = probeOut.lines()
+            .filter { it.contains("=") }
+            .associate {
+                val idx = it.indexOf('=')
+                it.substring(0, idx).trim() to it.substring(idx + 1).trim()
+            }
 
-        val perfProcSet = shell.exec("settings get system perf_proc_game_List").stdout
+        val optInSet = probeMap["OPT_IN"].orEmpty()
             .split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toSet()
 
-        val turboSet = shell.exec("settings get system turbo_sched_core_app_list").stdout
+        val perfProcSet = probeMap["PERF_PROC"].orEmpty()
+            .split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toSet()
+
+        val turboSet = probeMap["TURBO"].orEmpty()
             .split(",", ":").map { it.trim() }.filter { it.isNotBlank() && it != "null" }.toSet()
 
-        val anglePkgs = shell.exec("settings get global angle_gl_driver_selection_pkgs").stdout
+        val anglePkgs = probeMap["ANGLE_PKGS"].orEmpty()
             .split(",").map { it.trim() }.filter { it.isNotBlank() && it != "null" }
-        val angleVals = shell.exec("settings get global angle_gl_driver_selection_values").stdout
+        val angleVals = probeMap["ANGLE_VALS"].orEmpty()
             .split(",").map { it.trim() }
         val angleEnabledSet = anglePkgs.zip(angleVals).filter { it.second == "angle" }.map { it.first }.toSet()
 
+        val gtbRaw = probeMap["GTB_LIST"].orEmpty()
+        val gameTurboSet = if (gtbRaw.contains("[") && gtbRaw.contains("]")) {
+            gtbRaw.substringAfter("[").substringBefore("]")
+                .split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
+        } else emptySet()
+
+        val joyoseRecSet = probeMap["JOYOSE_REC"].orEmpty()
+            .split(",", " ", "\t").map { it.trim() }.filter { it.isNotBlank() }.toSet()
+
+        val pkLine = probeMap["PK_LINE"].orEmpty()
+
         val candidateApps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
             .filter { app ->
-                val isUser = (app.flags and ApplicationInfo.FLAG_SYSTEM) == 0
+                val isUser = (app.flags and ApplicationInfo.FLAG_SYSTEM) == 0 && app.packageName != context.packageName
                 val isGameCat = app.category == ApplicationInfo.CATEGORY_GAME
                 val isKnown = app.packageName in AppContainmentRepository.KNOWN_GAME_PACKAGES || app.packageName in optInSet
-                isUser && (isGameCat || isKnown)
+                val inGameTurbo = app.packageName in gameTurboSet ||
+                    app.packageName in joyoseRecSet ||
+                    (gameTurboSet.isEmpty() && app.packageName in perfProcSet)
+                isUser && (isGameCat || isKnown || inGameTurbo)
             }
             .sortedBy { pm.getApplicationLabel(it).toString().lowercase() }
 
@@ -78,9 +111,6 @@ class GamingStorageRepository(
         }
 
         val vipSet = loadLocalVipSet()
-        val pkLine = shell.exec(
-            "dumpsys activity service com.miui.powerkeeper/.statemachine.PowerStateMachineService 2>/dev/null | grep -m1 'fpsconfig mPrivGames='"
-        ).stdout.trim()
         val privGames120Set = parsePrivGamesMap(pkLine)
             .filterValues { (it.toIntOrNull() ?: 0) >= 120 }
             .keys
@@ -109,7 +139,8 @@ class GamingStorageRepository(
                 aotStatus = aotMap[p] ?: "verify",
                 inTurboSched = p in turboSet,
                 isSsruVip = p in vipSet,
-                isPowerKeeper120Hz = p in privGames120Set
+                isPowerKeeper120Hz = p in privGames120Set,
+                isInGameTurbo = p in gameTurboSet
             )
         }
     }

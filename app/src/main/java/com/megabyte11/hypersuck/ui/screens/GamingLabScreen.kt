@@ -25,6 +25,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.megabyte11.hypersuck.core.i18n.LocalStrings
 import com.megabyte11.hypersuck.core.i18n.tr
 import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
@@ -40,6 +43,7 @@ import com.megabyte11.hypersuck.ui.viewmodel.MainUiState
 fun GamingLabScreen(
     state: MainUiState,
     onLoad: () -> Unit,
+    onSilentRefresh: () -> Unit,
     onEnableMtkAll: () -> Unit,
     onToggleMtk: (GameEntry, Boolean) -> Unit,
     onToggleAngle: (GameEntry, Boolean) -> Unit,
@@ -64,8 +68,18 @@ fun GamingLabScreen(
     var selectedGamePkg by remember { mutableStateOf<String?>(null) }
     var expandStack by remember { mutableStateOf(false) }
 
+    val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(connected) {
         if (connected && state.gamesList.isEmpty()) onLoad()
+    }
+    DisposableEffect(lifecycleOwner, connected) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && connected && state.gamesList.isNotEmpty()) {
+                onSilentRefresh()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     val selectedGame = remember(state.gamesList, selectedGamePkg) {
@@ -130,7 +144,7 @@ fun GamingLabScreen(
                             fontSize = 15.5.sp
                         )
                         Text(
-                            text = tr("gaming_onetap_sub"),
+                            text = if (state.capabilities.hasSsruService) tr("gaming_onetap_sub") else tr("gaming_onetap_sub_no_ssru"),
                             style = MaterialTheme.typography.bodySmall,
                             color = ObsidianColors.TextSecondary,
                             maxLines = 1,
@@ -245,7 +259,7 @@ fun GamingLabScreen(
                     ) {
                         Icon(Icons.Rounded.CleaningServices, contentDescription = null, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text(tr("gaming_purge_cache_btn"), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(tr("gaming_purge_cache_short"), fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -442,6 +456,9 @@ fun GamingLabScreen(
                                     )
                                     if (game.isPowerKeeper120Hz) {
                                         StatusPill("120 Hz", ObsidianColors.EmeraldCool, Icons.Rounded.Speed)
+                                    }
+                                    if (game.isInGameTurbo) {
+                                        StatusPill("Game Turbo", ObsidianColors.VioletCyber, Icons.Rounded.SportsEsports)
                                     }
                                 }
                             }
