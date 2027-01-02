@@ -17,6 +17,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import rikka.shizuku.Shizuku
 import java.io.BufferedReader
+import java.io.IOException
+import java.io.InputStream
 import java.io.InputStreamReader
 import java.lang.reflect.Method
 
@@ -313,6 +315,61 @@ class ShizukuShellClient(private val context: Context) {
                 DebugLogger.cmd(TAG, "OK (${elapsed}ms) -> $preview")
             } else {
                 DebugLogger.error(TAG, "FAIL exit=${result.exitCode} (${elapsed}ms) -> $preview | ${result.stderr.take(140)}")
+            }
+            result
+        }
+    }
+
+    /**
+     * Streams binary input directly into a Shizuku shell process stdin (used for
+     * `cmd package install-write -S <bytes> <sessionId> <splitName> -`).
+     * Drains stdout and stderr concurrently to prevent pipe deadlocks.
+     */
+    suspend fun execWithStdin(command: String, inputStream: InputStream): CommandResult = withContext(Dispatchers.IO) {
+        execMutex.withLock {
+            val startMs = System.currentTimeMillis()
+            val preview = command.lines().firstOrNull()?.take(90).orEmpty()
+            if (_status.value != ShizukuStatus.CONNECTED) {
+                return@withLock CommandResult(command, "", "Shizuku no está conectado.", -2)
+            }
+            val method = newProcessMethod
+                ?: return@withLock CommandResult(command, "", "Shizuku.newProcess no disponible en esta versión.", -3)
+            val result = try {
+                val proc = method.invoke(null, arrayOf("sh", "-c", command), null, null) as Process
+                coroutineScope {
+                    val stdoutDeferred = async(Dispatchers.IO) {
+                        BufferedReader(InputStreamReader(proc.inputStream)).use { it.readText() }
+                    }
+                    val stderrDeferred = async(Dispatchers.IO) {
+                        BufferedReader(InputStreamReader(proc.errorStream)).use { it.readText() }
+                    }
+                    try {
+                        proc.outputStream.use { out ->
+                            val buffer = ByteArray(65536)
+                            while (true) {
+                                val read = inputStream.read(buffer)
+                                if (read == -1) break
+                                out.write(buffer, 0, read)
+                            }
+                            out.flush()
+                        }
+                    } catch (io: IOException) {
+                        DebugLogger.warn(TAG, "execWithStdin pipe closed early: ${io.message}")
+                    }
+                    val stdout = stdoutDeferred.await()
+                    val stderr = stderrDeferred.await()
+                    val exitCode = proc.waitFor()
+                    CommandResult(command, stdout.trim(), stderr.trim(), exitCode)
+                }
+            } catch (t: Throwable) {
+                val cause = t.cause ?: t
+                CommandResult(command, "", "${cause.javaClass.simpleName}: ${cause.message}", -1)
+            }
+            val elapsed = System.currentTimeMillis() - startMs
+            if (result.isSuccess) {
+                DebugLogger.cmd(TAG, "OK-STDIN (${elapsed}ms) -> $preview")
+            } else {
+                DebugLogger.error(TAG, "FAIL-STDIN exit=${result.exitCode} (${elapsed}ms) -> $preview | ${result.stderr.take(140)}")
             }
             result
         }

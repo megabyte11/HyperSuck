@@ -117,7 +117,8 @@ class OptimizationRepository(
             "global" to "angle_gl_driver_selection_values",
             "global" to "isExternalRamOn",
             "system" to "locked_apps",
-            "secure" to "SUPPORT_REPORT_BATTERY_L2CAP_FOR_ROM"
+            "secure" to "SUPPORT_REPORT_BATTERY_L2CAP_FOR_ROM",
+            "secure" to "theme_customization_overlay_packages"
         )
     }
 

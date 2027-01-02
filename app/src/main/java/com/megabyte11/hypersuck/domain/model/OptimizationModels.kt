@@ -213,3 +213,52 @@ data class InfoDialogContent(
     val whatItAffects: String,
     val howToRevert: String
 )
+
+data class ApkInstallOptions(
+    val bypassLowTargetSdk: Boolean = true,
+    val reinstall: Boolean = true,
+    val allowDowngrade: Boolean = false,
+    val grantAllPermissions: Boolean = false,
+    val abiOverride: String = ""
+)
+
+data class ApkSelectionInfo(
+    val uriString: String,
+    val displayName: String,
+    val sizeBytes: Long,
+    val isSplitArchive: Boolean = false,
+    val splitApkCount: Int = 1
+)
+
+data class ApkInstallResult(
+    val success: Boolean,
+    val fileName: String,
+    val rawOutput: String,
+    val sessionId: String? = null
+)
+
+/**
+ * The 7 empirically verified distinct Material You theme styles on HyperOS 4 / Android 17.
+ */
+enum class MaterialYouStyle(val key: String) {
+    TONAL_SPOT("TONAL_SPOT"),
+    VIBRANT("VIBRANT"),
+    EXPRESSIVE("EXPRESSIVE"),
+    SPRITZ("SPRITZ"),
+    RAINBOW("RAINBOW"),
+    FRUIT_SALAD("FRUIT_SALAD"),
+    MONOCHROMATIC("MONOCHROMATIC");
+
+    companion object {
+        fun fromKey(key: String?): MaterialYouStyle =
+            entries.firstOrNull { it.key.equals(key?.trim(), ignoreCase = true) } ?: TONAL_SPOT
+    }
+}
+
+data class MaterialYouState(
+    val isCustomPreset: Boolean = false,
+    val seedHex: String = "00E5FF",
+    val style: MaterialYouStyle = MaterialYouStyle.TONAL_SPOT,
+    val colorSource: String = "home_wallpaper",
+    val rawJson: String = ""
+)

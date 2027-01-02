@@ -819,7 +819,66 @@
     "debloat_impact_storage_files": "Breaks the system file picker (used by HyperSuck and all apps), internal storage access, USB MTP, and Play Store downloads.",
     "debloat_impact_gps_location": "Breaks fused GPS/location services for Google Maps, Waze, Uber, and emergency services.",
     "debloat_impact_system_pickers": "Breaks the Share sheet, contact/ringtone/wallpaper pickers, physical keyboards/controllers, or wearable pairing.",
-    "debloat_impact_apex_core": "Core Android 17 APEX Mainline module; removing it can break system services, Play System Updates, or app compatibility."
+    "debloat_impact_apex_core": "Core Android 17 APEX Mainline module; removing it can break system services, Play System Updates, or app compatibility.",
+    "dash_utils_title": "Shizuku Utilities",
+    "dash_utils_sub": "Direct UID 2000 tools · no root, no background services",
+    "dash_util_apk_title": "APK Installer (ADB)",
+    "dash_util_apk_sub": "APK / APKS · SDK Bypass",
+    "dash_util_myou_title": "Material You Color",
+    "dash_util_myou_sub": "Global palette & style",
+    "apk_inst_title": "APK Installer (USB/ADB Mode)",
+    "apk_inst_sub": "Installs via Shizuku UID 2000 PackageInstaller session",
+    "apk_inst_empty_hint": "Pick a local .apk file or split bundle (.apks / .xapk / .apkm / .zip).",
+    "apk_inst_single_meta": "Single APK · {0}",
+    "apk_inst_split_meta": "Split bundle · {0} · {1} APKs",
+    "apk_inst_pick_btn": "Select APK / APKS file",
+    "apk_inst_change_btn": "Change file",
+    "apk_inst_opt_bypass_sdk": "Bypass low targetSdk block",
+    "apk_inst_opt_bypass_sdk_sub": "Adds --bypass-low-target-sdk-block for older apps on Android 14+.",
+    "apk_inst_opt_bypass_sdk_na": "Available on Android 14 or newer only.",
+    "apk_inst_opt_reinstall": "Reinstall / Update (-r)",
+    "apk_inst_opt_reinstall_sub": "Keeps existing app data when updating.",
+    "apk_inst_opt_downgrade": "Allow downgrade (-d)",
+    "apk_inst_opt_downgrade_sub": "Android only permits downgrades for debuggable/compatible packages.",
+    "apk_inst_opt_grant": "Grant runtime permissions (-g)",
+    "apk_inst_opt_grant_sub": "Automatically grants requested runtime permissions on install.",
+    "apk_inst_opt_abi": "Target ABI (--abi)",
+    "apk_inst_abi_auto": "Auto",
+    "apk_inst_res_ok": "Installed successfully: {0}",
+    "apk_inst_res_fail": "Install failed: {0}",
+    "apk_inst_go_btn": "Install via Shizuku",
+    "apk_inst_busy": "Starting Shizuku install session…",
+    "apk_inst_stage": "Installing via Shizuku: {0}",
+    "apk_disc_title": "Security Warning & Disclaimer",
+    "apk_disc_b1": "1. This tool emulates an ADB/USB installation and bypasses Android/HyperOS security restrictions.",
+    "apk_disc_b2": "2. The developer of HyperSuck is NOT responsible for any damage, malware, data loss, or failures caused by apps you choose to install.",
+    "apk_disc_b3": "3. If you do not fully trust the source of this APK file or are unsure, do NOT install it.",
+    "apk_disc_check": "I understand the risks, install anyway",
+    "apk_disc_confirm_btn": "Install now",
+    "myou_title": "Material You Color",
+    "myou_status_custom": "Custom · #{0} · {1}",
+    "myou_status_dynamic": "Dynamic (from wallpaper)",
+    "myou_badge_preset": "Preset",
+    "myou_badge_auto": "Auto",
+    "myou_presets_label": "Quick presets",
+    "myou_hex_label": "Custom HEX code",
+    "myou_styles_label": "Palette style (verified on HyperOS 4)",
+    "myou_style_tonal_spot": "Tonal Spot",
+    "myou_style_vibrant": "Vibrant",
+    "myou_style_expressive": "Expressive",
+    "myou_style_spritz": "Spritz (Soft)",
+    "myou_style_rainbow": "Rainbow",
+    "myou_style_fruit_salad": "Fruit Salad",
+    "myou_style_monochromatic": "Monochromatic",
+    "myou_note": "Applied immediately via fabricated overlay without rebooting. Material 3 apps pick up the new tones on reopen; some native HyperOS menus keep partial MIUI accents.",
+    "myou_restore_btn": "Restore",
+    "myou_apply_btn": "Apply color",
+    "myou_apply_busy": "Applying Material You palette…",
+    "myou_apply_ok": "Material You palette applied: #{0}",
+    "myou_apply_fail": "Failed to apply Material You: {0}",
+    "myou_restore_busy": "Restoring dynamic system color…",
+    "myou_restore_ok": "Dynamic system color restored.",
+    "myou_restore_fail": "Failed to restore system color."
   },
   "tweaks": {
     "offline_find_broadcast": {
@@ -2311,8 +2370,8 @@
     },
     "com.miui.powerinsight": {
       "name": "PowerInsight (HyperOS 4 Battery)",
-      "whatItDoes": "Privileged Battery menu module in HyperOS 4.",
-      "ecosystemWarning": "LOCKED: Required for battery graphs and health stats."
+      "whatItDoes": "Privileged collector (DataCollectService / IPowerInsightManager) directly invoked by miui-services.jar and mipowerhal.",
+      "ecosystemWarning": "LOCKED: Removing or restricting it triggers repeated BackgroundServiceStartNotAllowedException crashes and breaks battery charts."
     },
     "com.miui.securitycenter": {
       "name": "Security Center",
@@ -2321,8 +2380,8 @@
     },
     "com.miui.guardprovider": {
       "name": "GuardProvider",
-      "whatItDoes": "Package verification integrated inside Security.",
-      "ecosystemWarning": "LOCKED: Removing causes crashes installing or updating apps."
+      "whatItDoes": "Antivirus scan provider (SecurityService/VirusScanService) bound by Security Center and the MIUI installer.",
+      "ecosystemWarning": "LOCKED: Removing it breaks Security scanning and can hang or crash the MIUI APK installer."
     },
     "com.xiaomi.finddevice": {
       "name": "Find Device Framework",
@@ -2341,8 +2400,8 @@
     },
     "com.mediatek.mt6989.gamedriver": {
       "name": "MediaTek Game Driver (Mali-G720)",
-      "whatItDoes": "Dedicated MediaTek graphics driver for games and emulators.",
-      "ecosystemWarning": "HIGH RISK: Removes optimized Vulkan/GLES driver and hurts FPS."
+      "whatItDoes": "Package assigned to ro.gfx.driver.0 under /vendor/priv-app for MediaTek gaming graphics.",
+      "ecosystemWarning": "HIGH RISK: Removing it may force graphics fallback or initialization failures in games/emulators."
     },
     "com.google.android.inputmethod.latin": {
       "name": "Gboard (Google Keyboard)",
@@ -2360,14 +2419,14 @@
       "ecosystemWarning": "HIGH RISK: May break earbuds, gamepads (GameSir), LHDC/LDAC, and watches."
     },
     "com.xiaomi.touchservice": {
-      "name": "HyperOS Touch Service",
-      "whatItDoes": "Manages gaming touch sampling rate and palm rejection.",
-      "ecosystemWarning": "HIGH RISK: May degrade touch response and Game Turbo."
+      "name": "Xiaomi Stylus Engine (TouchService)",
+      "whatItDoes": "48 KB APK (PencilEngineManagerService) exclusively for Xiaomi Smart Pen; it does NOT control screen touch sampling (miui-services.jar skips it on phones).",
+      "ecosystemWarning": "Breaks: Xiaomi Smart Pen stylus support only (tablets/Fold). Safe on phones without a stylus."
     },
     "com.android.providers.downloads.ui": {
-      "name": "Downloads UI Manager",
-      "whatItDoes": "System provider for downloads, APKs, and assets.",
-      "ecosystemWarning": "CRITICAL RISK: Breaks Downloads and may crash browsers & Play Store."
+      "name": "Xiaomi Downloads App (Ad-supported UI)",
+      "whatItDoes": "Visual UI for Xiaomi Downloads (bundles Google/Meta ad SDKs; the real download engine is com.android.providers.downloads, which remains protected).",
+      "ecosystemWarning": "Breaks: Xiaomi's 'Downloads' app icon/UI only. Chrome, Play Store, and Files continue downloading normally."
     },
     "com.google.android.setupwizard": {
       "name": "Google Setup Wizard",
@@ -2375,9 +2434,9 @@
       "ecosystemWarning": "CRITICAL RISK: May lock you out after a factory reset or major OTA."
     },
     "com.miui.cit": {
-      "name": "CIT Diagnostics Menu",
-      "whatItDoes": "Factory hardware calibration (*#*#6484#*#*).",
-      "ecosystemWarning": "MEDIUM/HIGH RISK: Prevents recalibrating gyro, proximity, or fingerprint sensors."
+      "name": "CIT Technical Menu (Calibration)",
+      "whatItDoes": "On-demand factory diagnostic and sensor calibration tool (*#*#6484#*#*). Zero boot receivers or resident services.",
+      "ecosystemWarning": "Breaks: hidden *#*#6484#*#* menu for recalibrating gyro, proximity, or fingerprint; zero boot or daily-use impact."
     },
     "com.jiiov.fingerprint_factorytest": {
       "name": "Fingerprint Factory Test (JIIOV)",
@@ -2658,6 +2717,11 @@
       "name": "System Updater (OTA)",
       "whatItDoes": "Official HyperOS OTA update checker and downloader.",
       "ecosystemWarning": "Breaks: HyperOS OTA update checks/downloads until restored from Trash."
+    },
+    "com.xiaomi.micloud.sdk": {
+      "name": "Xiaomi Cloud SDK (MiCloud)",
+      "whatItDoes": "Auxiliary sync and backup library for Xiaomi Cloud (zero references in services.jar or miui-services.jar).",
+      "ecosystemWarning": "Breaks: Xiaomi Cloud sync and backups only (does not affect Google Drive or Find Device)."
     }
   }
 }

@@ -113,4 +113,18 @@ class SnapshotManager(private val context: Context) {
         if (bootId.isBlank()) return
         rebootPrefs.edit().putString("last_boot_id", bootId).apply()
     }
+
+    fun saveOriginalMaterialYouIfMissing(raw: String?) {
+        if (rebootPrefs.getBoolean("material_you_orig_saved", false)) return
+        rebootPrefs.edit()
+            .putBoolean("material_you_orig_saved", true)
+            .putString("material_you_orig_raw", raw)
+            .apply()
+    }
+
+    fun loadOriginalMaterialYou(): Pair<Boolean, String?> {
+        val hasSaved = rebootPrefs.getBoolean("material_you_orig_saved", false)
+        val raw = if (hasSaved) rebootPrefs.getString("material_you_orig_raw", null) else null
+        return hasSaved to raw
+    }
 }

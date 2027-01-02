@@ -51,7 +51,12 @@ data class MainUiState(
     val lastDashboardDelta: BeforeAfterReport? = null,
     val lastDiskDelta: BeforeAfterReport? = null,
     val resetVolatileTweakIds: List<String> = emptyList(),
-    val didDetectReboot: Boolean = false
+    val didDetectReboot: Boolean = false,
+    val showApkInstallerSheet: Boolean = false,
+    val selectedApkInfo: ApkSelectionInfo? = null,
+    val lastApkInstallResult: ApkInstallResult? = null,
+    val showMaterialYouSheet: Boolean = false,
+    val materialYouState: MaterialYouState = MaterialYouState()
 )
 
 class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
@@ -1151,6 +1156,64 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             if (ok) s(if (enable) "vm_extradim_on" else "vm_extradim_off")
             else s("vm_oled_fail")
         )
+    }
+
+    fun openApkInstallerSheet() {
+        _state.update { it.copy(showApkInstallerSheet = true) }
+    }
+
+    fun closeApkInstallerSheet() {
+        _state.update { it.copy(showApkInstallerSheet = false) }
+    }
+
+    fun onApkUriSelected(uri: android.net.Uri) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val info = app.apkInstallerRepository.inspectUri(uri)
+            _state.update { it.copy(selectedApkInfo = info, lastApkInstallResult = null) }
+        }
+    }
+
+    fun installSelectedApk(options: ApkInstallOptions) = runBusy(s("apk_inst_busy"), celebrate = true) {
+        val sel = _state.value.selectedApkInfo ?: return@runBusy
+        val uri = android.net.Uri.parse(sel.uriString)
+        val result = app.apkInstallerRepository.installFromUri(uri, sel, options) { stage ->
+            _state.update { it.copy(busyMessage = s("apk_inst_stage", stage)) }
+        }
+        _state.update { it.copy(lastApkInstallResult = result) }
+        _snackbar.tryEmit(
+            if (result.success) s("apk_inst_res_ok", result.fileName)
+            else s("apk_inst_res_fail", result.fileName)
+        )
+    }
+
+    fun openMaterialYouSheet() {
+        _state.update { it.copy(showMaterialYouSheet = true) }
+        if (_state.value.shizukuStatus == ShizukuStatus.CONNECTED) {
+            viewModelScope.launch(Dispatchers.IO) {
+                val myou = app.materialYouRepository.readCurrentState()
+                _state.update { it.copy(materialYouState = myou) }
+            }
+        }
+    }
+
+    fun closeMaterialYouSheet() {
+        _state.update { it.copy(showMaterialYouSheet = false) }
+    }
+
+    fun applyMaterialYouColor(hex: String, style: MaterialYouStyle) = runBusy(s("myou_apply_busy"), celebrate = true) {
+        val tel = _state.value.telemetry
+        app.optimizationRepository.ensureOriginalSnapshot(tel.deviceModel, tel.osVersion)
+        val (ok, msg) = app.materialYouRepository.applyCustomColor(hex, style)
+        val updated = app.materialYouRepository.readCurrentState()
+        _state.update { it.copy(materialYouState = updated) }
+        _snackbar.tryEmit(if (ok) s("myou_apply_ok", hex.uppercase()) else s("myou_apply_fail", msg))
+    }
+
+    fun restoreMaterialYouSystemColor() = runBusy(s("myou_restore_busy"), celebrate = true) {
+        val (ok, _) = app.materialYouRepository.restoreSystemColor()
+        val updated = app.materialYouRepository.readCurrentState()
+        _state.update { it.copy(materialYouState = updated) }
+        _snackbar.tryEmit(s(if (ok) "myou_restore_ok" else "myou_restore_fail"))
     }
 
     fun toggleAngle(game: GameEntry, enable: Boolean) = runBusy(s("vm_angle_busy"), celebrate = true) {

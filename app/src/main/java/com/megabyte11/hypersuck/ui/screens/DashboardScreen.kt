@@ -76,6 +76,8 @@ fun DashboardScreen(
     onReapplyRebootTweaks: () -> Unit,
     onDismissDashboardDelta: () -> Unit,
     onOpenDrainersTab: () -> Unit,
+    onOpenApkInstaller: () -> Unit,
+    onOpenMaterialYou: () -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val context = LocalContext.current
@@ -760,6 +762,85 @@ fun DashboardScreen(
                     )
                     Spacer(Modifier.width(6.dp))
                     Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = ObsidianColors.CyanNeon, modifier = Modifier.size(20.dp))
+                }
+            }
+        }
+
+        // ==================== UTILIDADES SHIZUKU (APK INSTALLER + MATERIAL YOU) ====================
+        item {
+            ObsidianGlassCard(accentBorder = ObsidianColors.AmberWarn.copy(alpha = 0.4f)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(Icons.Rounded.Handyman, contentDescription = null, tint = ObsidianColors.AmberWarn, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(7.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(tr("dash_utils_title"), style = MaterialTheme.typography.titleMedium, fontSize = 14.5.sp)
+                        Text(tr("dash_utils_sub"), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .tactilePressScale()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(ObsidianColors.BgDeep.copy(alpha = 0.72f))
+                            .border(0.9.dp, ObsidianColors.AmberWarn.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                            .clickable(onClick = onOpenApkInstaller)
+                            .padding(11.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        LeadingIconBadge(icon = Icons.Rounded.InstallMobile, accent = ObsidianColors.AmberWarn, size = 34.dp)
+                        Text(
+                            text = tr("dash_util_apk_title"),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ObsidianColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = tr("dash_util_apk_sub"),
+                            fontSize = 10.5.sp,
+                            color = ObsidianColors.TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .tactilePressScale()
+                            .clip(RoundedCornerShape(14.dp))
+                            .background(ObsidianColors.BgDeep.copy(alpha = 0.72f))
+                            .border(0.9.dp, ObsidianColors.VioletCyber.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
+                            .clickable(onClick = onOpenMaterialYou)
+                            .padding(11.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        LeadingIconBadge(icon = Icons.Rounded.Palette, accent = ObsidianColors.VioletCyber, size = 34.dp)
+                        Text(
+                            text = tr("dash_util_myou_title"),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ObsidianColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = tr("dash_util_myou_sub"),
+                            fontSize = 10.5.sp,
+                            color = ObsidianColors.TextSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
             }
         }

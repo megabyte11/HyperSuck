@@ -1294,8 +1294,36 @@ object DebloatCatalog {
             whatItDoes = "Buscador y descargador oficial de actualizaciones de HyperOS.",
             ecosystemWarning = "Rompe: búsqueda y descarga de actualizaciones OTA de HyperOS hasta restaurarlo desde la Papelera."
         ),
+        DebloatEntry(
+            packageName = "com.xiaomi.touchservice",
+            name = "Motor Lápiz / Stylus Xiaomi (TouchService)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "APK de 48 KB (PencilEngineManagerService) exclusivo para lápiz Xiaomi Smart Pen; no controla el muestreo táctil de pantalla (miui-services.jar lo omite en teléfonos).",
+            ecosystemWarning = "Rompe: solo soporte de lápiz Xiaomi Smart Pen (tablets/Fold). Seguro en teléfonos sin lápiz."
+        ),
+        DebloatEntry(
+            packageName = "com.android.providers.downloads.ui",
+            name = "App Descargas Xiaomi (UI con Anuncios)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Interfaz visual de Descargas de Xiaomi (incluye SDKs de anuncios Google/Meta; el motor real de descargas es com.android.providers.downloads, que sigue protegido).",
+            ecosystemWarning = "Rompe: solo el icono/app 'Descargas' de Xiaomi. Chrome, Play Store y Files siguen descargando normal."
+        ),
+        DebloatEntry(
+            packageName = "com.miui.cit",
+            name = "Menú Técnico CIT (Calibración)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Herramienta bajo demanda de diagnóstico de fábrica y calibración de sensores (*#*#6484#*#*). Sin servicios en arranque ni procesos residentes.",
+            ecosystemWarning = "Rompe: solo el menú oculto *#*#6484#*#* para recalibrar giroscopio, proximidad o huella; no afecta el arranque ni el uso diario."
+        ),
+        DebloatEntry(
+            packageName = "com.xiaomi.micloud.sdk",
+            name = "SDK Xiaomi Cloud (MiCloud)",
+            tier = DebloatTier.CAUTION_ECOSYSTEM,
+            whatItDoes = "Librería auxiliar de sincronización y copias en Xiaomi Cloud (sin referencias en services.jar ni miui-services.jar).",
+            ecosystemWarning = "Rompe: sincronización y respaldos en Xiaomi Cloud (no afecta Google Drive ni Buscar Dispositivo)."
+        ),
 
-        // ==================== RED · EXPERT UNLOCK / SYSTEM CRITICAL (16 PACKAGES) ====================
+        // ==================== RED · EXPERT UNLOCK / SYSTEM CRITICAL (13 PACKAGES) ====================
         DebloatEntry(
             packageName = "com.xiaomi.joyose",
             name = "Joyose (Game Turbo & Térmicas)",
@@ -1314,8 +1342,8 @@ object DebloatCatalog {
             packageName = "com.miui.powerinsight",
             name = "PowerInsight (Batería HyperOS 4)",
             tier = DebloatTier.PROTECTED_LOCKED,
-            whatItDoes = "Módulo privilegiado del menú de Batería en HyperOS 4.",
-            ecosystemWarning = "BLOQUEADO: Necesario para gráficas y salud de batería."
+            whatItDoes = "Recolector privilegiado (DataCollectService / IPowerInsightManager) invocado directo por miui-services.jar y mipowerhal.",
+            ecosystemWarning = "BLOQUEADO: Quitarlo o restringirlo provoca cierres repetitivos (BackgroundServiceStartNotAllowedException) y rompe gráficas de batería."
         ),
         DebloatEntry(
             packageName = "com.miui.securitycenter",
@@ -1328,8 +1356,8 @@ object DebloatCatalog {
             packageName = "com.miui.guardprovider",
             name = "GuardProvider",
             tier = DebloatTier.PROTECTED_LOCKED,
-            whatItDoes = "Verificación de paquetes integrada en Seguridad.",
-            ecosystemWarning = "BLOQUEADO: Quitarlo provoca cierres al instalar o actualizar apps."
+            whatItDoes = "Proveedor de escaneo antivirus (SecurityService/VirusScanService) vinculado por Seguridad e Instalador MIUI.",
+            ecosystemWarning = "BLOQUEADO: Quitarlo rompe el escaneo de Seguridad y puede trabar o cerrar el instalador MIUI de APKs."
         ),
         DebloatEntry(
             packageName = "com.xiaomi.finddevice",
@@ -1356,8 +1384,8 @@ object DebloatCatalog {
             packageName = "com.mediatek.mt6989.gamedriver",
             name = "MediaTek Game Driver (Mali-G720)",
             tier = DebloatTier.PROTECTED_LOCKED,
-            whatItDoes = "Driver gráfico dedicado de MediaTek para tus juegos y emuladores.",
-            ecosystemWarning = "RIESGO ALTO: Quita el driver gráfico Vulkan/GLES optimizado y empeora los FPS."
+            whatItDoes = "Paquete asignado a ro.gfx.driver.0 en /vendor/priv-app para el entorno gráfico de juegos MediaTek.",
+            ecosystemWarning = "RIESGO ALTO: Quitarlo puede forzar fallback gráfico o fallos de inicialización en juegos/emuladores."
         ),
         DebloatEntry(
             packageName = "com.google.android.inputmethod.latin",
@@ -1381,32 +1409,11 @@ object DebloatCatalog {
             ecosystemWarning = "RIESGO ALTO: Puede romper audífonos Bluetooth, mandos (GameSir), LHDC/LDAC y relojes."
         ),
         DebloatEntry(
-            packageName = "com.xiaomi.touchservice",
-            name = "Servicio Táctil HyperOS",
-            tier = DebloatTier.PROTECTED_LOCKED,
-            whatItDoes = "Gestiona tasas de muestreo táctil en juegos y rechazo de palma en bordes.",
-            ecosystemWarning = "RIESGO ALTO: Puede degradar la respuesta táctil de pantalla y Game Turbo."
-        ),
-        DebloatEntry(
-            packageName = "com.android.providers.downloads.ui",
-            name = "Gestor de Descargas UI",
-            tier = DebloatTier.PROTECTED_LOCKED,
-            whatItDoes = "Proveedor del sistema para descargar archivos, APKs y recursos.",
-            ecosystemWarning = "RIESGO CRÍTICO: Rompe la app Descargas y puede provocar cierres en navegadores y Play Store."
-        ),
-        DebloatEntry(
             packageName = "com.google.android.setupwizard",
             name = "Asistente Inicial Google (SetupWizard)",
             tier = DebloatTier.PROTECTED_LOCKED,
             whatItDoes = "Flujo de bienvenida al iniciar tras formatear o actualizar Android.",
             ecosystemWarning = "RIESGO CRÍTICO: Tras una actualización OTA o reinicio de fábrica puede dejar el teléfono bloqueado."
-        ),
-        DebloatEntry(
-            packageName = "com.miui.cit",
-            name = "Menú Técnico CIT (Calibración)",
-            tier = DebloatTier.PROTECTED_LOCKED,
-            whatItDoes = "Diagnóstico de fábrica y calibración de sensores (*#*#6484#*#*).",
-            ecosystemWarning = "RIESGO MEDIO/ALTO: Impide recalibrar giroscopio, proximidad o huella si falla un sensor."
         )
     )
 
@@ -1443,7 +1450,6 @@ object DebloatCatalog {
                 "com.miui.system",
                 "com.miui.securitycore",
                 "com.xiaomi.xmsf",
-                "com.xiaomi.micloud.sdk",
                 "com.xiaomi.trustservice",
                 "com.miui.screenrecorder",
                 "com.android.setupwizard",
@@ -1453,8 +1459,6 @@ object DebloatCatalog {
                 "com.android.wifi.resources",
                 "com.android.bluetooth",
                 "com.google.android.bluetooth",
-                "com.android.privatespace",
-                "com.google.android.gms.supervision",
                 "com.novatek.novavis",
                 "com.android.ons",
                 "com.android.mms.service",
@@ -1469,7 +1473,6 @@ object DebloatCatalog {
                 "com.google.android.appsearch.apk",
                 "com.android.virtualmachine.res",
                 "com.google.android.verifier",
-                "com.google.android.gms.policy_sidecar_aps",
                 "com.google.android.wifi.resources.xiaomi",
                 "com.mediatek.gbaservice",
                 "com.android.cts.ctsshim",

@@ -177,6 +177,8 @@ class MainActivity : ComponentActivity() {
                                             pendingContainmentFilter = "STRICT"
                                             currentTab = AppTab.CONTAINMENT
                                         },
+                                        onOpenApkInstaller = viewModel::openApkInstallerSheet,
+                                        onOpenMaterialYou = viewModel::openMaterialYouSheet,
                                         onShowInfo = viewModel::showInfo
                                     )
 
@@ -355,6 +357,29 @@ class MainActivity : ComponentActivity() {
                             },
                             onShowInfo = viewModel::showInfo,
                             onDismiss = viewModel::closeRobloxExtrasSheet
+                        )
+                    }
+
+                    if (state.showApkInstallerSheet) {
+                        ApkInstallerSheet(
+                            selection = state.selectedApkInfo,
+                            lastResult = state.lastApkInstallResult,
+                            connected = state.shizukuStatus == com.megabyte11.hypersuck.core.shizuku.ShizukuStatus.CONNECTED,
+                            isBusy = state.isBusy,
+                            onPickUri = viewModel::onApkUriSelected,
+                            onInstallConfirmed = viewModel::installSelectedApk,
+                            onDismiss = viewModel::closeApkInstallerSheet
+                        )
+                    }
+
+                    if (state.showMaterialYouSheet) {
+                        MaterialYouSheet(
+                            current = state.materialYouState,
+                            connected = state.shizukuStatus == com.megabyte11.hypersuck.core.shizuku.ShizukuStatus.CONNECTED,
+                            isBusy = state.isBusy,
+                            onApply = viewModel::applyMaterialYouColor,
+                            onRestoreSystem = viewModel::restoreMaterialYouSystemColor,
+                            onDismiss = viewModel::closeMaterialYouSheet
                         )
                     }
                 }

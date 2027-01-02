@@ -7,10 +7,12 @@ import com.megabyte11.hypersuck.core.debug.DebugLogger
 import com.megabyte11.hypersuck.core.i18n.LanguageManager
 import com.megabyte11.hypersuck.core.shizuku.ShizukuPackageManager
 import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
+import com.megabyte11.hypersuck.data.repository.ApkInstallerRepository
 import com.megabyte11.hypersuck.data.repository.AppContainmentRepository
 import com.megabyte11.hypersuck.data.repository.BatteryTrackerRepository
 import com.megabyte11.hypersuck.data.repository.DebloatRepository
 import com.megabyte11.hypersuck.data.repository.GamingStorageRepository
+import com.megabyte11.hypersuck.data.repository.MaterialYouRepository
 import com.megabyte11.hypersuck.data.repository.OptimizationRepository
 import com.megabyte11.hypersuck.data.repository.RobloxExtrasRepository
 import com.megabyte11.hypersuck.data.repository.SystemTelemetryRepository
@@ -37,6 +39,10 @@ class HyperSuckApp : Application() {
         private set
     lateinit var batteryTrackerRepository: BatteryTrackerRepository
         private set
+    lateinit var apkInstallerRepository: ApkInstallerRepository
+        private set
+    lateinit var materialYouRepository: MaterialYouRepository
+        private set
     lateinit var languageManager: LanguageManager
         private set
 
@@ -57,5 +63,7 @@ class HyperSuckApp : Application() {
         gamingStorageRepository = GamingStorageRepository(this, shizukuClient)
         robloxExtrasRepository = RobloxExtrasRepository(this, shizukuClient)
         batteryTrackerRepository = BatteryTrackerRepository(this, shizukuClient)
+        apkInstallerRepository = ApkInstallerRepository(this, shizukuClient)
+        materialYouRepository = MaterialYouRepository(shizukuClient, snapshotManager)
     }
 }
