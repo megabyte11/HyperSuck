@@ -10,7 +10,12 @@ import com.megabyte11.hypersuck.domain.model.DebloatEntry
 import com.megabyte11.hypersuck.domain.model.DebloatImportCandidate
 import com.megabyte11.hypersuck.domain.model.DebloatImportMode
 import com.megabyte11.hypersuck.domain.model.DebloatImportPreview
+import com.megabyte11.hypersuck.domain.model.DebloatInactiveCandidate
+import com.megabyte11.hypersuck.domain.model.DebloatInactiveStatus
 import com.megabyte11.hypersuck.domain.model.DebloatTier
+import com.megabyte11.hypersuck.domain.parser.PresetFormat
+import com.megabyte11.hypersuck.domain.parser.PresetParseResult
+import com.megabyte11.hypersuck.domain.parser.PresetParser
 import org.json.JSONArray
 import org.json.JSONObject
 import java.time.Instant
@@ -31,7 +36,7 @@ class DebloatRepository(
 ) {
     companion object {
         const val SELF_PACKAGE = "com.megabyte11.hypersuck"
-        private val PKG_REGEX = Regex("^[a-zA-Z][a-zA-Z0-9_]*(\\.[a-zA-Z0-9_]+)+$")
+        private val PKG_REGEX = PresetParser.PKG_REGEX
         private val OVERLAY_SUFFIXES = listOf(
             ".auto_generated_rro_vendor__",
             ".auto_generated_rro_product__",
@@ -54,7 +59,7 @@ class DebloatRepository(
     }
 
     suspend fun loadCatalogStatus(): List<DebloatEntry> {
-        val res = shell.exec("pm list packages")
+        val res = shell.exec("pm list packages --user 0")
         val installed = res.stdout.lines()
             .map { it.removePrefix("package:").trim() }
             .filter { it.isNotBlank() }
@@ -159,7 +164,7 @@ class DebloatRepository(
         // Tier 1: Official Shizuku Binder PackageInstaller (same mechanism as Canta)
         val (binderOk, binderMsg) = shizukuPm.uninstallForUser0ViaBinder(entry.packageName)
         if (binderOk) {
-            val check = shell.exec("pm list packages | grep -x 'package:${entry.packageName}' || true")
+            val check = shell.exec("pm list packages --user 0 | grep -x 'package:${entry.packageName}' || true")
             if (check.stdout.isBlank()) {
                 if (isCustomPkg) snapshotManager.addCustomDebloatPackages(listOf(entry.packageName))
                 DebugLogger.ok("Debloat", "Nivel 1 (Shizuku Binder) desinstaló ${entry.packageName}")
@@ -271,63 +276,6 @@ class DebloatRepository(
         return okCount to packages.size
     }
 
-    fun parsePackageList(rawText: String): Pair<List<String>, Int> {
-        val cleaned = rawText.removePrefix("\uFEFF").trim()
-        if (cleaned.isEmpty()) return emptyList<String>() to 0
-
-        val found = linkedSetOf<String>()
-        var invalidCount = 0
-
-        fun addCandidate(token: String) {
-            val pkg = token.trim().removePrefix("package:").trim().trim('"', '\'', ',', ';')
-            if (pkg.isEmpty()) return
-            if (PKG_REGEX.matches(pkg)) found.add(pkg) else invalidCount++
-        }
-
-        if (cleaned.startsWith("{") || cleaned.startsWith("[")) {
-            val parsedJson = runCatching {
-                val arr: JSONArray? = when {
-                    cleaned.startsWith("[") -> JSONArray(cleaned)
-                    else -> {
-                        val obj = JSONObject(cleaned)
-                        obj.optJSONArray("packages") ?: obj.optJSONArray("apps") ?: obj.optJSONArray("list")
-                    }
-                }
-                if (arr == null) {
-                    invalidCount++
-                    return@runCatching false
-                }
-                for (i in 0 until arr.length()) {
-                    val elem = arr.opt(i)
-                    when (elem) {
-                        is String -> addCandidate(elem)
-                        is JSONObject -> {
-                            val name = elem.optString("packageName")
-                                .ifBlank { elem.optString("package") }
-                                .ifBlank { elem.optString("id") }
-                            if (name.isNotBlank()) addCandidate(name) else invalidCount++
-                        }
-                        else -> invalidCount++
-                    }
-                }
-                true
-            }.getOrDefault(false)
-            if (parsedJson) return found.toList() to invalidCount
-            invalidCount = 0
-            found.clear()
-        }
-
-        cleaned.lineSequence().forEach { rawLine ->
-            val noHash = rawLine.substringBefore('#')
-            val noSlash = noHash.substringBefore("//")
-            val trimmed = noSlash.trim()
-            if (trimmed.isEmpty()) return@forEach
-            val firstToken = trimmed.split(Regex("[\\s,;]+")).firstOrNull().orEmpty()
-            if (firstToken.isNotEmpty()) addCandidate(firstToken)
-        }
-        return found.toList() to invalidCount
-    }
-
     fun buildExportText(
         packages: List<String>,
         asJson: Boolean,
@@ -358,74 +306,110 @@ class DebloatRepository(
         }
     }
 
-    suspend fun previewImport(fileName: String, rawText: String): DebloatImportPreview {
-        val (parsed, invalidCount) = parsePackageList(rawText)
-        val selfExcluded = SELF_PACKAGE in parsed
-        val candidates = parsed.filterNot { it == SELF_PACKAGE }
+    /**
+     * Parses a HyperSuck or Canta preset (file or clipboard) and cross-checks every package
+     * against live device state (`pm list packages --user 0` and `pm list packages -u`).
+     * Classifies strictly into 3 sections:
+     * 1) Ready to uninstall (safe & installed, checked by default)
+     * 2) Blocked / Risky (Anti-Bootloop Shield, unchecked by default)
+     * 3) Already uninstalled or not present (disabled, omitted from batch execution)
+     */
+    suspend fun previewImport(
+        sourceLabel: String,
+        rawText: String
+    ): Pair<DebloatImportPreview?, PresetParseResult.Error?> {
+        val parsedResult = PresetParser.parse(rawText)
+        if (parsedResult is PresetParseResult.Error) {
+            return null to parsedResult
+        }
+
+        val preset = (parsedResult as PresetParseResult.Success).preset
+        val selfExcluded = SELF_PACKAGE in preset.packages
+        val candidates = preset.packages.filterNot { it == SELF_PACKAGE }
+        val formatLabel = when (preset.format) {
+            PresetFormat.CANTA -> if (preset.version.isNotBlank()) "Canta v${preset.version}" else "Canta"
+            PresetFormat.HYPERSUCK_JSON -> "HyperSuck JSON"
+            PresetFormat.GENERIC_JSON -> "JSON"
+            PresetFormat.PLAIN_TEXT -> "TXT"
+        }
+
         if (candidates.isEmpty()) {
             return DebloatImportPreview(
-                fileName = fileName,
+                sourceLabel = sourceLabel,
+                presetName = preset.name,
+                presetDescription = preset.description,
+                presetFormatLabel = formatLabel,
                 selfExcluded = selfExcluded,
-                invalidLineCount = invalidCount
-            )
+                invalidLineCount = preset.invalidEntryCount
+            ) to null
         }
 
-        val probeScript = buildString {
-            appendLine("echo '<<<INST>>>'")
-            appendLine("pm list packages")
-            appendLine("echo '<<<ALL>>>'")
-            appendLine("pm list packages -u")
-            appendLine("echo '<<<META>>>'")
-            candidates.forEach { pkg ->
-                appendLine(
-                    "p=\$(pm path $pkg 2>/dev/null | head -n1); " +
-                        "s=\$(dumpsys package $pkg 2>/dev/null | grep -m1 -o 'suspended=true'); " +
-                        "echo \"$pkg|\$p|\$s\""
-                )
-            }
-        }
+        // Gather user 0 active packages and all packages (including uninstalled) in one shell call
+        val baseProbe = shell.exec(
+            """
+            echo '<<<INST>>>'
+            pm list packages --user 0
+            echo '<<<ALL>>>'
+            pm list packages -u
+            """.trimIndent()
+        ).stdout
 
-        val out = shell.exec(probeScript).stdout
-        val installed = mutableSetOf<String>()
-        val allWithUninstalled = mutableSetOf<String>()
-        val pathMap = mutableMapOf<String, String>()
-        val suspended = mutableSetOf<String>()
-
+        val activeUser0 = mutableSetOf<String>()
+        val allUserPackages = mutableSetOf<String>()
         var section = ""
-        out.lineSequence().forEach { line ->
+        baseProbe.lineSequence().forEach { line ->
             val trimmed = line.trim()
             when (trimmed) {
                 "<<<INST>>>" -> section = "I"
                 "<<<ALL>>>" -> section = "A"
-                "<<<META>>>" -> section = "M"
                 else -> when (section) {
-                    "I" -> if (trimmed.startsWith("package:")) installed.add(trimmed.removePrefix("package:").trim())
-                    "A" -> if (trimmed.startsWith("package:")) allWithUninstalled.add(trimmed.removePrefix("package:").trim())
-                    "M" -> if (trimmed.contains("|")) {
-                        val parts = trimmed.split("|")
-                        if (parts.size >= 3) {
-                            pathMap[parts[0]] = parts[1].trim()
-                            if (parts[2].contains("suspended=true")) suspended.add(parts[0])
-                        }
+                    "I" -> if (trimmed.startsWith("package:")) activeUser0.add(trimmed.removePrefix("package:").trim())
+                    "A" -> if (trimmed.startsWith("package:")) allUserPackages.add(trimmed.removePrefix("package:").trim())
+                }
+            }
+        }
+
+        // Only probe pm path & suspended state for packages currently installed for user 0
+        val installedCandidates = candidates.filter { it in activeUser0 }
+        val pathMap = mutableMapOf<String, String>()
+        val suspended = mutableSetOf<String>()
+        if (installedCandidates.isNotEmpty()) {
+            val metaScript = buildString {
+                installedCandidates.forEach { pkg ->
+                    appendLine(
+                        "p=\$(pm path $pkg 2>/dev/null | head -n1); " +
+                            "s=\$(dumpsys package $pkg 2>/dev/null | grep -m1 -o 'suspended=true'); " +
+                            "echo \"$pkg|\$p|\$s\""
+                    )
+                }
+            }
+            shell.exec(metaScript).stdout.lineSequence().forEach { line ->
+                val trimmed = line.trim()
+                if (trimmed.contains("|")) {
+                    val parts = trimmed.split("|")
+                    if (parts.size >= 3) {
+                        pathMap[parts[0]] = parts[1].trim()
+                        if (parts[2].contains("suspended=true")) suspended.add(parts[0])
                     }
                 }
             }
         }
 
-        val removeList = mutableListOf<DebloatImportCandidate>()
+        val safeList = mutableListOf<DebloatImportCandidate>()
+        val riskyList = mutableListOf<DebloatImportCandidate>()
+        val inactiveList = mutableListOf<DebloatInactiveCandidate>()
         val restoreList = mutableListOf<DebloatImportCandidate>()
-        var notInstalledCount = 0
 
         candidates.forEach { pkg ->
             val catalogEntry = DebloatCatalog.findEntry(pkg)
             val isCustom = catalogEntry == null
             val displayName = resolveAppLabel(pkg)
-            val isInst = pkg in installed
+            val isActive = pkg in activeUser0
             val isSusp = pkg in suspended
-            val inAll = pkg in allWithUninstalled
+            val inAll = pkg in allUserPackages
 
             when {
-                isInst && !isSusp -> {
+                isActive && !isSusp -> {
                     val apkPath = pathMap[pkg].orEmpty()
                     val dangerReasonKey = when {
                         pkg in DebloatCatalog.CRITICAL_BOOTLOOP_PACKAGES -> "debloat_danger_bootloop"
@@ -433,54 +417,90 @@ class DebloatRepository(
                         isOverlayPackage(pkg) -> "debloat_danger_overlay"
                         else -> ""
                     }
-                    removeList.add(
-                        DebloatImportCandidate(
+                    if (dangerReasonKey.isNotEmpty()) {
+                        riskyList.add(
+                            DebloatImportCandidate(
+                                packageName = pkg,
+                                displayName = displayName,
+                                isInstalled = true,
+                                isCustom = isCustom,
+                                isDangerous = true,
+                                dangerReasonKey = dangerReasonKey,
+                                catalogWarning = catalogEntry?.ecosystemWarning.orEmpty(),
+                                selected = false // Anti-Bootloop Shield: unchecked by default!
+                            )
+                        )
+                    } else {
+                        safeList.add(
+                            DebloatImportCandidate(
+                                packageName = pkg,
+                                displayName = displayName,
+                                isInstalled = true,
+                                isCustom = isCustom,
+                                isDangerous = false,
+                                catalogWarning = catalogEntry?.ecosystemWarning.orEmpty(),
+                                selected = true
+                            )
+                        )
+                    }
+                }
+                inAll && (!isActive || isSusp) -> {
+                    inactiveList.add(
+                        DebloatInactiveCandidate(
                             packageName = pkg,
                             displayName = displayName,
-                            isInstalled = true,
-                            isCustom = isCustom,
-                            isDangerous = dangerReasonKey.isNotEmpty(),
-                            dangerReasonKey = dangerReasonKey,
-                            catalogWarning = catalogEntry?.ecosystemWarning.orEmpty(),
-                            selected = true
+                            status = DebloatInactiveStatus.ALREADY_UNINSTALLED
                         )
                     )
-                }
-                inAll && (!isInst || isSusp) -> {
                     restoreList.add(
                         DebloatImportCandidate(
                             packageName = pkg,
                             displayName = displayName,
-                            isInstalled = isInst,
+                            isInstalled = isActive,
                             isCustom = isCustom,
                             isDangerous = false,
                             selected = true
                         )
                     )
                 }
-                else -> notInstalledCount++
+                else -> {
+                    inactiveList.add(
+                        DebloatInactiveCandidate(
+                            packageName = pkg,
+                            displayName = displayName,
+                            status = DebloatInactiveStatus.NOT_PRESENT
+                        )
+                    )
+                }
             }
         }
 
-        val sortedRemove = removeList.sortedWith(
-            compareByDescending<DebloatImportCandidate> { it.isDangerous }
+        val sortedSafe = safeList.sortedBy { it.displayName.lowercase() }
+        val sortedRisky = riskyList.sortedBy { it.displayName.lowercase() }
+        val sortedInactive = inactiveList.sortedWith(
+            compareBy<DebloatInactiveCandidate> { it.status.ordinal }
                 .thenBy { it.displayName.lowercase() }
         )
         val sortedRestore = restoreList.sortedBy { it.displayName.lowercase() }
-        val defaultMode = if (sortedRemove.isEmpty() && sortedRestore.isNotEmpty()) {
+
+        val defaultMode = if (sortedSafe.isEmpty() && sortedRisky.isEmpty() && sortedRestore.isNotEmpty()) {
             DebloatImportMode.RESTORE
         } else {
             DebloatImportMode.REMOVE
         }
 
         return DebloatImportPreview(
-            fileName = fileName,
+            sourceLabel = sourceLabel,
+            presetName = preset.name,
+            presetDescription = preset.description,
+            presetFormatLabel = formatLabel,
             mode = defaultMode,
-            removeCandidates = sortedRemove,
+            safeCandidates = sortedSafe,
+            riskyCandidates = sortedRisky,
+            inactiveCandidates = sortedInactive,
             restoreCandidates = sortedRestore,
-            notInstalledCount = notInstalledCount,
             selfExcluded = selfExcluded,
-            invalidLineCount = invalidCount
-        )
+            invalidLineCount = preset.invalidEntryCount
+        ) to null
     }
 }

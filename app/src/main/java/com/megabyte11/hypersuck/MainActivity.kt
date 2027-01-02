@@ -177,7 +177,8 @@ class MainActivity : ComponentActivity() {
                                             viewModel.removeOrNeutralizeDebloat(entry, allowProtected)
                                         },
                                         onRestore = viewModel::restoreDebloat,
-                                        onToggleSelectionMode = viewModel::toggleDebloatSelectionMode,
+                                        onStartSelectionWith = viewModel::startDebloatSelectionWith,
+                                        onExitSelectionMode = viewModel::exitDebloatSelectionMode,
                                         onToggleSelectPackage = viewModel::toggleDebloatPackageSelected,
                                         onSelectAllPackages = viewModel::selectAllDebloatPackages,
                                         onClearSelection = viewModel::clearDebloatSelection,

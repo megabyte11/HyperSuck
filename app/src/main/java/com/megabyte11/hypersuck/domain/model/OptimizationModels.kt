@@ -69,6 +69,14 @@ data class DebloatEntry(
 
 enum class DebloatImportMode { REMOVE, RESTORE }
 
+enum class DebloatInactiveStatus { ALREADY_UNINSTALLED, NOT_PRESENT }
+
+data class DebloatInactiveCandidate(
+    val packageName: String,
+    val displayName: String,
+    val status: DebloatInactiveStatus
+)
+
 data class DebloatImportCandidate(
     val packageName: String,
     val displayName: String,
@@ -81,25 +89,32 @@ data class DebloatImportCandidate(
 )
 
 data class DebloatImportPreview(
-    val fileName: String,
+    val sourceLabel: String,
+    val presetName: String = "",
+    val presetDescription: String = "",
+    val presetFormatLabel: String = "",
     val mode: DebloatImportMode = DebloatImportMode.REMOVE,
-    val removeCandidates: List<DebloatImportCandidate> = emptyList(),
+    val safeCandidates: List<DebloatImportCandidate> = emptyList(),
+    val riskyCandidates: List<DebloatImportCandidate> = emptyList(),
+    val inactiveCandidates: List<DebloatInactiveCandidate> = emptyList(),
     val restoreCandidates: List<DebloatImportCandidate> = emptyList(),
-    val notInstalledCount: Int = 0,
-    val alreadyActiveCount: Int = 0,
     val selfExcluded: Boolean = false,
     val invalidLineCount: Int = 0
 ) {
-    val activeCandidates: List<DebloatImportCandidate>
-        get() = if (mode == DebloatImportMode.REMOVE) removeCandidates else restoreCandidates
-    val hasDangerous: Boolean
-        get() = mode == DebloatImportMode.REMOVE && removeCandidates.any { it.isDangerous }
-    val dangerousCount: Int
-        get() = if (mode == DebloatImportMode.REMOVE) removeCandidates.count { it.isDangerous } else 0
+    val hasRisky: Boolean
+        get() = mode == DebloatImportMode.REMOVE && riskyCandidates.any { it.isDangerous }
+    val riskyCount: Int
+        get() = if (mode == DebloatImportMode.REMOVE) riskyCandidates.size else 0
+    val selectedSafe: List<DebloatImportCandidate>
+        get() = safeCandidates.filter { it.selected }
+    val selectedRisky: List<DebloatImportCandidate>
+        get() = riskyCandidates.filter { it.selected }
     val selectedCount: Int
-        get() = activeCandidates.count { it.selected }
-    val selectedDangerous: List<DebloatImportCandidate>
-        get() = if (mode == DebloatImportMode.REMOVE) removeCandidates.filter { it.selected && it.isDangerous } else emptyList()
+        get() = if (mode == DebloatImportMode.REMOVE) {
+            selectedSafe.size + selectedRisky.size
+        } else {
+            restoreCandidates.count { it.selected }
+        }
 }
 
 enum class ContainmentLevel(val label: String) {

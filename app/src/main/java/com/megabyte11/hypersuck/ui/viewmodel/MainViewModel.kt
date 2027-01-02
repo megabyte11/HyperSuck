@@ -526,12 +526,20 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         _snackbar.tryEmit("${entry.name}: $msg")
     }
 
-    fun toggleDebloatSelectionMode(enable: Boolean? = null) {
-        _state.update { cur ->
-            val next = enable ?: !cur.isDebloatSelectionMode
-            cur.copy(
-                isDebloatSelectionMode = next,
-                selectedDebloatPackages = if (next) cur.selectedDebloatPackages else emptySet()
+    fun startDebloatSelectionWith(packageName: String) {
+        _state.update {
+            it.copy(
+                isDebloatSelectionMode = true,
+                selectedDebloatPackages = setOf(packageName)
+            )
+        }
+    }
+
+    fun exitDebloatSelectionMode() {
+        _state.update {
+            it.copy(
+                isDebloatSelectionMode = false,
+                selectedDebloatPackages = emptySet()
             )
         }
     }
@@ -543,16 +551,29 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             } else {
                 cur.selectedDebloatPackages + packageName
             }
-            cur.copy(selectedDebloatPackages = next)
+            cur.copy(
+                selectedDebloatPackages = next,
+                isDebloatSelectionMode = next.isNotEmpty()
+            )
         }
     }
 
     fun selectAllDebloatPackages(packages: List<String>) {
-        _state.update { it.copy(selectedDebloatPackages = packages.toSet()) }
+        _state.update {
+            it.copy(
+                selectedDebloatPackages = packages.toSet(),
+                isDebloatSelectionMode = packages.isNotEmpty()
+            )
+        }
     }
 
     fun clearDebloatSelection() {
-        _state.update { it.copy(selectedDebloatPackages = emptySet()) }
+        _state.update {
+            it.copy(
+                selectedDebloatPackages = emptySet(),
+                isDebloatSelectionMode = false
+            )
+        }
     }
 
     fun removeSelectedDebloatBatch(entries: List<DebloatEntry>, allowProtectedOverride: Boolean) {
@@ -593,12 +614,23 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         }
     }
 
-    fun previewImportDebloatFile(fileName: String, rawText: String) = runBusy(s("vm_debloat_import_scan")) {
-        val preview = app.debloatRepository.previewImport(fileName, rawText)
-        if (preview.removeCandidates.isEmpty() && preview.restoreCandidates.isEmpty()) {
-            _snackbar.tryEmit(s("vm_debloat_import_empty"))
-        } else {
-            _state.update { it.copy(debloatImportPreview = preview) }
+    fun previewImportDebloatFile(sourceLabel: String, rawText: String) {
+        if (rawText.isBlank()) {
+            _snackbar.tryEmit(s("debloat_parse_err_empty"))
+            return
+        }
+        runBusy(s("vm_debloat_import_scan")) {
+            val (preview, error) = app.debloatRepository.previewImport(sourceLabel, rawText)
+            if (error != null) {
+                val msg = if (error.detail.isNotBlank()) "${s(error.errorKey)}: ${error.detail}" else s(error.errorKey)
+                _snackbar.tryEmit(msg)
+                return@runBusy
+            }
+            if (preview == null || (preview.safeCandidates.isEmpty() && preview.riskyCandidates.isEmpty() && preview.inactiveCandidates.isEmpty())) {
+                _snackbar.tryEmit(s("vm_debloat_import_empty"))
+            } else {
+                _state.update { it.copy(debloatImportPreview = preview) }
+            }
         }
     }
 
@@ -614,7 +646,10 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             val p = cur.debloatImportPreview ?: return@update cur
             val updatedPreview = if (p.mode == DebloatImportMode.REMOVE) {
                 p.copy(
-                    removeCandidates = p.removeCandidates.map {
+                    safeCandidates = p.safeCandidates.map {
+                        if (it.packageName == packageName) it.copy(selected = !it.selected) else it
+                    },
+                    riskyCandidates = p.riskyCandidates.map {
                         if (it.packageName == packageName) it.copy(selected = !it.selected) else it
                     }
                 )
@@ -634,9 +669,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             val p = cur.debloatImportPreview ?: return@update cur
             cur.copy(
                 debloatImportPreview = p.copy(
-                    removeCandidates = p.removeCandidates.map {
-                        if (it.isDangerous) it.copy(selected = false) else it
-                    }
+                    riskyCandidates = p.riskyCandidates.map { it.copy(selected = false) }
                 )
             )
         }
@@ -648,13 +681,11 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
 
     fun confirmImportDebloatPreview() {
         val preview = _state.value.debloatImportPreview ?: return
-        val selected = preview.activeCandidates.filter { it.selected }
-        if (selected.isEmpty()) {
-            _state.update { it.copy(debloatImportPreview = null) }
-            return
-        }
         _state.update { it.copy(debloatImportPreview = null) }
         if (preview.mode == DebloatImportMode.REMOVE) {
+            // Strictly omit inactiveCandidates — only run on selected installed packages
+            val selected = preview.selectedSafe + preview.selectedRisky
+            if (selected.isEmpty()) return
             val entries = selected.map { cand ->
                 com.megabyte11.hypersuck.domain.catalog.DebloatCatalog.findEntry(cand.packageName)
                     ?: DebloatEntry(
@@ -669,6 +700,8 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             }
             removeSelectedDebloatBatch(entries, allowProtectedOverride = true)
         } else {
+            val selected = preview.restoreCandidates.filter { it.selected }
+            if (selected.isEmpty()) return
             restoreSelectedDebloatBatch(selected.map { it.packageName })
         }
     }

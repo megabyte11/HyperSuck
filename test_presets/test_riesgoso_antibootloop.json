@@ -1,0 +1,14 @@
+{
+  "name": "Test Escudo Anti-Bootloop (Mixto)",
+  "description": "Mezcla 2 apps seguras con 4 paquetes críticos de HyperOS/Android para comprobar que el Escudo Anti-Bootloop los intercepta y los deja desmarcados.",
+  "createdDate": 1776320400000,
+  "version": "1.0",
+  "apps": [
+    "com.miui.analytics",
+    "com.miui.bugreport",
+    "com.miui.securitycenter",
+    "com.xiaomi.finddevice",
+    "com.android.systemui",
+    "com.google.android.gsf"
+  ]
+}

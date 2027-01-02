@@ -2,6 +2,7 @@ package com.megabyte11.hypersuck.ui.screens
 
 import android.net.Uri
 import android.provider.OpenableColumns
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -14,9 +15,11 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -30,14 +33,19 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.megabyte11.hypersuck.core.i18n.DebloatText
 import com.megabyte11.hypersuck.core.i18n.LocalStrings
 import com.megabyte11.hypersuck.core.i18n.tr
 import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
@@ -45,19 +53,23 @@ import com.megabyte11.hypersuck.domain.model.DebloatEntry
 import com.megabyte11.hypersuck.domain.model.DebloatImportCandidate
 import com.megabyte11.hypersuck.domain.model.DebloatImportMode
 import com.megabyte11.hypersuck.domain.model.DebloatImportPreview
+import com.megabyte11.hypersuck.domain.model.DebloatInactiveCandidate
+import com.megabyte11.hypersuck.domain.model.DebloatInactiveStatus
 import com.megabyte11.hypersuck.domain.model.DebloatTier
 import com.megabyte11.hypersuck.domain.model.InfoDialogContent
 import com.megabyte11.hypersuck.ui.components.*
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
 import com.megabyte11.hypersuck.ui.viewmodel.MainUiState
 
+@OptIn(ExperimentalFoundationApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun DebloatScreen(
     state: MainUiState,
     onLoad: () -> Unit,
     onRemove: (DebloatEntry, Boolean) -> Unit,
     onRestore: (DebloatEntry) -> Unit,
-    onToggleSelectionMode: (Boolean?) -> Unit,
+    onStartSelectionWith: (String) -> Unit,
+    onExitSelectionMode: () -> Unit,
     onToggleSelectPackage: (String) -> Unit,
     onSelectAllPackages: (List<String>) -> Unit,
     onClearSelection: () -> Unit,
@@ -74,8 +86,11 @@ fun DebloatScreen(
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val context = LocalContext.current
+    val clipboardManager = LocalClipboardManager.current
+    val haptic = LocalHapticFeedback.current
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
     val s = LocalStrings.current
+
     var selectedFilter by remember { mutableStateOf("SAFE") }
     var searchQuery by remember { mutableStateOf("") }
     var pendingProtectedEntry by remember { mutableStateOf<DebloatEntry?>(null) }
@@ -84,10 +99,16 @@ fun DebloatScreen(
     var pendingBatchProtected by remember { mutableStateOf<List<DebloatEntry>?>(null) }
     var batchProtectedAccepted by remember { mutableStateOf(false) }
 
+    var showImportSourceSheet by remember { mutableStateOf(false) }
     var showExportDialog by remember { mutableStateOf(false) }
     var exportPackagesPending by remember { mutableStateOf<List<String>>(emptyList()) }
     var showImportDangerConfirm by remember { mutableStateOf(false) }
     var importDangerAccepted by remember { mutableStateOf(false) }
+
+    // Exit multi-select cleanly when pressing Back
+    BackHandler(enabled = state.isDebloatSelectionMode) {
+        onExitSelectionMode()
+    }
 
     fun queryDisplayName(uri: Uri, fallback: String): String {
         return runCatching {
@@ -101,7 +122,7 @@ fun DebloatScreen(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri: Uri? ->
         if (uri == null) return@rememberLauncherForActivityResult
-        val name = queryDisplayName(uri, "debloat_list.txt")
+        val name = queryDisplayName(uri, "preset.json")
         val raw = runCatching {
             context.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
         }.getOrNull()
@@ -138,124 +159,79 @@ fun DebloatScreen(
         onExportResult(ok, pkgs.size, fileName)
     }
 
+    // BottomSheet: Import Preset (File .json or Clipboard JSON)
+    if (showImportSourceSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showImportSourceSheet = false },
+            sheetState = sheetState,
+            containerColor = ObsidianColors.BgElevated,
+            dragHandle = { BottomSheetDefaults.DragHandle(color = ObsidianColors.BorderSubtle) }
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 28.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Text(
+                    text = tr("debloat_import_sheet_title"),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = ObsidianColors.TextPrimary
+                )
+                Text(
+                    text = tr("debloat_import_sheet_sub"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ObsidianColors.TextSecondary
+                )
+                ImportSourceOptionRow(
+                    icon = Icons.Rounded.FolderOpen,
+                    title = tr("debloat_import_from_file"),
+                    subtitle = tr("debloat_import_from_file_sub"),
+                    accent = ObsidianColors.EmeraldCool,
+                    onClick = {
+                        showImportSourceSheet = false
+                        importLauncher.launch(arrayOf("application/json", "text/plain", "text/*", "*/*"))
+                    }
+                )
+                ImportSourceOptionRow(
+                    icon = Icons.Rounded.ContentPaste,
+                    title = tr("debloat_import_from_clipboard"),
+                    subtitle = tr("debloat_import_from_clipboard_sub"),
+                    accent = ObsidianColors.CyanNeon,
+                    onClick = {
+                        showImportSourceSheet = false
+                        val clipText = clipboardManager.getText()?.text.orEmpty()
+                        onImportFileContent(s.str("debloat_source_clipboard"), clipText)
+                    }
+                )
+            }
+        }
+    }
+
     // Single-entry protected confirmation dialog
     pendingProtectedEntry?.let { riskyEntry ->
-        AlertDialog(
-            onDismissRequest = {
+        val riskyText = s.debloat(riskyEntry)
+        RedDangerConfirmDialog(
+            title = tr("debloat_warn_title"),
+            intro = tr("debloat_warn_intro"),
+            dangerousPackages = listOf("${riskyText.name} (${riskyEntry.packageName}) — ${riskyText.ecosystemWarning}"),
+            riskNote = tr("debloat_warn_risk"),
+            checkboxLabel = tr("debloat_warn_check"),
+            confirmLabel = tr("debloat_warn_confirm"),
+            accepted = protectedRiskAccepted,
+            busy = state.isBusy,
+            onToggleAccepted = { protectedRiskAccepted = it },
+            onConfirm = {
                 pendingProtectedEntry = null
                 protectedRiskAccepted = false
+                onRemove(riskyEntry, true)
             },
-            containerColor = ObsidianColors.BgElevated,
-            titleContentColor = ObsidianColors.CoralDanger,
-            icon = {
-                Box(
-                    modifier = Modifier
-                        .size(52.dp)
-                        .clip(CircleShape)
-                        .background(ObsidianColors.CoralDanger.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        Icons.Rounded.Lock,
-                        contentDescription = null,
-                        tint = ObsidianColors.CoralDanger,
-                        modifier = Modifier.size(28.dp)
-                    )
-                }
-            },
-            title = {
-                Text(
-                    tr("debloat_warn_title"),
-                    fontWeight = FontWeight.ExtraBold,
-                    color = ObsidianColors.CoralDanger
-                )
-            },
-            text = {
-                val riskyText = s.debloat(riskyEntry)
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text(
-                        tr("debloat_warn_intro"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ObsidianColors.TextPrimary
-                    )
-                    Surface(
-                        color = ObsidianColors.CoralDanger.copy(alpha = 0.14f),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.dp, ObsidianColors.CoralDanger.copy(alpha = 0.55f))
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(12.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            Text(
-                                "${riskyText.name} (${riskyEntry.packageName})",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = ObsidianColors.TextPrimary
-                            )
-                            Text(
-                                riskyText.ecosystemWarning,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = ObsidianColors.CoralDanger,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                    Text(
-                        tr("debloat_warn_risk"),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = ObsidianColors.TextMuted
-                    )
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(10.dp))
-                            .clickable { protectedRiskAccepted = !protectedRiskAccepted }
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Checkbox(
-                            checked = protectedRiskAccepted,
-                            onCheckedChange = { protectedRiskAccepted = it },
-                            colors = CheckboxDefaults.colors(
-                                checkedColor = ObsidianColors.CoralDanger,
-                                uncheckedColor = ObsidianColors.CoralDanger
-                            )
-                        )
-                        Text(
-                            tr("debloat_warn_check"),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = ObsidianColors.TextPrimary,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        pendingProtectedEntry = null
-                        protectedRiskAccepted = false
-                        onRemove(riskyEntry, true)
-                    },
-                    enabled = protectedRiskAccepted && !state.isBusy,
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = ObsidianColors.CoralDanger,
-                        contentColor = Color.White
-                    )
-                ) {
-                    Text(tr("debloat_warn_confirm"), fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = {
-                        pendingProtectedEntry = null
-                        protectedRiskAccepted = false
-                    }
-                ) {
-                    Text(tr("cancel"), color = ObsidianColors.TextPrimary)
-                }
+            onDismiss = {
+                pendingProtectedEntry = null
+                protectedRiskAccepted = false
             }
         )
     }
@@ -345,13 +321,13 @@ fun DebloatScreen(
         )
     }
 
-    // Import preview dialog
+    // 3-Section Import Preview Dialog + Second Red Confirmation when risky apps are checked
     state.debloatImportPreview?.let { preview ->
         if (showImportDangerConfirm) {
             RedDangerConfirmDialog(
                 title = tr("debloat_import_confirm_title"),
-                intro = tr("debloat_import_confirm_body", preview.selectedDangerous.size),
-                dangerousPackages = preview.selectedDangerous.map { "${it.displayName} (${it.packageName})" },
+                intro = tr("debloat_import_confirm_body", preview.selectedRisky.size),
+                dangerousPackages = preview.selectedRisky.map { "${it.displayName} (${it.packageName})" },
                 riskNote = tr("debloat_warn_risk"),
                 checkboxLabel = tr("debloat_warn_check"),
                 confirmLabel = tr("debloat_warn_confirm"),
@@ -376,7 +352,7 @@ fun DebloatScreen(
                 onToggleCandidate = onToggleImportCandidate,
                 onDeselectDangerous = onDeselectDangerousImport,
                 onApplyClick = {
-                    if (preview.mode == DebloatImportMode.REMOVE && preview.selectedDangerous.isNotEmpty()) {
+                    if (preview.mode == DebloatImportMode.REMOVE && preview.selectedRisky.isNotEmpty()) {
                         importDangerAccepted = false
                         showImportDangerConfirm = true
                     } else {
@@ -451,31 +427,20 @@ fun DebloatScreen(
                 )
             }
 
-            // Compact 3-button toolbar: Multi-select / Import / Export
+            // Streamlined 2-button toolbar: Import Preset (File / Clipboard) & Export
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     ToolbarChipButton(
-                        icon = Icons.Rounded.Checklist,
-                        label = tr("debloat_select_mode"),
-                        accent = if (state.isDebloatSelectionMode) ObsidianColors.CyanNeon else ObsidianColors.TextSecondary,
-                        active = state.isDebloatSelectionMode,
-                        enabled = connected && !state.isBusy,
-                        modifier = Modifier.weight(1f),
-                        onClick = { onToggleSelectionMode(null) }
-                    )
-                    ToolbarChipButton(
                         icon = Icons.Rounded.FileOpen,
-                        label = tr("debloat_import_btn"),
+                        label = tr("debloat_import_preset_btn"),
                         accent = ObsidianColors.EmeraldCool,
-                        active = false,
+                        active = true,
                         enabled = connected && !state.isBusy,
-                        modifier = Modifier.weight(1f),
-                        onClick = {
-                            importLauncher.launch(arrayOf("text/plain", "application/json", "text/*", "*/*"))
-                        }
+                        modifier = Modifier.weight(1.35f),
+                        onClick = { showImportSourceSheet = true }
                     )
                     ToolbarChipButton(
                         icon = Icons.Rounded.FileDownload,
@@ -638,7 +603,7 @@ fun DebloatScreen(
             } else {
                 items(filtered, key = { it.packageName }) { entry ->
                     val dText = if (entry.isCustom) {
-                        com.megabyte11.hypersuck.core.i18n.DebloatText(
+                        DebloatText(
                             name = entry.name,
                             whatItDoes = entry.packageName,
                             ecosystemWarning = s.str("debloat_custom_badge")
@@ -661,16 +626,27 @@ fun DebloatScreen(
                     ObsidianGlassCard(
                         modifier = Modifier
                             .animateItem()
-                            .then(
-                                if (state.isDebloatSelectionMode) {
-                                    Modifier.clickable { onToggleSelectPackage(entry.packageName) }
-                                } else Modifier
+                            .clip(RoundedCornerShape(16.dp))
+                            .combinedClickable(
+                                enabled = connected && !state.isBusy,
+                                onClick = {
+                                    if (state.isDebloatSelectionMode) {
+                                        onToggleSelectPackage(entry.packageName)
+                                    }
+                                },
+                                onLongClick = {
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                    if (state.isDebloatSelectionMode) {
+                                        onToggleSelectPackage(entry.packageName)
+                                    } else {
+                                        onStartSelectionWith(entry.packageName)
+                                    }
+                                }
                             ),
                         accentBorder = if (state.isDebloatSelectionMode && isChecked) {
-                            accent.copy(alpha = 0.85f)
+                            accent.copy(alpha = 0.9f)
                         } else accent.copy(alpha = 0.4f)
                     ) {
-                        // Row 1: Optional Checkbox + Real App Icon + Name + 1-line summary + (i)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
@@ -739,7 +715,6 @@ fun DebloatScreen(
 
                         Spacer(Modifier.height(10.dp))
 
-                        // Row 2: Symmetrical bottom bar — Left Status Pill, Right Action Pill (hidden in multi-select)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
@@ -788,11 +763,7 @@ fun DebloatScreen(
                                                 .tactilePressScale(enabled = connected && !state.isBusy)
                                                 .height(34.dp)
                                         ) {
-                                            Icon(
-                                                Icons.Rounded.Lock,
-                                                contentDescription = null,
-                                                modifier = Modifier.size(14.dp)
-                                            )
+                                            Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(14.dp))
                                             Spacer(Modifier.width(5.dp))
                                             Text(
                                                 tr("debloat_btn_remove_risk"),
@@ -844,7 +815,7 @@ fun DebloatScreen(
             }
         }
 
-        // Floating Batch Action Bar when multi-select mode is active
+        // Animated contextual batch bar (activated via long-press; auto-exits when count hits 0 or Back pressed)
         AnimatedVisibility(
             visible = state.isDebloatSelectionMode,
             enter = slideInVertically { it } + fadeIn(),
@@ -858,39 +829,50 @@ fun DebloatScreen(
             Surface(
                 color = ObsidianColors.BgElevated,
                 shape = RoundedCornerShape(16.dp),
-                border = BorderStroke(1.dp, barAccent.copy(alpha = 0.55f)),
+                border = BorderStroke(1.dp, barAccent.copy(alpha = 0.6f)),
                 shadowElevation = 10.dp
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp),
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    TextButton(
-                        onClick = {
-                            if (allFilteredSelected) onClearSelection()
-                            else onSelectAllPackages(filtered.map { it.packageName })
-                        },
-                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
+                    IconButton(
+                        onClick = onExitSelectionMode,
+                        modifier = Modifier.size(32.dp)
                     ) {
-                        Text(
-                            text = if (allFilteredSelected) tr("debloat_select_none") else tr("debloat_select_all"),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = ObsidianColors.TextPrimary
+                        Icon(
+                            Icons.Rounded.Close,
+                            contentDescription = tr("cancel"),
+                            tint = ObsidianColors.TextSecondary,
+                            modifier = Modifier.size(18.dp)
                         )
                     }
-                    Text(
-                        text = tr("debloat_selected_count", selectedInFiltered.size),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = ObsidianColors.TextSecondary,
-                        modifier = Modifier.weight(1f),
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = tr("debloat_selected_count", selectedInFiltered.size),
+                            fontSize = 12.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = ObsidianColors.TextPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = if (allFilteredSelected) tr("debloat_select_none") else tr("debloat_select_all"),
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = barAccent,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable {
+                                    if (allFilteredSelected) onClearSelection()
+                                    else onSelectAllPackages(filtered.map { it.packageName })
+                                }
+                                .padding(vertical = 2.dp)
+                        )
+                    }
                     Button(
                         onClick = {
                             if (isTrash) {
@@ -935,6 +917,51 @@ fun DebloatScreen(
 }
 
 @Composable
+private fun ImportSourceOptionRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String,
+    accent: Color,
+    onClick: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(accent.copy(alpha = 0.1f))
+            .border(1.dp, accent.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(14.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        LeadingIconBadge(icon = icon, accent = accent, size = 40.dp)
+        Spacer(Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = ObsidianColors.TextPrimary
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = ObsidianColors.TextSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Icon(
+            Icons.Rounded.ChevronRight,
+            contentDescription = null,
+            tint = accent,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+@Composable
 private fun ToolbarChipButton(
     icon: ImageVector,
     label: String,
@@ -944,15 +971,15 @@ private fun ToolbarChipButton(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val bg = if (active) accent.copy(alpha = 0.2f) else ObsidianColors.SurfaceGlassStrong
-    val border = if (active) accent.copy(alpha = 0.7f) else ObsidianColors.BorderSubtle.copy(alpha = 0.55f)
+    val bg = if (active) accent.copy(alpha = 0.18f) else ObsidianColors.SurfaceGlassStrong
+    val border = if (active) accent.copy(alpha = 0.65f) else ObsidianColors.BorderSubtle.copy(alpha = 0.55f)
     Row(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
             .background(bg)
             .border(1.dp, border, RoundedCornerShape(12.dp))
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
@@ -960,13 +987,13 @@ private fun ToolbarChipButton(
             imageVector = icon,
             contentDescription = null,
             tint = if (enabled) accent else ObsidianColors.TextMuted,
-            modifier = Modifier.size(15.dp)
+            modifier = Modifier.size(16.dp)
         )
-        Spacer(Modifier.width(5.dp))
+        Spacer(Modifier.width(6.dp))
         Text(
             text = label,
-            fontSize = 11.5.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
             color = if (enabled) accent else ObsidianColors.TextMuted,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
@@ -974,6 +1001,7 @@ private fun ToolbarChipButton(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun DebloatImportPreviewDialog(
     preview: DebloatImportPreview,
@@ -985,34 +1013,55 @@ private fun DebloatImportPreviewDialog(
     onDismiss: () -> Unit
 ) {
     val s = LocalStrings.current
-    val candidates = preview.activeCandidates
+    var showInactiveExpanded by remember { mutableStateOf(false) }
+
+    val displayTitle = preview.presetName.ifBlank { preview.sourceLabel }
+
     AlertDialog(
         onDismissRequest = onDismiss,
         containerColor = ObsidianColors.BgElevated,
         title = {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    tr("debloat_import_title"),
-                    fontWeight = FontWeight.ExtraBold,
-                    color = ObsidianColors.TextPrimary,
-                    fontSize = 17.sp
-                )
-                Text(
-                    preview.fileName,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ObsidianColors.TextMuted,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = displayTitle,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = ObsidianColors.TextPrimary,
+                        fontSize = 16.5.sp,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (preview.presetFormatLabel.isNotBlank()) {
+                        StatusPill(
+                            label = preview.presetFormatLabel,
+                            accent = ObsidianColors.CyanNeon,
+                            icon = Icons.Rounded.DataObject
+                        )
+                    }
+                }
+                if (preview.presetDescription.isNotBlank()) {
+                    Text(
+                        text = preview.presetDescription,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ObsidianColors.TextSecondary,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                // Mode switch if both remove and restore candidates exist
-                if (preview.removeCandidates.isNotEmpty() && preview.restoreCandidates.isNotEmpty()) {
+            Column(verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                // Mode switcher if there are already-uninstalled apps that can be restored
+                if (preview.restoreCandidates.isNotEmpty() && (preview.safeCandidates.isNotEmpty() || preview.riskyCandidates.isNotEmpty())) {
                     ObsidianSegmentedBar(
                         options = listOf(
-                            SegmentOption("REMOVE", tr("debloat_import_mode_remove"), Icons.Rounded.DeleteSweep, ObsidianColors.EmeraldCool, preview.removeCandidates.size),
+                            SegmentOption("REMOVE", tr("debloat_import_mode_remove"), Icons.Rounded.DeleteSweep, ObsidianColors.EmeraldCool, preview.safeCandidates.size + preview.riskyCandidates.size),
                             SegmentOption("RESTORE", tr("debloat_import_mode_restore"), Icons.Rounded.Restore, ObsidianColors.CyanNeon, preview.restoreCandidates.size)
                         ),
                         selected = preview.mode.name,
@@ -1023,12 +1072,40 @@ private fun DebloatImportPreviewDialog(
                     )
                 }
 
-                // Compact summary line
-                Text(
-                    tr("debloat_import_summary", candidates.size, preview.notInstalledCount),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = ObsidianColors.TextSecondary
-                )
+                // Breakdown summary pills
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (preview.mode == DebloatImportMode.REMOVE) {
+                        StatusPill(
+                            label = tr("debloat_summary_ready", preview.safeCandidates.size),
+                            accent = ObsidianColors.EmeraldCool,
+                            icon = Icons.Rounded.CheckCircle
+                        )
+                        if (preview.riskyCandidates.isNotEmpty()) {
+                            StatusPill(
+                                label = tr("debloat_summary_risky", preview.riskyCandidates.size),
+                                accent = ObsidianColors.CoralDanger,
+                                icon = Icons.Rounded.Shield
+                            )
+                        }
+                        if (preview.inactiveCandidates.isNotEmpty()) {
+                            StatusPill(
+                                label = tr("debloat_summary_inactive", preview.inactiveCandidates.size),
+                                accent = ObsidianColors.TextMuted,
+                                icon = Icons.Rounded.RemoveCircleOutline
+                            )
+                        }
+                    } else {
+                        StatusPill(
+                            label = tr("debloat_batch_restore_btn", preview.restoreCandidates.size),
+                            accent = ObsidianColors.CyanNeon,
+                            icon = Icons.Rounded.Restore
+                        )
+                    }
+                }
+
                 if (preview.selfExcluded) {
                     Text(
                         tr("debloat_import_self_excluded"),
@@ -1037,71 +1114,162 @@ private fun DebloatImportPreviewDialog(
                     )
                 }
 
-                // RED WARNING BANNER — shown ONLY if at least 1 dangerous package is present
-                if (preview.hasDangerous) {
-                    Surface(
-                        color = ObsidianColors.CoralDanger.copy(alpha = 0.16f),
-                        shape = RoundedCornerShape(12.dp),
-                        border = BorderStroke(1.2.dp, ObsidianColors.CoralDanger.copy(alpha = 0.75f))
-                    ) {
-                        Column(
-                            modifier = Modifier.padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Rounded.WarningAmber,
-                                    contentDescription = null,
-                                    tint = ObsidianColors.CoralDanger,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(Modifier.width(6.dp))
-                                Text(
-                                    tr("debloat_import_danger_banner", preview.dangerousCount),
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = ObsidianColors.CoralDanger
+                // Scrollable 3-section list
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 310.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    if (preview.mode == DebloatImportMode.REMOVE) {
+                        // Section 1: Ready to uninstall (safe & installed, checked by default)
+                        if (preview.safeCandidates.isNotEmpty()) {
+                            item(key = "hdr_safe") {
+                                SectionMiniHeader(
+                                    label = tr("debloat_sec_ready", preview.safeCandidates.size),
+                                    accent = ObsidianColors.EmeraldCool,
+                                    icon = Icons.Rounded.CheckCircle
                                 )
                             }
-                            if (preview.selectedDangerous.isNotEmpty()) {
-                                OutlinedButton(
-                                    onClick = onDeselectDangerous,
-                                    modifier = Modifier.fillMaxWidth(),
-                                    border = BorderStroke(1.dp, ObsidianColors.CoralDanger.copy(alpha = 0.8f)),
-                                    colors = ButtonDefaults.outlinedButtonColors(
-                                        containerColor = ObsidianColors.BgDeep.copy(alpha = 0.5f),
-                                        contentColor = ObsidianColors.CoralDanger
-                                    ),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
-                                    shape = RoundedCornerShape(9.dp)
+                            items(preview.safeCandidates, key = { "safe:${it.packageName}" }) { cand ->
+                                ImportCandidateRow(
+                                    candidate = cand,
+                                    reasonLabel = "",
+                                    customLabel = s.str("debloat_custom_badge"),
+                                    onToggle = { onToggleCandidate(cand.packageName) }
+                                )
+                            }
+                        }
+
+                        // Section 2: Blocked / Risky (Anti-Bootloop Shield, unchecked by default)
+                        if (preview.riskyCandidates.isNotEmpty()) {
+                            item(key = "hdr_risky") {
+                                Column(
+                                    modifier = Modifier.padding(top = 6.dp),
+                                    verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
-                                    Icon(Icons.Rounded.RemoveModerator, contentDescription = null, modifier = Modifier.size(15.dp))
+                                    Surface(
+                                        color = ObsidianColors.CoralDanger.copy(alpha = 0.16f),
+                                        shape = RoundedCornerShape(12.dp),
+                                        border = BorderStroke(1.2.dp, ObsidianColors.CoralDanger.copy(alpha = 0.75f))
+                                    ) {
+                                        Column(
+                                            modifier = Modifier.padding(10.dp),
+                                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                                        ) {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                Icon(
+                                                    Icons.Rounded.WarningAmber,
+                                                    contentDescription = null,
+                                                    tint = ObsidianColors.CoralDanger,
+                                                    modifier = Modifier.size(18.dp)
+                                                )
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(
+                                                    tr("debloat_import_danger_banner", preview.riskyCandidates.size),
+                                                    fontSize = 11.5.sp,
+                                                    fontWeight = FontWeight.Bold,
+                                                    color = ObsidianColors.CoralDanger
+                                                )
+                                            }
+                                            if (preview.selectedRisky.isNotEmpty()) {
+                                                OutlinedButton(
+                                                    onClick = onDeselectDangerous,
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    border = BorderStroke(1.dp, ObsidianColors.CoralDanger.copy(alpha = 0.8f)),
+                                                    colors = ButtonDefaults.outlinedButtonColors(
+                                                        containerColor = ObsidianColors.BgDeep.copy(alpha = 0.5f),
+                                                        contentColor = ObsidianColors.CoralDanger
+                                                    ),
+                                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                                    shape = RoundedCornerShape(9.dp)
+                                                ) {
+                                                    Icon(Icons.Rounded.RemoveModerator, contentDescription = null, modifier = Modifier.size(15.dp))
+                                                    Spacer(Modifier.width(6.dp))
+                                                    Text(
+                                                        tr("debloat_import_deselect_danger", preview.selectedRisky.size),
+                                                        fontSize = 11.5.sp,
+                                                        fontWeight = FontWeight.Bold
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    SectionMiniHeader(
+                                        label = tr("debloat_sec_risky", preview.riskyCandidates.size),
+                                        accent = ObsidianColors.CoralDanger,
+                                        icon = Icons.Rounded.Shield
+                                    )
+                                }
+                            }
+                            items(preview.riskyCandidates, key = { "risky:${it.packageName}" }) { cand ->
+                                ImportCandidateRow(
+                                    candidate = cand,
+                                    reasonLabel = s.str(cand.dangerReasonKey),
+                                    customLabel = s.str("debloat_custom_badge"),
+                                    onToggle = { onToggleCandidate(cand.packageName) }
+                                )
+                            }
+                        }
+
+                        // Section 3: Collapsible — Already uninstalled or not present (disabled, omitted from batch)
+                        if (preview.inactiveCandidates.isNotEmpty()) {
+                            item(key = "hdr_inactive") {
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 6.dp)
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .background(ObsidianColors.BgDeep.copy(alpha = 0.5f))
+                                        .border(1.dp, ObsidianColors.BorderSubtle.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                                        .clickable { showInactiveExpanded = !showInactiveExpanded }
+                                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.RemoveCircleOutline,
+                                        contentDescription = null,
+                                        tint = ObsidianColors.TextMuted,
+                                        modifier = Modifier.size(15.dp)
+                                    )
                                     Spacer(Modifier.width(6.dp))
                                     Text(
-                                        tr("debloat_import_deselect_danger", preview.selectedDangerous.size),
+                                        text = tr("debloat_sec_inactive", preview.inactiveCandidates.size),
                                         fontSize = 11.5.sp,
-                                        fontWeight = FontWeight.Bold
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = ObsidianColors.TextMuted,
+                                        modifier = Modifier.weight(1f)
+                                    )
+                                    Icon(
+                                        if (showInactiveExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                        contentDescription = null,
+                                        tint = ObsidianColors.TextMuted,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                            if (showInactiveExpanded) {
+                                items(preview.inactiveCandidates, key = { "inact:${it.packageName}" }) { item ->
+                                    InactiveCandidateRow(
+                                        item = item,
+                                        statusLabel = if (item.status == DebloatInactiveStatus.ALREADY_UNINSTALLED) {
+                                            s.str("debloat_status_already_uninstalled")
+                                        } else {
+                                            s.str("debloat_status_not_present")
+                                        }
                                     )
                                 }
                             }
                         }
-                    }
-                }
-
-                // Candidate checklist
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = 280.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    items(candidates, key = { "${preview.mode.name}:${it.packageName}" }) { cand ->
-                        ImportCandidateRow(
-                            candidate = cand,
-                            reasonLabel = if (cand.isDangerous) s.str(cand.dangerReasonKey) else "",
-                            customLabel = s.str("debloat_custom_badge"),
-                            onToggle = { onToggleCandidate(cand.packageName) }
-                        )
+                    } else {
+                        items(preview.restoreCandidates, key = { "rest:${it.packageName}" }) { cand ->
+                            ImportCandidateRow(
+                                candidate = cand,
+                                reasonLabel = "",
+                                customLabel = s.str("debloat_custom_badge"),
+                                onToggle = { onToggleCandidate(cand.packageName) }
+                            )
+                        }
                     }
                 }
             }
@@ -1109,7 +1277,7 @@ private fun DebloatImportPreviewDialog(
         confirmButton = {
             val confirmColor = when {
                 preview.mode == DebloatImportMode.RESTORE -> ObsidianColors.CyanNeon
-                preview.selectedDangerous.isNotEmpty() -> ObsidianColors.CoralDanger
+                preview.selectedRisky.isNotEmpty() -> ObsidianColors.CoralDanger
                 else -> ObsidianColors.EmeraldCool
             }
             Button(
@@ -1137,6 +1305,82 @@ private fun DebloatImportPreviewDialog(
             }
         }
     )
+}
+
+@Composable
+private fun SectionMiniHeader(
+    label: String,
+    accent: Color,
+    icon: ImageVector
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(14.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = label,
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.Bold,
+            color = accent
+        )
+    }
+}
+
+@Composable
+private fun InactiveCandidateRow(
+    item: DebloatInactiveCandidate,
+    statusLabel: String
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .alpha(0.58f)
+            .clip(RoundedCornerShape(10.dp))
+            .background(ObsidianColors.BgDeep.copy(alpha = 0.35f))
+            .border(1.dp, ObsidianColors.BorderSubtle.copy(alpha = 0.28f), RoundedCornerShape(10.dp))
+            .padding(horizontal = 10.dp, vertical = 7.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Rounded.Block,
+            contentDescription = null,
+            tint = ObsidianColors.TextMuted,
+            modifier = Modifier.size(16.dp)
+        )
+        Spacer(Modifier.width(8.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.displayName,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = ObsidianColors.TextSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = item.packageName,
+                fontSize = 10.sp,
+                color = ObsidianColors.TextMuted,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+        }
+        Spacer(Modifier.width(6.dp))
+        Text(
+            text = statusLabel,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = ObsidianColors.TextMuted,
+            modifier = Modifier
+                .clip(RoundedCornerShape(6.dp))
+                .background(ObsidianColors.BorderSubtle.copy(alpha = 0.25f))
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+    }
 }
 
 @Composable
@@ -1271,7 +1515,7 @@ private fun RedDangerConfirmDialog(
                                 fontSize = 11.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = ObsidianColors.CoralDanger,
-                                maxLines = 1,
+                                maxLines = 2,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }

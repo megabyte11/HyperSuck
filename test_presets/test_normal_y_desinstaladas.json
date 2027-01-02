@@ -1,0 +1,19 @@
+{
+  "name": "Poco X7 Pro HyperOS — Test Seguro y Desinstaladas",
+  "description": "Preset de prueba en formato Canta: incluye 9 apps seguras de bloatware HyperOS/Google y 2 paquetes ficticios/ya desinstalados para verificar el filtro de estado.",
+  "createdDate": 1776320319597,
+  "version": "1.0",
+  "apps": [
+    "com.miui.msa.global",
+    "com.miui.analytics",
+    "com.miui.daemon",
+    "com.miui.bugreport",
+    "com.miui.miservice",
+    "com.miui.yellowpage",
+    "com.facebook.services",
+    "com.google.android.feedback",
+    "com.android.traceur",
+    "com.fake.already.removed.test",
+    "com.miui.hybrid.nonexistent.demo"
+  ]
+}
