@@ -43,6 +43,7 @@ fun MaintenanceScreen(
     onCompileApp: (String, String, String) -> Unit,
     onCompileAllApps: (String) -> Unit,
     onOpenBatteryTracker: () -> Unit,
+    onDismissDiskDelta: () -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val connected = state.shizukuStatus == ShizukuStatus.CONNECTED
@@ -162,6 +163,17 @@ fun MaintenanceScreen(
                     Spacer(Modifier.width(6.dp))
                     Text(tr("disk_trim_btn"), fontWeight = FontWeight.Bold, fontSize = 13.sp)
                 }
+            }
+        }
+
+        // ==================== DISMISSIBLE BEFORE VS AFTER DISK CARD ====================
+        state.lastDiskDelta?.let { report ->
+            item {
+                BeforeAfterDeltaCard(
+                    report = report,
+                    includeDisk = true,
+                    onDismiss = onDismissDiskDelta
+                )
             }
         }
 

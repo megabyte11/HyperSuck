@@ -343,8 +343,18 @@ class OptimizationRepository(
             else -> after == target
         }
         if (verified) {
+            if (tweak.resetsOnReboot) {
+                if (enableOptimized) {
+                    snapshotManager.markVolatileTweaksEnabled(listOf(tweak.id))
+                } else {
+                    snapshotManager.unmarkVolatileTweak(tweak.id)
+                }
+            }
             DebugLogger.ok("Tweak", "${tweak.id} (${tweak.key}): '$before' -> '$after' [VERIFICADO]")
         } else {
+            if (tweak.resetsOnReboot && !enableOptimized) {
+                snapshotManager.unmarkVolatileTweak(tweak.id)
+            }
             DebugLogger.warn("Tweak", "${tweak.id} (${tweak.key}): '$before' -> '$after' (esperado='$target', exit=${res.exitCode}, err=${res.stderr.take(80)})")
         }
         return verified
@@ -403,6 +413,14 @@ class OptimizationRepository(
         val verified = readAllTweakStates()
         val matched = items.count { verified[it.id] == enableOptimized }
         val failedIds = items.filter { verified[it.id] != enableOptimized }.map { it.id }
+        val volatileItems = items.filter { it.resetsOnReboot }
+        if (volatileItems.isNotEmpty()) {
+            if (enableOptimized) {
+                snapshotManager.markVolatileTweaksEnabled(volatileItems.filter { verified[it.id] == true }.map { it.id })
+            } else {
+                volatileItems.forEach { snapshotManager.unmarkVolatileTweak(it.id) }
+            }
+        }
         DebugLogger.info("Batch", "Aplicado lote ${items.size} ajustes: $matched OK | no verificados=$failedIds")
         return matched to items.size
     }
@@ -582,6 +600,9 @@ class OptimizationRepository(
             }
         }
         val res = shell.exec(sb.toString())
+        if (res.isSuccess) {
+            snapshotManager.clearTrackedVolatileTweaks()
+        }
         return if (res.isSuccess) Result.success(count) else Result.failure(RuntimeException(res.stderr))
     }
 

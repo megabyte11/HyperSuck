@@ -6,6 +6,7 @@ import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
 import com.megabyte11.hypersuck.domain.model.BackgroundAuditReport
 import com.megabyte11.hypersuck.domain.model.DeviceCapabilities
 import com.megabyte11.hypersuck.domain.model.DeviceTelemetry
+import com.megabyte11.hypersuck.domain.model.DiagnosticSnapshot
 import com.megabyte11.hypersuck.domain.model.JoyoseLiveInfo
 import com.megabyte11.hypersuck.domain.model.PendingJobEntry
 import com.megabyte11.hypersuck.domain.model.WakeupEntry
@@ -96,6 +97,8 @@ class SystemTelemetryRepository(
             echo "USER_REFRESH=${'$'}(_ur=${'$'}(settings get system user_refresh_rate); if [ -n \"${'$'}_ur\" ] && [ \"${'$'}_ur\" != \"null\" ]; then echo \"${'$'}_ur\"; else settings get secure miui_refresh_rate; fi)"
             echo "RESTRICT_BG=${'$'}(cmd netpolicy get restrict-background 2>/dev/null | grep -qi 'enabled' && echo 1 || echo 0)"
             echo "EXTRA_DIM=${'$'}(settings get secure reduce_bright_colors_activated)"
+            echo "BOOT_ID=${'$'}(cat /proc/sys/kernel/random/boot_id 2>/dev/null)"
+            echo "BOOT_CNT=${'$'}(settings get global boot_count 2>/dev/null)"
         """.trimIndent()
 
         val result = shell.exec(script)
@@ -186,7 +189,51 @@ class SystemTelemetryRepository(
             dataFreeGb = dataFreeGb,
             storageAppsGb = storageAppsGb,
             storageMediaGb = storageMediaGb,
-            storageOtherGb = storageOtherGb
+            storageOtherGb = storageOtherGb,
+            bootId = map["BOOT_ID"].orEmpty().trim(),
+            bootCount = map["BOOT_CNT"]?.trim()?.toIntOrNull() ?: 0
+        )
+    }
+
+    suspend fun readQuickDiagnosticSnapshot(
+        activeTweaks: Int,
+        totalTweaks: Int,
+        includeDisk: Boolean = false
+    ): DiagnosticSnapshot {
+        val diskBlock = if (includeDisk) {
+            """
+            _DS=${'$'}(dumpsys diskstats 2>/dev/null | head -n 12)
+            echo "UFS_LAT=${'$'}(echo "${'$'}_DS" | grep -m1 'Latency:' | sed 's/.*Latency: //;s/ms.*//')"
+            echo "DATA_FREE_K=${'$'}(echo "${'$'}_DS" | grep -m1 'Data-Free:' | sed 's/.*: //;s/K .*//')"
+            """.trimIndent()
+        } else ""
+        val script = """
+            echo "MEM_AVAIL=${'$'}(grep -m1 'MemAvailable:' /proc/meminfo | awk '{print ${'$'}2}')"
+            echo "JOBS=${'$'}(dumpsys jobscheduler 2>/dev/null | grep -c '^  JOB ')"
+            echo "SERVICES=${'$'}(dumpsys activity services 2>/dev/null | grep -c 'ServiceRecord{')"
+            echo "BAT_TEMP=${'$'}(dumpsys battery | grep -m1 'temperature:' | awk '{print ${'$'}2}')"
+            echo "CPU_TEMP=${'$'}(dumpsys thermalservice | grep 'Temperature{.*mName=CPU,' | tail -n1 | sed 's/.*mValue=//;s/,.*//')"
+            $diskBlock
+        """.trimIndent()
+        val result = shell.exec(script)
+        val map = result.stdout.lines()
+            .filter { it.contains("=") }
+            .associate {
+                val idx = it.indexOf('=')
+                it.substring(0, idx).trim() to it.substring(idx + 1).trim()
+            }
+        val rawBatTemp = map["BAT_TEMP"]?.toFloatOrNull() ?: 0f
+        val batTempC = if (rawBatTemp > 100f) rawBatTemp / 10f else rawBatTemp
+        return DiagnosticSnapshot(
+            memAvailableMb = (map["MEM_AVAIL"]?.toLongOrNull() ?: 0L).div(1024L).toInt(),
+            pendingJobsCount = map["JOBS"]?.toIntOrNull() ?: 0,
+            runningServicesCount = map["SERVICES"]?.toIntOrNull() ?: 0,
+            batteryTempC = batTempC,
+            cpuTempC = map["CPU_TEMP"]?.toFloatOrNull() ?: 0f,
+            activeTweaksCount = activeTweaks,
+            totalTweaksCount = totalTweaks,
+            ufsLatencyMs = if (includeDisk) (map["UFS_LAT"]?.trim()?.toIntOrNull() ?: -1) else -1,
+            dataFreeGb = if (includeDisk) ((map["DATA_FREE_K"]?.trim()?.toLongOrNull() ?: 0L) / 1048576f) else 0f
         )
     }
 

@@ -1,12 +1,18 @@
 package com.megabyte11.hypersuck.data.repository
 
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import com.megabyte11.hypersuck.core.debug.DebugLogger
 import com.megabyte11.hypersuck.core.shizuku.ShizukuShellClient
+import com.megabyte11.hypersuck.domain.catalog.DebloatCatalog
 import com.megabyte11.hypersuck.domain.model.AppContainmentItem
 import com.megabyte11.hypersuck.domain.model.ContainmentLevel
+import com.megabyte11.hypersuck.domain.model.DrainCause
+import com.megabyte11.hypersuck.domain.model.DrainSeverity
+import com.megabyte11.hypersuck.domain.model.IntruderAlertItem
+import kotlin.math.roundToInt
 
 class AppContainmentRepository(
     private val context: Context,
@@ -50,7 +56,294 @@ class AppContainmentRepository(
         return newProtected
     }
 
+    fun getIgnoredDrainers(): Set<String> =
+        prefs.getStringSet("ignored_drainer_pkgs", emptySet())?.toSet() ?: emptySet()
+
+    fun isIgnoredDrainer(pkg: String): Boolean = pkg in getIgnoredDrainers()
+
+    fun toggleIgnoreDrainer(pkg: String): Boolean {
+        val current = getIgnoredDrainers().toMutableSet()
+        val nowIgnored = if (pkg in current) {
+            current.remove(pkg)
+            false
+        } else {
+            current.add(pkg)
+            true
+        }
+        prefs.edit().putStringSet("ignored_drainer_pkgs", current).apply()
+        DebugLogger.info("DrainerIgnore", "$pkg -> ignored=$nowIgnored")
+        return nowIgnored
+    }
+
+    private data class ParasiteProbeData(
+        val lockedRaw: String = "",
+        val autoCriticalSet: Set<String> = emptySet(),
+        val gameTurboSet: Set<String> = emptySet(),
+        val wakeupCounts: Map<String, Int> = emptyMap(),
+        val jobCounts: Map<String, Int> = emptyMap(),
+        val ramMbByPkg: Map<String, Int> = emptyMap(),
+        val activeServiceCounts: Map<String, Int> = emptyMap(),
+        val fgMahByPkg: Map<String, Float> = emptyMap(),
+        val fgMinByPkg: Map<String, Float> = emptyMap(),
+        val bgMahByPkg: Map<String, Float> = emptyMap(),
+        val bgMinByPkg: Map<String, Float> = emptyMap(),
+        val activeMediaPkgs: Set<String> = emptySet()
+    )
+
+    private data class ParasiteEval(
+        val score: Int,
+        val severity: DrainSeverity,
+        val cause: DrainCause
+    )
+
+    private fun parseDurationMinutes(raw: String?): Float {
+        if (raw.isNullOrBlank()) return 0f
+        var total = 0f
+        DURATION_TOKEN_REGEX.findAll(raw).forEach { m ->
+            val n = m.groupValues[1].toFloatOrNull() ?: return@forEach
+            total += when (m.groupValues[2]) {
+                "d" -> n * 1440f
+                "h" -> n * 60f
+                "m" -> n
+                "s" -> n / 60f
+                "ms" -> n / 60000f
+                else -> 0f
+            }
+        }
+        return total
+    }
+
+    private fun resolveActiveLauncherPackage(): String? = runCatching {
+        val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME)
+        context.packageManager
+            .resolveActivity(intent, PackageManager.MATCH_DEFAULT_ONLY)
+            ?.activityInfo
+            ?.packageName
+            ?.takeIf { it.isNotBlank() && it != "android" }
+    }.getOrNull()
+
+    private suspend fun runParasiteTelemetryProbe(installedApps: List<ApplicationInfo>): ParasiteProbeData {
+        val uidToPkg = HashMap<Int, String>(installedApps.size)
+        installedApps.forEach { app ->
+            uidToPkg.putIfAbsent(app.uid, app.packageName)
+        }
+        val activeLauncherPkg = resolveActiveLauncherPackage()
+
+        val script = """
+            echo "<<<LOCK>>>"
+            settings get system locked_apps
+            echo "<<<IME>>>"
+            settings get secure default_input_method
+            echo "<<<SMS>>>"
+            settings get secure sms_default_application
+            echo "<<<GTB>>>"
+            dumpsys activity service com.miui.securitycenter/com.miui.gamebooster.service.GameBoosterService 2>/dev/null | grep -m1 'Gtb gamelist:'
+            echo "<<<ALARM>>>"
+            dumpsys alarm 2>/dev/null | awk '/Alarm Stats:/,0' | grep -E '^  u0a[0-9]+:'
+            echo "<<<JOBS>>>"
+            dumpsys jobscheduler 2>/dev/null | grep -E '^  JOB '
+            echo "<<<RSS>>>"
+            ps -A -o USER,RSS,NAME 2>/dev/null | grep '^u0_a'
+            echo "<<<SVC>>>"
+            dumpsys activity services 2>/dev/null | grep -oE 'ServiceRecord\{[^ ]+ u0 [^/]+' | awk '{print ${'$'}3}'
+            echo "<<<PWR>>>"
+            dumpsys batterystats --charged 2>/dev/null | awk '/Estimated power use/,/^${'$'}/' | grep -E 'UID u0a'
+            echo "<<<MEDIA>>>"
+            dumpsys media_session 2>/dev/null | grep -E 'package=|state=PlaybackState \{state=3'
+        """.trimIndent()
+
+        val out = shell.exec(script).stdout
+        var section = ""
+        var lockedRaw = ""
+        var activeImePkg = ""
+        var defaultSmsPkg = ""
+        var gtbRaw = ""
+        val wakeupCounts = mutableMapOf<String, Int>()
+        val jobCounts = mutableMapOf<String, Int>()
+        val rssKbByPkg = mutableMapOf<String, Long>()
+        val activeServiceCounts = mutableMapOf<String, Int>()
+        val fgMahByPkg = mutableMapOf<String, Float>()
+        val fgMinByPkg = mutableMapOf<String, Float>()
+        val bgMahByPkg = mutableMapOf<String, Float>()
+        val bgMinByPkg = mutableMapOf<String, Float>()
+        val activeMediaPkgs = mutableSetOf<String>()
+        var lastMediaPkg = ""
+
+        out.lineSequence().forEach { rawLine ->
+            val line = rawLine.trim()
+            if (line.isEmpty()) return@forEach
+            when (line) {
+                "<<<LOCK>>>" -> section = "LOCK"
+                "<<<IME>>>" -> section = "IME"
+                "<<<SMS>>>" -> section = "SMS"
+                "<<<GTB>>>" -> section = "GTB"
+                "<<<ALARM>>>" -> section = "ALARM"
+                "<<<JOBS>>>" -> section = "JOBS"
+                "<<<RSS>>>" -> section = "RSS"
+                "<<<SVC>>>" -> section = "SVC"
+                "<<<PWR>>>" -> section = "PWR"
+                "<<<MEDIA>>>" -> section = "MEDIA"
+                else -> when (section) {
+                    "LOCK" -> if (lockedRaw.isEmpty()) lockedRaw = line
+                    "IME" -> if (activeImePkg.isEmpty()) activeImePkg = line.substringBefore("/").trim()
+                    "SMS" -> if (defaultSmsPkg.isEmpty()) defaultSmsPkg = line.trim()
+                    "GTB" -> if (gtbRaw.isEmpty()) gtbRaw = line
+                    "ALARM" -> ALARM_WAKEUP_REGEX.find(line)?.let { m ->
+                        val pkg = m.groupValues[2]
+                        val count = m.groupValues[3].toIntOrNull() ?: 0
+                        if (count > 0 && pkg.contains('.')) {
+                            wakeupCounts[pkg] = (wakeupCounts[pkg] ?: 0) + count
+                        }
+                    }
+                    "JOBS" -> if (line.startsWith("JOB ")) {
+                        val tok = line.substringAfterLast(' ').trim()
+                        val beforeSlash = tok.substringBefore('/').substringAfterLast('@').trim()
+                        if (beforeSlash.contains('.')) {
+                            jobCounts[beforeSlash] = (jobCounts[beforeSlash] ?: 0) + 1
+                        }
+                    }
+                    "RSS" -> {
+                        val parts = line.split(WS_REGEX)
+                        if (parts.size >= 3) {
+                            val appId = parts[0].removePrefix("u0_a").toIntOrNull()
+                            val rssKb = parts[1].toLongOrNull() ?: 0L
+                            val procPkg = parts[2].substringBefore(':').takeIf { it.contains('.') }
+                            val pkg = appId?.let { uidToPkg[10000 + it] } ?: procPkg
+                            if (pkg != null && rssKb > 0L) {
+                                rssKbByPkg[pkg] = (rssKbByPkg[pkg] ?: 0L) + rssKb
+                            }
+                        }
+                    }
+                    "SVC" -> if (line.contains('.')) {
+                        val pkg = line.substringBefore(':').trim()
+                        activeServiceCounts[pkg] = (activeServiceCounts[pkg] ?: 0) + 1
+                    }
+                    "PWR" -> PWR_UID_REGEX.find(line)?.let { um ->
+                        val appId = um.groupValues[1].toIntOrNull() ?: return@let
+                        val pkg = uidToPkg[10000 + appId] ?: return@let
+                        val fgM = PWR_FG_REGEX.find(line)
+                        val bgM = PWR_BG_REGEX.find(line)
+                        val fgsM = PWR_FGS_REGEX.find(line)
+                        val fgMah = fgM?.groupValues?.getOrNull(1)?.toFloatOrNull() ?: 0f
+                        val fgMin = parseDurationMinutes(fgM?.groupValues?.getOrNull(2))
+                        val bgMah = (bgM?.groupValues?.getOrNull(1)?.toFloatOrNull() ?: 0f) +
+                            (fgsM?.groupValues?.getOrNull(1)?.toFloatOrNull() ?: 0f)
+                        val bgMin = parseDurationMinutes(bgM?.groupValues?.getOrNull(2)) +
+                            parseDurationMinutes(fgsM?.groupValues?.getOrNull(2))
+                        if (fgMah > 0f) fgMahByPkg[pkg] = (fgMahByPkg[pkg] ?: 0f) + fgMah
+                        if (fgMin > 0f) fgMinByPkg[pkg] = (fgMinByPkg[pkg] ?: 0f) + fgMin
+                        if (bgMah > 0f) bgMahByPkg[pkg] = (bgMahByPkg[pkg] ?: 0f) + bgMah
+                        if (bgMin > 0f) bgMinByPkg[pkg] = (bgMinByPkg[pkg] ?: 0f) + bgMin
+                    }
+                    "MEDIA" -> {
+                        if (line.startsWith("package=")) {
+                            lastMediaPkg = line.removePrefix("package=").trim()
+                        } else if (line.contains("PlaybackState {state=3") && lastMediaPkg.isNotBlank()) {
+                            activeMediaPkgs.add(lastMediaPkg)
+                        }
+                    }
+                }
+            }
+        }
+
+        val gameTurboSet = if (gtbRaw.contains("[") && gtbRaw.contains("]")) {
+            gtbRaw.substringAfter("[").substringBefore("]")
+                .split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
+        } else emptySet()
+
+        val autoCriticalSet = buildSet {
+            if (activeImePkg.isNotBlank() && activeImePkg != "null") add(activeImePkg)
+            if (defaultSmsPkg.isNotBlank() && defaultSmsPkg != "null") add(defaultSmsPkg)
+            if (!activeLauncherPkg.isNullOrBlank()) add(activeLauncherPkg)
+        }
+        cachedAutoCritical = autoCriticalSet
+
+        return ParasiteProbeData(
+            lockedRaw = lockedRaw,
+            autoCriticalSet = autoCriticalSet,
+            gameTurboSet = gameTurboSet,
+            wakeupCounts = wakeupCounts,
+            jobCounts = jobCounts,
+            ramMbByPkg = rssKbByPkg.mapValues { (it.value / 1024L).toInt() },
+            activeServiceCounts = activeServiceCounts,
+            fgMahByPkg = fgMahByPkg,
+            fgMinByPkg = fgMinByPkg,
+            bgMahByPkg = bgMahByPkg,
+            bgMinByPkg = bgMinByPkg,
+            activeMediaPkgs = activeMediaPkgs
+        )
+    }
+
+    private fun evaluateParasiteMetrics(
+        pkg: String,
+        isSystem: Boolean,
+        isProtectedCritical: Boolean,
+        isIgnoredDrainer: Boolean,
+        isGame: Boolean,
+        hasLaunchIntent: Boolean,
+        activeMediaPkgs: Set<String>,
+        currentBgMode: String,
+        fgMah: Float,
+        fgMin: Float,
+        bgMah: Float,
+        wakeups: Int,
+        jobs: Int,
+        activeSvcs: Int,
+        ramMb: Int
+    ): ParasiteEval {
+        val isHeadlessCoreSys = isSystem && pkg !in CONTAINABLE_PREINSTALLED_PACKAGES && !hasLaunchIntent
+        if (pkg in DebloatCatalog.CRITICAL_BOOTLOOP_PACKAGES ||
+            isProtectedCritical ||
+            isIgnoredDrainer ||
+            isGame ||
+            pkg in activeMediaPkgs ||
+            isHeadlessCoreSys
+        ) {
+            return ParasiteEval(0, DrainSeverity.NONE, DrainCause.NONE)
+        }
+
+        val fgDamp = when {
+            fgMin < 5f -> 1.0f
+            fgMin < 30f -> 0.75f
+            fgMin < 90f -> 0.55f
+            else -> 0.45f
+        }
+        val bgRatio = if (bgMah > 0f) bgMah / maxOf(fgMah, 1f) else 0f
+        val abuseBoost = when {
+            fgMin < 5f && (bgMah >= 5f || wakeups >= 8 || jobs >= 10) -> 1.4f
+            bgMah >= 30f && bgRatio >= 0.25f -> 1.25f
+            else -> 1.0f
+        }
+        val isContained = currentBgMode == "ignore" || currentBgMode == "deny"
+        val wakePts = wakeups * 2.5f
+        val mahPts = bgMah * 1.6f * fgDamp * abuseBoost
+        val jobSvcPts = (jobs * (if (isContained) 0.6f else 2.5f) + activeSvcs * 14f) * (if (fgMin < 5f) 1.2f else 0.85f)
+        val ramPts = if (activeSvcs > 0 || wakeups > 0 || (jobs >= 5 && !isContained)) ramMb / 40f else 0f
+        val score = (wakePts + mahPts + jobSvcPts + ramPts).roundToInt()
+
+        val cause = when {
+            score < 10 -> DrainCause.NONE
+            wakePts >= mahPts && wakePts >= jobSvcPts && wakeups >= 5 -> DrainCause.BG_WAKER
+            jobSvcPts >= mahPts && (jobs >= 8 || activeSvcs >= 1) -> DrainCause.INSISTENT_PROCESS
+            else -> DrainCause.HIDDEN_DRAIN
+        }
+        val severity = when {
+            !isContained && score >= 35 -> DrainSeverity.HIGH
+            score >= 10 -> DrainSeverity.MODERATE
+            else -> DrainSeverity.NONE
+        }
+        return ParasiteEval(score, severity, cause)
+    }
+
     companion object {
+        private val ALARM_WAKEUP_REGEX = Regex("^u0a(\\d+):(\\S+)\\s+.*running,\\s+(\\d+)\\s+wakeups")
+        private val WS_REGEX = Regex("\\s+")
+        private val PWR_UID_REGEX = Regex("UID u0a(\\d+):")
+        private val PWR_FG_REGEX = Regex("\\bfg:\\s*([0-9.]+)(?:\\s*\\(([^)]*)\\))?")
+        private val PWR_BG_REGEX = Regex("\\bbg:\\s*([0-9.]+)(?:\\s*\\(([^)]*)\\))?")
+        private val PWR_FGS_REGEX = Regex("\\bfgs:\\s*([0-9.]+)(?:\\s*\\(([^)]*)\\))?")
+        private val DURATION_TOKEN_REGEX = Regex("(\\d+)\\s*(ms|d|h|m|s)\\b")
+
         val PRIVACY_APPOPS = listOf(
             "READ_CLIPBOARD",
             "ACCESS_LOCAL_NETWORK",
@@ -392,41 +685,16 @@ class AppContainmentRepository(
 
     suspend fun loadUserAppsContainment(): List<AppContainmentItem> {
         val pm = context.packageManager
-        val lockedAndDefaults = shell.exec(
-            "echo \"LOCK=\$(settings get system locked_apps)\"; echo \"IME=\$(settings get secure default_input_method)\"; echo \"SMS=\$(settings get secure sms_default_application)\"; echo \"GTB=\$(dumpsys activity service com.miui.securitycenter/com.miui.gamebooster.service.GameBoosterService 2>/dev/null | grep -m1 'Gtb gamelist:')\""
-        ).stdout
-        val lockedRaw = lockedAndDefaults.lines().firstOrNull { it.startsWith("LOCK=") }?.removePrefix("LOCK=").orEmpty()
-        val activeImePkg = lockedAndDefaults.lines().firstOrNull { it.startsWith("IME=") }
-            ?.removePrefix("IME=")?.substringBefore("/")?.trim().orEmpty()
-        val defaultSmsPkg = lockedAndDefaults.lines().firstOrNull { it.startsWith("SMS=") }
-            ?.removePrefix("SMS=")?.trim().orEmpty()
-        val gtbRaw = lockedAndDefaults.lines().firstOrNull { it.startsWith("GTB=") }?.removePrefix("GTB=").orEmpty()
-        val gameTurboSet = if (gtbRaw.contains("[") && gtbRaw.contains("]")) {
-            gtbRaw.substringAfter("[").substringBefore("]")
-                .split(",").map { it.trim() }.filter { it.isNotBlank() }.toSet()
-        } else emptySet()
-        val autoCriticalSet = buildSet {
-            if (activeImePkg.isNotBlank() && activeImePkg != "null") add(activeImePkg)
-            if (defaultSmsPkg.isNotBlank() && defaultSmsPkg != "null") add(defaultSmsPkg)
-        }
-        cachedAutoCritical = autoCriticalSet
+        val allInstalled = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+        val probe = runParasiteTelemetryProbe(allInstalled)
+        val ignoredSet = getIgnoredDrainers()
 
         val netBlockedUids = shell.exec("cmd netpolicy list restrict-background-blacklist 2>/dev/null").stdout
             .let { out -> Regex("\\b\\d{4,6}\\b").findAll(out).map { it.value.toInt() }.toSet() }
         val chain3Enabled = shell.exec("cmd connectivity get-chain3-enabled 2>/dev/null").stdout.contains("enabled")
         val savedSensorIdle = prefs.getStringSet("user_sensor_idle_pkgs", emptySet()) ?: emptySet()
-        val jobCountMap = mutableMapOf<String, Int>()
-        shell.exec("dumpsys jobscheduler 2>/dev/null | grep -E '^  JOB '").stdout.lineSequence().forEach { rawLine ->
-            val line = rawLine.trim()
-            if (line.startsWith("JOB ")) {
-                val tok = line.substringAfterLast(' ').trim()
-                val beforeSlash = tok.substringBefore('/').substringAfterLast('@').trim()
-                val pkg = if (beforeSlash.contains('.')) beforeSlash else ""
-                if (pkg.isNotBlank()) jobCountMap[pkg] = (jobCountMap[pkg] ?: 0) + 1
-            }
-        }
 
-        val installedApps = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+        val installedApps = allInstalled
             .filter {
                 (it.flags and ApplicationInfo.FLAG_SYSTEM) == 0 ||
                     it.packageName in CONTAINABLE_PREINSTALLED_PACKAGES
@@ -453,8 +721,10 @@ class AppContainmentRepository(
 
         return installedApps.map { app ->
             val pkg = app.packageName
-            val isGame = (app.category == ApplicationInfo.CATEGORY_GAME) || pkg in KNOWN_GAME_PACKAGES || pkg in gameTurboSet
-            val isProtected = isPackageEffectivelyProtected(pkg, autoCriticalSet)
+            val isSys = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+            val isGame = (app.category == ApplicationInfo.CATEGORY_GAME) || pkg in KNOWN_GAME_PACKAGES || pkg in probe.gameTurboSet
+            val isProtected = isPackageEffectivelyProtected(pkg, probe.autoCriticalSet)
+            val isIgnored = pkg in ignoredSet
             val recommended = when {
                 isProtected -> ContainmentLevel.FREE
                 pkg in HIGH_DRAIN_STRICT_PACKAGES -> ContainmentLevel.STRICT_RESTRICTED
@@ -469,17 +739,43 @@ class AppContainmentRepository(
             val clipMode = parts?.getOrNull(6)?.trim().orEmpty()
             val totalNetDenied = parts?.getOrNull(7)?.trim() == "1"
             val fgMode = parts?.getOrNull(8)?.trim().orEmpty()
+            val wakeups = probe.wakeupCounts[pkg] ?: 0
+            val jobs = probe.jobCounts[pkg] ?: 0
+            val activeSvcs = probe.activeServiceCounts[pkg] ?: 0
+            val ramMb = probe.ramMbByPkg[pkg] ?: 0
+            val fgMah = probe.fgMahByPkg[pkg] ?: 0f
+            val fgMin = probe.fgMinByPkg[pkg] ?: 0f
+            val bgMah = probe.bgMahByPkg[pkg] ?: 0f
+            val bgMin = probe.bgMinByPkg[pkg] ?: 0f
+            val hasLaunch = pm.getLaunchIntentForPackage(pkg) != null
+            val eval = evaluateParasiteMetrics(
+                pkg = pkg,
+                isSystem = isSys,
+                isProtectedCritical = isProtected,
+                isIgnoredDrainer = isIgnored,
+                isGame = isGame,
+                hasLaunchIntent = hasLaunch,
+                activeMediaPkgs = probe.activeMediaPkgs,
+                currentBgMode = bg,
+                fgMah = fgMah,
+                fgMin = fgMin,
+                bgMah = bgMah,
+                wakeups = wakeups,
+                jobs = jobs,
+                activeSvcs = activeSvcs,
+                ramMb = ramMb
+            )
             AppContainmentItem(
                 packageName = pkg,
                 label = pm.getApplicationLabel(app).toString(),
-                isSystem = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0,
+                isSystem = isSys,
                 isProtectedCritical = isProtected,
                 isGame = isGame,
                 recommendedLevel = recommended,
                 currentBgMode = bg,
                 currentWakeLockMode = wl,
                 currentBucket = bucket,
-                isInLockedApps = lockedRaw.contains("\"$pkg\""),
+                isInLockedApps = probe.lockedRaw.contains("\"$pkg\""),
                 isNetBlocked = app.uid in netBlockedUids,
                 isHibernated = hib,
                 isAutoStartBlocked = autoStartMode == "ignore" || autoStartMode == "deny",
@@ -487,9 +783,151 @@ class AppContainmentRepository(
                 isSensorsIdle = pkg in savedSensorIdle,
                 isPrivacyHardened = clipMode == "ignore" || clipMode == "deny",
                 isForegroundServiceBlocked = fgMode == "ignore" || fgMode == "deny",
-                pendingJobCount = jobCountMap[pkg] ?: 0
+                pendingJobCount = jobs,
+                drainScore = eval.score,
+                drainSeverity = eval.severity,
+                drainCause = eval.cause,
+                fgMinutes = fgMin,
+                bgMinutes = bgMin,
+                drainBgMah = bgMah,
+                drainWakeups = wakeups,
+                drainActiveServices = activeSvcs,
+                drainRamMb = ramMb,
+                isIgnoredDrainer = isIgnored
             )
         }
+    }
+
+    /**
+     * Fast (<1 s) on-demand scan for uncontained HIGH-severity intrusive background apps.
+     * Checks RUN_ANY_IN_BACKGROUND only on candidates whose preliminary score >= 35.
+     */
+    suspend fun scanHighSeverityIntruders(): List<IntruderAlertItem> {
+        val pm = context.packageManager
+        val allInstalled = pm.getInstalledApplications(PackageManager.GET_META_DATA)
+        val probe = runParasiteTelemetryProbe(allInstalled)
+        val ignoredSet = getIgnoredDrainers()
+
+        data class Candidate(
+            val app: ApplicationInfo,
+            val isSys: Boolean,
+            val isGame: Boolean,
+            val wakeups: Int,
+            val jobs: Int,
+            val activeSvcs: Int,
+            val ramMb: Int,
+            val fgMah: Float,
+            val fgMin: Float,
+            val bgMah: Float,
+            val bgMin: Float,
+            val hasLaunch: Boolean
+        )
+
+        val candidates = mutableListOf<Candidate>()
+        allInstalled.forEach { app ->
+            val pkg = app.packageName
+            val isSys = (app.flags and ApplicationInfo.FLAG_SYSTEM) != 0
+            if (isSys && pkg !in CONTAINABLE_PREINSTALLED_PACKAGES) return@forEach
+            val isProtected = isPackageEffectivelyProtected(pkg, probe.autoCriticalSet)
+            val isIgnored = pkg in ignoredSet
+            val isGame = (app.category == ApplicationInfo.CATEGORY_GAME) || pkg in KNOWN_GAME_PACKAGES || pkg in probe.gameTurboSet
+            val wakeups = probe.wakeupCounts[pkg] ?: 0
+            val jobs = probe.jobCounts[pkg] ?: 0
+            val activeSvcs = probe.activeServiceCounts[pkg] ?: 0
+            val ramMb = probe.ramMbByPkg[pkg] ?: 0
+            val fgMah = probe.fgMahByPkg[pkg] ?: 0f
+            val fgMin = probe.fgMinByPkg[pkg] ?: 0f
+            val bgMah = probe.bgMahByPkg[pkg] ?: 0f
+            val bgMin = probe.bgMinByPkg[pkg] ?: 0f
+            val hasLaunch = pm.getLaunchIntentForPackage(pkg) != null
+            val prelim = evaluateParasiteMetrics(
+                pkg = pkg,
+                isSystem = isSys,
+                isProtectedCritical = isProtected,
+                isIgnoredDrainer = isIgnored,
+                isGame = isGame,
+                hasLaunchIntent = hasLaunch,
+                activeMediaPkgs = probe.activeMediaPkgs,
+                currentBgMode = "allow",
+                fgMah = fgMah,
+                fgMin = fgMin,
+                bgMah = bgMah,
+                wakeups = wakeups,
+                jobs = jobs,
+                activeSvcs = activeSvcs,
+                ramMb = ramMb
+            )
+            if (prelim.score >= 35) {
+                candidates.add(
+                    Candidate(
+                        app = app,
+                        isSys = isSys,
+                        isGame = isGame,
+                        wakeups = wakeups,
+                        jobs = jobs,
+                        activeSvcs = activeSvcs,
+                        ramMb = ramMb,
+                        fgMah = fgMah,
+                        fgMin = fgMin,
+                        bgMah = bgMah,
+                        bgMin = bgMin,
+                        hasLaunch = hasLaunch
+                    )
+                )
+            }
+        }
+        if (candidates.isEmpty()) return emptyList()
+
+        val modeCmd = candidates.joinToString("\n") { c ->
+            val p = c.app.packageName
+            "echo \"$p|\$(cmd appops get $p RUN_ANY_IN_BACKGROUND 2>/dev/null | grep -oE 'allow|ignore|deny' | head -n1)\""
+        }
+        val bgModeMap = shell.exec(modeCmd).stdout.lineSequence()
+            .filter { it.contains("|") }
+            .associate { line ->
+                val pkg = line.substringBefore("|").trim()
+                val mode = line.substringAfter("|").trim().ifBlank { "allow" }
+                pkg to mode
+            }
+
+        return candidates.mapNotNull { c ->
+            val pkg = c.app.packageName
+            val bgMode = bgModeMap[pkg] ?: "allow"
+            val eval = evaluateParasiteMetrics(
+                pkg = pkg,
+                isSystem = c.isSys,
+                isProtectedCritical = false,
+                isIgnoredDrainer = false,
+                isGame = c.isGame,
+                hasLaunchIntent = c.hasLaunch,
+                activeMediaPkgs = probe.activeMediaPkgs,
+                currentBgMode = bgMode,
+                fgMah = c.fgMah,
+                fgMin = c.fgMin,
+                bgMah = c.bgMah,
+                wakeups = c.wakeups,
+                jobs = c.jobs,
+                activeSvcs = c.activeSvcs,
+                ramMb = c.ramMb
+            )
+            if (eval.severity == DrainSeverity.HIGH) {
+                IntruderAlertItem(
+                    packageName = pkg,
+                    label = pm.getApplicationLabel(c.app).toString(),
+                    drainScore = eval.score,
+                    cause = eval.cause,
+                    fgMinutes = c.fgMin,
+                    bgMinutes = c.bgMin,
+                    bgMah = c.bgMah,
+                    wakeups = c.wakeups,
+                    pendingJobs = c.jobs,
+                    activeServices = c.activeSvcs,
+                    ramMb = c.ramMb
+                )
+            } else null
+        }
+            .sortedByDescending { it.drainScore }
+            .take(3)
     }
 
     /**

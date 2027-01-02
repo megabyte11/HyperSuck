@@ -65,6 +65,7 @@ class MainActivity : ComponentActivity() {
                     var currentTab by remember { mutableStateOf(AppTab.DASHBOARD) }
                     var showBatteryTracker by remember { mutableStateOf(false) }
                     var showLanguageSheet by remember { mutableStateOf(false) }
+                    var pendingContainmentFilter by remember { mutableStateOf<String?>(null) }
 
                     BackHandler(enabled = showBatteryTracker) {
                         showBatteryTracker = false
@@ -170,6 +171,12 @@ class MainActivity : ComponentActivity() {
                                         onDismissUpdate = viewModel::dismissUpdateBanner,
                                         onToggleLiveAudit = viewModel::toggleLiveAutoAudit,
                                         onOpenDebugConsole = viewModel::openDebugConsole,
+                                        onReapplyRebootTweaks = viewModel::reapplyResetVolatileTweaks,
+                                        onDismissDashboardDelta = viewModel::dismissDashboardDelta,
+                                        onOpenDrainersTab = {
+                                            pendingContainmentFilter = "STRICT"
+                                            currentTab = AppTab.CONTAINMENT
+                                        },
                                         onShowInfo = viewModel::showInfo
                                     )
 
@@ -210,9 +217,12 @@ class MainActivity : ComponentActivity() {
 
                                     AppTab.CONTAINMENT -> ContainmentScreen(
                                         state = state,
+                                        initialFilter = pendingContainmentFilter,
+                                        onConsumeInitialFilter = { pendingContainmentFilter = null },
                                         onLoadApps = viewModel::loadContainmentApps,
                                         onSetLevel = viewModel::setAppContainment,
                                         onToggleProtection = viewModel::toggleAppProtection,
+                                        onToggleIgnoreDrainer = viewModel::toggleIgnoreDrainer,
                                         onToggleTotalFirewall = viewModel::toggleAppTotalFirewall,
                                         onToggleSensorsIdle = viewModel::toggleAppSensorsIdle,
                                         onTogglePrivacyHardening = viewModel::toggleAppPrivacyHardening,
@@ -255,6 +265,7 @@ class MainActivity : ComponentActivity() {
                                         onCompileApp = viewModel::compileApp,
                                         onCompileAllApps = viewModel::compileAllApps,
                                         onOpenBatteryTracker = { showBatteryTracker = true },
+                                        onDismissDiskDelta = viewModel::dismissDiskDelta,
                                         onShowInfo = viewModel::showInfo
                                     )
                                 }

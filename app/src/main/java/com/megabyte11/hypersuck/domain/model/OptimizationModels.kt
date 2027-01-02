@@ -124,6 +124,10 @@ enum class ContainmentLevel(val label: String) {
     HIBERNATED("Hibernada")
 }
 
+enum class DrainSeverity { NONE, MODERATE, HIGH }
+
+enum class DrainCause { NONE, BG_WAKER, HIDDEN_DRAIN, INSISTENT_PROCESS }
+
 data class AppContainmentItem(
     val packageName: String,
     val label: String,
@@ -142,7 +146,31 @@ data class AppContainmentItem(
     val isSensorsIdle: Boolean = false,
     val isPrivacyHardened: Boolean = false,
     val isForegroundServiceBlocked: Boolean = false,
-    val pendingJobCount: Int = 0
+    val pendingJobCount: Int = 0,
+    val drainScore: Int = 0,
+    val drainSeverity: DrainSeverity = DrainSeverity.NONE,
+    val drainCause: DrainCause = DrainCause.NONE,
+    val fgMinutes: Float = 0f,
+    val bgMinutes: Float = 0f,
+    val drainBgMah: Float = 0f,
+    val drainWakeups: Int = 0,
+    val drainActiveServices: Int = 0,
+    val drainRamMb: Int = 0,
+    val isIgnoredDrainer: Boolean = false
+)
+
+data class IntruderAlertItem(
+    val packageName: String,
+    val label: String,
+    val drainScore: Int,
+    val cause: DrainCause,
+    val fgMinutes: Float,
+    val bgMinutes: Float,
+    val bgMah: Float,
+    val wakeups: Int,
+    val pendingJobs: Int,
+    val activeServices: Int,
+    val ramMb: Int
 )
 
 data class GameEntry(

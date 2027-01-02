@@ -42,7 +42,10 @@ import com.megabyte11.hypersuck.data.repository.AppContainmentRepository
 import com.megabyte11.hypersuck.domain.catalog.DebloatCatalog
 import com.megabyte11.hypersuck.domain.catalog.QuickProfilesCatalog
 import com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog
+import com.megabyte11.hypersuck.domain.model.BeforeAfterReport
+import com.megabyte11.hypersuck.domain.model.DrainCause
 import com.megabyte11.hypersuck.domain.model.InfoDialogContent
+import com.megabyte11.hypersuck.domain.model.IntruderAlertItem
 import com.megabyte11.hypersuck.domain.model.QuickProfile
 import com.megabyte11.hypersuck.ui.components.*
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
@@ -70,6 +73,9 @@ fun DashboardScreen(
     onDismissUpdate: () -> Unit,
     onToggleLiveAudit: () -> Unit,
     onOpenDebugConsole: () -> Unit,
+    onReapplyRebootTweaks: () -> Unit,
+    onDismissDashboardDelta: () -> Unit,
+    onOpenDrainersTab: () -> Unit,
     onShowInfo: (InfoDialogContent) -> Unit
 ) {
     val context = LocalContext.current
@@ -354,6 +360,209 @@ fun DashboardScreen(
                         color = ObsidianColors.TextSecondary
                     )
                 }
+            }
+        }
+
+        // ==================== POST-REBOOT RE-APPLY CHIP ====================
+        if (connected && state.resetVolatileTweakIds.isNotEmpty()) {
+            item {
+                val resetTitles = state.resetVolatileTweakIds.mapNotNull { id ->
+                    VerifiedTweaksCatalog.allTweaks.firstOrNull { it.id == id }?.let { s.tweak(it).title }
+                }
+                ObsidianGlassCard(
+                    accentBorder = ObsidianColors.AmberWarn.copy(alpha = 0.65f),
+                    cornerRadius = 15.dp
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LeadingIconBadge(
+                            icon = Icons.Rounded.RestartAlt,
+                            accent = ObsidianColors.AmberWarn,
+                            size = 36.dp
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = tr("dash_reboot_chip_title", state.resetVolatileTweakIds.size),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontSize = 13.5.sp,
+                                color = ObsidianColors.AmberWarn,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = tr("dash_reboot_chip_sub"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ObsidianColors.TextSecondary,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        InfoIconButton(onClick = {
+                            onShowInfo(
+                                InfoDialogContent(
+                                    title = s.str("dash_reboot_info_title"),
+                                    whatItDoes = resetTitles.joinToString("\n") { "• $it" },
+                                    whatItAffects = s.str("dash_reboot_info_affects"),
+                                    howToRevert = s.str("dash_reboot_info_revert")
+                                )
+                            )
+                        })
+                        Spacer(Modifier.width(4.dp))
+                        Button(
+                            onClick = onReapplyRebootTweaks,
+                            enabled = !state.isBusy,
+                            modifier = Modifier.tactilePressScale(enabled = !state.isBusy),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ObsidianColors.AmberWarn,
+                                contentColor = ObsidianColors.BgDeep
+                            ),
+                            contentPadding = PaddingValues(horizontal = 11.dp, vertical = 6.dp),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Text(
+                                text = tr("dash_reboot_chip_action"),
+                                fontSize = 11.5.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // ==================== SMART INTRUSIVE APPS ALERT (HIGH SEVERITY ONLY) ====================
+        if (connected && state.highSeverityIntruders.isNotEmpty()) {
+            item {
+                ObsidianGlassCard(
+                    accentBorder = ObsidianColors.CoralDanger.copy(alpha = 0.55f),
+                    cornerRadius = 16.dp
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        LeadingIconBadge(
+                            icon = Icons.Rounded.Radar,
+                            accent = ObsidianColors.CoralDanger,
+                            size = 38.dp
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = tr("dash_intruders_title", state.highSeverityIntruders.size),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontSize = 14.5.sp,
+                                color = ObsidianColors.CoralDanger
+                            )
+                            Text(
+                                text = tr("dash_intruders_sub"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ObsidianColors.TextSecondary,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(9.dp))
+                    state.highSeverityIntruders.take(3).forEachIndexed { idx, alert ->
+                        if (idx > 0) {
+                            HorizontalDivider(
+                                color = ObsidianColors.BorderSubtle.copy(alpha = 0.3f),
+                                modifier = Modifier.padding(vertical = 6.dp)
+                            )
+                        }
+                        val (causeLabel, causeAccent) = when (alert.cause) {
+                            DrainCause.BG_WAKER -> tr("apps_cause_waker") to ObsidianColors.AmberWarn
+                            DrainCause.INSISTENT_PROCESS -> tr("apps_cause_insistent") to ObsidianColors.VioletCyber
+                            else -> tr("apps_cause_hidden") to ObsidianColors.CoralDanger
+                        }
+                        val fgText = if (alert.fgMinutes < 1f) {
+                            s.str("dash_intruder_fg_minimal")
+                        } else {
+                            s.str("dash_intruder_fg_min", alert.fgMinutes.toInt())
+                        }
+                        val metricsParts = buildList {
+                            if (alert.bgMah >= 0.5f) add(s.str("dash_intruder_mah", "%.1f".format(alert.bgMah)))
+                            if (alert.wakeups > 0) add(s.str("dash_intruder_wakes", alert.wakeups))
+                            if (alert.pendingJobs > 0) add(s.str("dash_intruder_jobs", alert.pendingJobs))
+                            if (alert.activeServices > 0) add(s.str("dash_intruder_svcs", alert.activeServices))
+                        }
+                        val reasonLine = if (metricsParts.isNotEmpty()) {
+                            s.str("dash_intruder_reason_fmt", fgText, metricsParts.joinToString(" · "))
+                        } else fgText
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            RealAppIcon(
+                                packageName = alert.packageName,
+                                fallbackIcon = Icons.Rounded.Apps,
+                                accent = causeAccent,
+                                size = 34.dp
+                            )
+                            Spacer(Modifier.width(9.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = alert.label,
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = ObsidianColors.TextPrimary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f, fill = false)
+                                    )
+                                    StatusPill(label = causeLabel, accent = causeAccent)
+                                }
+                                Spacer(Modifier.height(2.dp))
+                                Text(
+                                    text = reasonLine,
+                                    fontSize = 11.sp,
+                                    color = ObsidianColors.TextSecondary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    OutlinedButton(
+                        onClick = onOpenDrainersTab,
+                        modifier = Modifier.tactilePressScale().fillMaxWidth(),
+                        border = BorderStroke(1.dp, ObsidianColors.CoralDanger.copy(alpha = 0.55f)),
+                        colors = ButtonDefaults.outlinedButtonColors(
+                            containerColor = ObsidianColors.CoralDanger.copy(alpha = 0.1f),
+                            contentColor = ObsidianColors.CoralDanger
+                        ),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Text(
+                            text = tr("dash_intruders_cta"),
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
+            }
+        }
+
+        // ==================== DISMISSIBLE BEFORE VS AFTER CARD ====================
+        state.lastDashboardDelta?.let { report ->
+            item {
+                BeforeAfterDeltaCard(
+                    report = report,
+                    includeDisk = false,
+                    onDismiss = onDismissDashboardDelta
+                )
             }
         }
 
@@ -1200,6 +1409,188 @@ fun DashboardScreen(
                 }
                 Spacer(Modifier.height(12.dp))
             }
+        }
+    }
+}
+
+@Composable
+internal fun BeforeAfterDeltaCard(
+    report: BeforeAfterReport,
+    includeDisk: Boolean,
+    onDismiss: () -> Unit
+) {
+    val before = report.before
+    val after = report.after
+    ObsidianGlassCard(
+        accentBorder = ObsidianColors.EmeraldCool.copy(alpha = 0.55f),
+        cornerRadius = 16.dp
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            LeadingIconBadge(
+                icon = Icons.Rounded.CompareArrows,
+                accent = ObsidianColors.EmeraldCool,
+                size = 34.dp
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = tr("delta_card_title", report.actionTitle),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontSize = 13.5.sp,
+                    color = ObsidianColors.EmeraldCool,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = tr("delta_card_sub"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = ObsidianColors.TextMuted,
+                    fontSize = 10.5.sp
+                )
+            }
+            IconButton(
+                onClick = onDismiss,
+                modifier = Modifier.size(28.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Close,
+                    contentDescription = tr("close"),
+                    tint = ObsidianColors.TextMuted,
+                    modifier = Modifier.size(16.dp)
+                )
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            if (includeDisk && (before.ufsLatencyMs >= 0 || after.ufsLatencyMs >= 0)) {
+                val latDiff = after.ufsLatencyMs - before.ufsLatencyMs
+                DeltaMetricRow(
+                    label = tr("delta_ufs_latency"),
+                    beforeText = if (before.ufsLatencyMs >= 0) "${before.ufsLatencyMs} ms" else "--",
+                    afterText = if (after.ufsLatencyMs >= 0) "${after.ufsLatencyMs} ms" else "--",
+                    diffText = if (before.ufsLatencyMs >= 0 && after.ufsLatencyMs >= 0 && latDiff != 0) {
+                        "${if (latDiff > 0) "+" else ""}$latDiff ms"
+                    } else null,
+                    improved = latDiff < 0
+                )
+            }
+            if (includeDisk && (before.dataFreeGb > 0f || after.dataFreeGb > 0f)) {
+                val freeDiff = after.dataFreeGb - before.dataFreeGb
+                DeltaMetricRow(
+                    label = tr("delta_data_free"),
+                    beforeText = "${"%.1f".format(before.dataFreeGb)} GB",
+                    afterText = "${"%.1f".format(after.dataFreeGb)} GB",
+                    diffText = if (kotlin.math.abs(freeDiff) >= 0.05f) {
+                        "${if (freeDiff > 0f) "+" else ""}${"%.1f".format(freeDiff)} GB"
+                    } else null,
+                    improved = freeDiff > 0f
+                )
+            }
+            if (before.memAvailableMb > 0 || after.memAvailableMb > 0) {
+                val memDiff = after.memAvailableMb - before.memAvailableMb
+                DeltaMetricRow(
+                    label = tr("delta_ram_free"),
+                    beforeText = "${before.memAvailableMb} MB",
+                    afterText = "${after.memAvailableMb} MB",
+                    diffText = if (memDiff != 0) "${if (memDiff > 0) "+" else ""}$memDiff MB" else null,
+                    improved = memDiff > 0
+                )
+            }
+            if (before.pendingJobsCount > 0 || after.pendingJobsCount > 0) {
+                val jobsDiff = after.pendingJobsCount - before.pendingJobsCount
+                DeltaMetricRow(
+                    label = tr("delta_pending_jobs"),
+                    beforeText = "${before.pendingJobsCount}",
+                    afterText = "${after.pendingJobsCount}",
+                    diffText = if (jobsDiff != 0) "${if (jobsDiff > 0) "+" else ""}$jobsDiff" else null,
+                    improved = jobsDiff < 0
+                )
+            }
+            if (!includeDisk && (before.runningServicesCount > 0 || after.runningServicesCount > 0)) {
+                val svcDiff = after.runningServicesCount - before.runningServicesCount
+                DeltaMetricRow(
+                    label = tr("delta_services"),
+                    beforeText = "${before.runningServicesCount}",
+                    afterText = "${after.runningServicesCount}",
+                    diffText = if (svcDiff != 0) "${if (svcDiff > 0) "+" else ""}$svcDiff" else null,
+                    improved = svcDiff < 0
+                )
+            }
+            if (!includeDisk && before.totalTweaksCount > 0) {
+                val twDiff = after.activeTweaksCount - before.activeTweaksCount
+                DeltaMetricRow(
+                    label = tr("delta_active_tweaks"),
+                    beforeText = "${before.activeTweaksCount}/${before.totalTweaksCount}",
+                    afterText = "${after.activeTweaksCount}/${after.totalTweaksCount}",
+                    diffText = if (twDiff != 0) "${if (twDiff > 0) "+" else ""}$twDiff" else null,
+                    improved = twDiff > 0
+                )
+            }
+            if (!includeDisk && (before.batteryTempC > 0f || after.batteryTempC > 0f)) {
+                val tDiff = after.batteryTempC - before.batteryTempC
+                DeltaMetricRow(
+                    label = tr("delta_temp"),
+                    beforeText = "${"%.1f".format(before.batteryTempC)}°C",
+                    afterText = "${"%.1f".format(after.batteryTempC)}°C",
+                    diffText = if (kotlin.math.abs(tDiff) >= 0.1f) {
+                        "${if (tDiff > 0f) "+" else ""}${"%.1f".format(tDiff)}°C"
+                    } else null,
+                    improved = tDiff < 0f
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeltaMetricRow(
+    label: String,
+    beforeText: String,
+    afterText: String,
+    diffText: String?,
+    improved: Boolean
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(9.dp))
+            .background(ObsidianColors.BgDeep.copy(alpha = 0.52f))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = label,
+            fontSize = 11.5.sp,
+            color = ObsidianColors.TextSecondary,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+        Text(
+            text = "$beforeText → $afterText",
+            fontSize = 11.5.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = ObsidianColors.TextPrimary,
+            style = TabularMetricStyle
+        )
+        if (diffText != null) {
+            Spacer(Modifier.width(7.dp))
+            Text(
+                text = diffText,
+                fontSize = 10.5.sp,
+                fontWeight = FontWeight.Bold,
+                color = if (improved) ObsidianColors.EmeraldCool else ObsidianColors.TextSecondary,
+                modifier = Modifier
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(
+                        if (improved) ObsidianColors.EmeraldCool.copy(alpha = 0.16f)
+                        else ObsidianColors.BorderSubtle.copy(alpha = 0.25f)
+                    )
+                    .padding(horizontal = 5.dp, vertical = 2.dp)
+            )
         }
     }
 }

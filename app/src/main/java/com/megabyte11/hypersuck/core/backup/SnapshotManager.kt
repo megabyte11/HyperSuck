@@ -73,4 +73,44 @@ class SnapshotManager(private val context: Context) {
             else customDebloatFile.writeText(remaining.joinToString("\n"))
         }
     }
+
+    private val rebootPrefs by lazy {
+        context.getSharedPreferences("hypersuck_reboot_prefs", Context.MODE_PRIVATE)
+    }
+
+    fun loadTrackedVolatileTweaks(): Set<String> =
+        rebootPrefs.getStringSet("tracked_volatile_tweaks", emptySet())?.toSet() ?: emptySet()
+
+    fun markVolatileTweaksEnabled(ids: Collection<String>) {
+        if (ids.isEmpty()) return
+        val updated = loadTrackedVolatileTweaks().toMutableSet()
+        updated.addAll(ids)
+        rebootPrefs.edit().putStringSet("tracked_volatile_tweaks", updated).apply()
+    }
+
+    fun unmarkVolatileTweak(id: String) {
+        val updated = loadTrackedVolatileTweaks().toMutableSet()
+        if (updated.remove(id)) {
+            rebootPrefs.edit().putStringSet("tracked_volatile_tweaks", updated).apply()
+        }
+    }
+
+    fun clearTrackedVolatileTweaks() {
+        rebootPrefs.edit().remove("tracked_volatile_tweaks").apply()
+    }
+
+    fun hasSeededVolatileTweaks(): Boolean =
+        rebootPrefs.getBoolean("volatile_tweaks_seeded", false)
+
+    fun markVolatileTweaksSeeded() {
+        rebootPrefs.edit().putBoolean("volatile_tweaks_seeded", true).apply()
+    }
+
+    fun getLastBootId(): String? =
+        rebootPrefs.getString("last_boot_id", null)
+
+    fun saveLastBootId(bootId: String) {
+        if (bootId.isBlank()) return
+        rebootPrefs.edit().putString("last_boot_id", bootId).apply()
+    }
 }

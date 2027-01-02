@@ -46,7 +46,12 @@ data class MainUiState(
     val capabilities: DeviceCapabilities = DeviceCapabilities(),
     val oneTapGameMode: Boolean = false,
     val robloxExtras: RobloxExtrasState = RobloxExtrasState(),
-    val showRobloxExtrasSheet: Boolean = false
+    val showRobloxExtrasSheet: Boolean = false,
+    val highSeverityIntruders: List<IntruderAlertItem> = emptyList(),
+    val lastDashboardDelta: BeforeAfterReport? = null,
+    val lastDiskDelta: BeforeAfterReport? = null,
+    val resetVolatileTweakIds: List<String> = emptyList(),
+    val didDetectReboot: Boolean = false
 )
 
 class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
@@ -198,12 +203,45 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
     private fun s(key: String, vararg args: Any): String =
         app.languageManager.currentStrings.value.str(key, *args)
 
+    fun dismissDashboardDelta() = _state.update { it.copy(lastDashboardDelta = null) }
+
+    fun dismissDiskDelta() = _state.update { it.copy(lastDiskDelta = null) }
+
+    private fun syncRebootAndVolatileState(
+        telemetry: DeviceTelemetry,
+        tweaks: Map<String, Boolean>,
+        caps: DeviceCapabilities
+    ): Pair<List<String>, Boolean> {
+        val prevBootId = app.snapshotManager.getLastBootId()
+        val curBootId = telemetry.bootId
+        val rebooted = curBootId.isNotBlank() && !prevBootId.isNullOrBlank() && prevBootId != curBootId
+        if (curBootId.isNotBlank()) {
+            app.snapshotManager.saveLastBootId(curBootId)
+        }
+        val visibleVolatile = com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog
+            .visibleTweaks(caps)
+            .filter { it.resetsOnReboot }
+        if (!app.snapshotManager.hasSeededVolatileTweaks()) {
+            val activeVolatileIds = visibleVolatile.filter { tweaks[it.id] == true }.map { it.id }
+            app.snapshotManager.markVolatileTweaksEnabled(activeVolatileIds)
+            app.snapshotManager.markVolatileTweaksSeeded()
+        }
+        val tracked = app.snapshotManager.loadTrackedVolatileTweaks()
+        val resetIds = visibleVolatile
+            .map { it.id }
+            .filter { id -> id in tracked && tweaks[id] == false }
+        val showRebootFlag = (rebooted || _state.value.didDetectReboot) && resetIds.isNotEmpty()
+        return resetIds to showRebootFlag
+    }
+
     fun refreshDashboardAndTweaks() = runBusy(s("vm_auditing_device")) {
         val caps = if (!_state.value.capabilities.probed) {
             app.telemetryRepository.probeDeviceCapabilities()
         } else _state.value.capabilities
         val telemetry = app.telemetryRepository.readTelemetry()
         val tweaks = app.optimizationRepository.readAllTweakStates()
+        val (resetIds, didReboot) = syncRebootAndVolatileState(telemetry, tweaks, caps)
+        val intruders = runCatching { app.containmentRepository.scanHighSeverityIntruders() }.getOrDefault(emptyList())
         val sample = TelemetrySample(
             timestampMs = System.currentTimeMillis(),
             batteryTempC = telemetry.batteryTempC,
@@ -218,8 +256,37 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
                 tweakStates = tweaks,
                 capabilities = caps,
                 hasBackup = app.optimizationRepository.hasBackup(),
-                backupDate = app.optimizationRepository.backupDate()
+                backupDate = app.optimizationRepository.backupDate(),
+                resetVolatileTweakIds = resetIds,
+                didDetectReboot = didReboot,
+                highSeverityIntruders = intruders
             )
+        }
+    }
+
+    fun reapplyResetVolatileTweaks() {
+        val ids = _state.value.resetVolatileTweakIds
+        if (ids.isEmpty()) return
+        runBusy(s("vm_reapply_reboot_busy", ids.size), celebrate = true) {
+            val caps = _state.value.capabilities
+            val visibleIds = com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog.visibleTweaks(caps).map { it.id }.toSet()
+            val activeBefore = _state.value.tweakStates.count { (id, on) -> on && id in visibleIds }
+            val beforeSnap = app.telemetryRepository.readQuickDiagnosticSnapshot(activeBefore, visibleIds.size, includeDisk = false)
+            val (ok, total) = app.optimizationRepository.applyTweakBatch(ids, true)
+            refreshDashboardInternal()
+            val activeAfter = _state.value.tweakStates.count { (id, on) -> on && id in visibleIds }
+            val afterSnap = app.telemetryRepository.readQuickDiagnosticSnapshot(activeAfter, visibleIds.size, includeDisk = false)
+            _state.update {
+                it.copy(
+                    didDetectReboot = false,
+                    lastDashboardDelta = BeforeAfterReport(
+                        actionTitle = s("dash_reboot_chip_action"),
+                        before = beforeSnap,
+                        after = afterSnap
+                    )
+                )
+            }
+            _snackbar.tryEmit(s("vm_reapply_reboot_done", ok, total))
         }
     }
 
@@ -427,6 +494,9 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             val tel = _state.value.telemetry
             app.optimizationRepository.ensureOriginalSnapshot(tel.deviceModel, tel.osVersion)
 
+            val activeBefore = _state.value.tweakStates.count { (id, on) -> on && id in visibleIds }
+            val beforeSnap = app.telemetryRepository.readQuickDiagnosticSnapshot(activeBefore, visibleIds.size, includeDisk = false)
+
             val (ok, total) = app.optimizationRepository.applyTweakBatch(filteredIds, true)
             var extraMsg = ""
 
@@ -445,6 +515,19 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             }
 
             refreshDashboardInternal()
+            val activeAfter = _state.value.tweakStates.count { (id, on) -> on && id in visibleIds }
+            val afterSnap = app.telemetryRepository.readQuickDiagnosticSnapshot(activeAfter, visibleIds.size, includeDisk = false)
+            val intruders = runCatching { app.containmentRepository.scanHighSeverityIntruders() }.getOrDefault(emptyList())
+            _state.update {
+                it.copy(
+                    lastDashboardDelta = BeforeAfterReport(
+                        actionTitle = pName,
+                        before = beforeSnap,
+                        after = afterSnap
+                    ),
+                    highSeverityIntruders = intruders
+                )
+            }
             _snackbar.tryEmit(s("vm_profile_done", pName, ok, total, extraMsg))
         }
     }
@@ -756,6 +839,44 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         )
     }
 
+    fun toggleIgnoreDrainer(item: AppContainmentItem) {
+        val nowIgnored = app.containmentRepository.toggleIgnoreDrainer(item.packageName)
+        _state.update { cur ->
+            cur.copy(
+                containmentApps = cur.containmentApps.map {
+                    if (it.packageName == item.packageName) {
+                        if (nowIgnored) {
+                            it.copy(
+                                isIgnoredDrainer = true,
+                                drainScore = 0,
+                                drainSeverity = DrainSeverity.NONE,
+                                drainCause = DrainCause.NONE
+                            )
+                        } else {
+                            it.copy(isIgnoredDrainer = false)
+                        }
+                    } else it
+                },
+                highSeverityIntruders = if (nowIgnored) {
+                    cur.highSeverityIntruders.filterNot { it.packageName == item.packageName }
+                } else cur.highSeverityIntruders
+            )
+        }
+        if (!nowIgnored && _state.value.shizukuStatus == ShizukuStatus.CONNECTED) {
+            viewModelScope.launch {
+                runCatching {
+                    val refreshed = app.containmentRepository.loadUserAppsContainment()
+                    val intruders = app.containmentRepository.scanHighSeverityIntruders()
+                    _state.update { it.copy(containmentApps = refreshed, highSeverityIntruders = intruders) }
+                }
+            }
+        }
+        _snackbar.tryEmit(
+            if (nowIgnored) s("vm_ignore_drainer_on", item.label)
+            else s("vm_ignore_drainer_off", item.label)
+        )
+    }
+
     fun setAppContainment(item: AppContainmentItem, level: ContainmentLevel) =
         runBusy(s("vm_setting_level", level.label, item.label), celebrate = true) {
             if (item.isGame && level == ContainmentLevel.HIBERNATED) {
@@ -763,11 +884,18 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
                 return@runBusy
             }
             val updatedItem = app.containmentRepository.applyContainment(item, level)
+            val nowContained = updatedItem.currentBgMode == "ignore" || updatedItem.currentBgMode == "deny"
+            val demotedItem = if (nowContained && updatedItem.drainSeverity == DrainSeverity.HIGH) {
+                updatedItem.copy(drainSeverity = if (updatedItem.drainScore >= 10) DrainSeverity.MODERATE else DrainSeverity.NONE)
+            } else updatedItem
             _state.update { cur ->
                 cur.copy(
                     containmentApps = cur.containmentApps.map {
-                        if (it.packageName == updatedItem.packageName) updatedItem else it
-                    }
+                        if (it.packageName == demotedItem.packageName) demotedItem else it
+                    },
+                    highSeverityIntruders = if (nowContained) {
+                        cur.highSeverityIntruders.filterNot { it.packageName == demotedItem.packageName }
+                    } else cur.highSeverityIntruders
                 )
             }
             silentRefreshTelemetryOnly()
@@ -845,8 +973,17 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
     fun applyAppPreset(item: AppContainmentItem, preset: String) =
         runBusy(s("vm_preset_busy", item.label), celebrate = true) {
             val updated = app.containmentRepository.applyPreset(item, preset)
+            val nowContained = updated.currentBgMode == "ignore" || updated.currentBgMode == "deny"
+            val demotedItem = if (nowContained && updated.drainSeverity == DrainSeverity.HIGH) {
+                updated.copy(drainSeverity = if (updated.drainScore >= 10) DrainSeverity.MODERATE else DrainSeverity.NONE)
+            } else updated
             _state.update { cur ->
-                cur.copy(containmentApps = cur.containmentApps.map { if (it.packageName == updated.packageName) updated else it })
+                cur.copy(
+                    containmentApps = cur.containmentApps.map { if (it.packageName == demotedItem.packageName) demotedItem else it },
+                    highSeverityIntruders = if (nowContained) {
+                        cur.highSeverityIntruders.filterNot { it.packageName == demotedItem.packageName }
+                    } else cur.highSeverityIntruders
+                )
             }
             silentRefreshTelemetryOnly()
             _snackbar.tryEmit(s("vm_preset_done", item.label))
@@ -1038,8 +1175,23 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         }
 
     fun runFstrimAndArtCleanup() = runBusy(s("vm_trim_busy"), celebrate = true) {
+        val visibleIds = com.megabyte11.hypersuck.domain.catalog.VerifiedTweaksCatalog
+            .visibleTweaks(_state.value.capabilities).map { it.id }.toSet()
+        val activeBefore = _state.value.tweakStates.count { (id, on) -> on && id in visibleIds }
+        val beforeSnap = app.telemetryRepository.readQuickDiagnosticSnapshot(activeBefore, visibleIds.size, includeDisk = true)
         val summary = app.gamingStorageRepository.runFstrimAndArtCleanup()
         refreshDashboardInternal()
+        val activeAfter = _state.value.tweakStates.count { (id, on) -> on && id in visibleIds }
+        val afterSnap = app.telemetryRepository.readQuickDiagnosticSnapshot(activeAfter, visibleIds.size, includeDisk = true)
+        _state.update {
+            it.copy(
+                lastDiskDelta = BeforeAfterReport(
+                    actionTitle = s("disk_trim_btn"),
+                    before = beforeSnap,
+                    after = afterSnap
+                )
+            )
+        }
         _snackbar.tryEmit(summary)
     }
 
@@ -1099,6 +1251,7 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         } else _state.value.capabilities
         val telemetry = app.telemetryRepository.readTelemetry()
         val tweaks = app.optimizationRepository.readAllTweakStates()
+        val (resetIds, didReboot) = syncRebootAndVolatileState(telemetry, tweaks, caps)
         val sample = TelemetrySample(
             timestampMs = System.currentTimeMillis(),
             batteryTempC = telemetry.batteryTempC,
@@ -1112,7 +1265,9 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
                 tweakStates = tweaks,
                 capabilities = caps,
                 hasBackup = app.optimizationRepository.hasBackup(),
-                backupDate = app.optimizationRepository.backupDate()
+                backupDate = app.optimizationRepository.backupDate(),
+                resetVolatileTweakIds = resetIds,
+                didDetectReboot = didReboot
             )
         }
     }

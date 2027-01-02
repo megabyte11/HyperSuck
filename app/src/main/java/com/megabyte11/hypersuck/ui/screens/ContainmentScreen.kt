@@ -42,6 +42,8 @@ import com.megabyte11.hypersuck.core.shizuku.ShizukuStatus
 import com.megabyte11.hypersuck.domain.catalog.DebloatCatalog
 import com.megabyte11.hypersuck.domain.model.AppContainmentItem
 import com.megabyte11.hypersuck.domain.model.ContainmentLevel
+import com.megabyte11.hypersuck.domain.model.DrainCause
+import com.megabyte11.hypersuck.domain.model.DrainSeverity
 import com.megabyte11.hypersuck.domain.model.InfoDialogContent
 import com.megabyte11.hypersuck.ui.components.*
 import com.megabyte11.hypersuck.ui.theme.ObsidianColors
@@ -51,9 +53,12 @@ import com.megabyte11.hypersuck.ui.viewmodel.MainUiState
 @Composable
 fun ContainmentScreen(
     state: MainUiState,
+    initialFilter: String? = null,
+    onConsumeInitialFilter: () -> Unit = {},
     onLoadApps: () -> Unit,
     onSetLevel: (AppContainmentItem, ContainmentLevel) -> Unit,
     onToggleProtection: (AppContainmentItem) -> Unit,
+    onToggleIgnoreDrainer: (AppContainmentItem) -> Unit,
     onToggleTotalFirewall: (AppContainmentItem) -> Unit,
     onToggleSensorsIdle: (AppContainmentItem) -> Unit,
     onTogglePrivacyHardening: (AppContainmentItem) -> Unit,
@@ -79,6 +84,14 @@ fun ContainmentScreen(
         if (connected && state.containmentApps.isEmpty()) onLoadApps()
     }
 
+    LaunchedEffect(initialFilter) {
+        if (!initialFilter.isNullOrBlank()) {
+            filter = initialFilter
+            if (connected && state.containmentApps.isEmpty()) onLoadApps()
+            onConsumeInitialFilter()
+        }
+    }
+
     val activeSheetItem = customizePkg?.let { pkg ->
         state.containmentApps.firstOrNull { it.packageName == pkg }
     }
@@ -86,17 +99,30 @@ fun ContainmentScreen(
     val targetCount = remember(state.containmentApps) {
         state.containmentApps.count { !it.isProtectedCritical }
     }
-    val strictCount = remember(state.containmentApps) {
-        state.containmentApps.count { it.recommendedLevel == ContainmentLevel.STRICT_RESTRICTED }
+    val strictApps = remember(state.containmentApps) {
+        state.containmentApps
+            .filter {
+                !it.isProtectedCritical &&
+                    !it.isIgnoredDrainer &&
+                    (it.drainSeverity != DrainSeverity.NONE ||
+                        (it.recommendedLevel == ContainmentLevel.STRICT_RESTRICTED && it.currentBgMode == "allow"))
+            }
+            .sortedWith(
+                compareByDescending<AppContainmentItem> { it.drainSeverity == DrainSeverity.HIGH }
+                    .thenByDescending { it.drainSeverity == DrainSeverity.MODERATE }
+                    .thenByDescending { it.drainScore }
+                    .thenBy { it.label.lowercase() }
+            )
     }
+    val strictCount = strictApps.size
     val protectedCount = remember(state.containmentApps) {
         state.containmentApps.count { it.isProtectedCritical }
     }
 
-    val shown = remember(state.containmentApps, filter, searchQuery) {
+    val shown = remember(state.containmentApps, strictApps, filter, searchQuery) {
         val base = when (filter) {
             "TARGET" -> state.containmentApps.filter { !it.isProtectedCritical }
-            "STRICT" -> state.containmentApps.filter { it.recommendedLevel == ContainmentLevel.STRICT_RESTRICTED }
+            "STRICT" -> strictApps
             "PROTECTED" -> state.containmentApps.filter { it.isProtectedCritical }
             else -> state.containmentApps
         }
@@ -312,6 +338,16 @@ fun ContainmentScreen(
                     enabled = true,
                     accent = ObsidianColors.EmeraldCool,
                     onCheckedChange = { onToggleProtection(item) }
+                )
+
+                SheetSwitchRow(
+                    icon = Icons.Rounded.VisibilityOff,
+                    title = tr("apps_ignore_switch_title"),
+                    subtitle = tr("apps_ignore_switch_sub"),
+                    checked = item.isIgnoredDrainer,
+                    enabled = true,
+                    accent = ObsidianColors.CyanNeon,
+                    onCheckedChange = { onToggleIgnoreDrainer(item) }
                 )
 
                 Row(
@@ -612,127 +648,288 @@ fun ContainmentScreen(
         // Diseño C App Rows
         if (state.isBusy && state.containmentApps.isEmpty()) {
             items(6) { ShimmerSkeletonCard(showBottomBar = true) }
-        } else {
-            items(shown, key = { it.packageName }) { item ->
-                val currentLevel = resolveContainmentLevel(item)
-                val (statusLabel, statusIcon, statusColor) = when {
-                    item.isProtectedCritical -> Triple(tr("apps_status_protected"), Icons.Rounded.VerifiedUser, ObsidianColors.EmeraldCool)
-                    currentLevel == ContainmentLevel.HIBERNATED -> Triple(tr("apps_status_hibernated"), Icons.Rounded.NightsStay, ObsidianColors.VioletCyber)
-                    currentLevel == ContainmentLevel.STRICT_RESTRICTED -> Triple(tr("apps_status_frozen"), Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
-                    currentLevel == ContainmentLevel.ON_DEMAND_RARE -> Triple(tr("apps_status_sleeping"), Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric)
-                    else -> Triple(tr("apps_status_free"), Icons.Rounded.Bolt, ObsidianColors.AmberWarn)
-                }
-                val selectedPreset = when (currentLevel) {
-                    ContainmentLevel.FREE -> "normal"
-                    ContainmentLevel.ON_DEMAND_RARE -> "strict"
-                    ContainmentLevel.STRICT_RESTRICTED, ContainmentLevel.HIBERNATED -> "max"
-                }
-
-                ObsidianGlassCard(
-                    modifier = Modifier.animateItem(),
-                    accentBorder = when {
-                        item.isProtectedCritical -> ObsidianColors.EmeraldCool.copy(alpha = 0.45f)
-                        currentLevel != ContainmentLevel.FREE -> statusColor.copy(alpha = 0.42f)
-                        else -> ObsidianColors.BorderSubtle.copy(alpha = 0.55f)
-                    }
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        RealAppIcon(
-                            packageName = item.packageName,
-                            fallbackIcon = if (item.isGame) Icons.Rounded.SportsEsports else Icons.Rounded.Apps,
-                            accent = statusColor,
-                            size = 42.dp
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = item.label,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontSize = 14.5.sp,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Spacer(Modifier.height(4.dp))
-                            FlowRow(
-                                horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                verticalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                StatusPill(label = statusLabel, accent = statusColor, icon = statusIcon)
-                                if (item.isTotalNetBlocked) CompactCodeBadge("R", ObsidianColors.CoralDanger)
-                                if (item.isSensorsIdle) CompactCodeBadge("S", ObsidianColors.AmberWarn)
-                                if (item.isPrivacyHardened) CompactCodeBadge("P", ObsidianColors.EmeraldCool)
-                                if (item.isForegroundServiceBlocked) CompactCodeBadge("1P", ObsidianColors.AmberWarn)
-                                if (item.pendingJobCount > 0) {
-                                    StatusPill(
-                                        label = "${item.pendingJobCount} jobs",
-                                        accent = ObsidianColors.CyanNeon
-                                    )
-                                }
-                            }
-                        }
-                        IconButton(
-                            onClick = { customizePkg = item.packageName },
-                            modifier = Modifier
-                                .size(38.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(ObsidianColors.BgDeep.copy(alpha = 0.65f))
-                                .border(1.dp, ObsidianColors.BorderSubtle.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Tune,
-                                contentDescription = tr("apps_customize_btn"),
-                                tint = ObsidianColors.CyanNeon,
-                                modifier = Modifier.size(19.dp)
-                            )
-                        }
-                    }
-
-                    Spacer(Modifier.height(9.dp))
-
-                    if (item.isProtectedCritical) {
+        } else if (filter == "STRICT") {
+            val highApps = shown.filter { it.drainSeverity == DrainSeverity.HIGH }
+            val modApps = shown.filter { it.drainSeverity != DrainSeverity.HIGH }
+            if (shown.isEmpty()) {
+                item {
+                    ObsidianGlassCard(accentBorder = ObsidianColors.EmeraldCool.copy(alpha = 0.45f)) {
                         Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(ObsidianColors.EmeraldCool.copy(alpha = 0.1f))
-                                .border(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
-                                .clickable { customizePkg = item.packageName }
-                                .padding(horizontal = 10.dp, vertical = 7.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = ObsidianColors.EmeraldCool, modifier = Modifier.size(15.dp))
-                            Spacer(Modifier.width(6.dp))
+                            LeadingIconBadge(Icons.Rounded.VerifiedUser, ObsidianColors.EmeraldCool, 36.dp)
+                            Spacer(Modifier.width(10.dp))
                             Text(
-                                text = tr("apps_protected_tap_gear"),
-                                fontSize = 11.5.sp,
-                                fontWeight = FontWeight.SemiBold,
-                                color = ObsidianColors.EmeraldCool,
-                                modifier = Modifier.weight(1f)
+                                text = tr("apps_strict_empty"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = ObsidianColors.TextSecondary
                             )
-                            Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = ObsidianColors.EmeraldCool, modifier = Modifier.size(16.dp))
                         }
-                    } else {
-                        ObsidianSegmentedBar(
-                            options = listOf(
-                                SegmentOption("normal", tr("apps_preset_normal"), Icons.Rounded.Bolt, ObsidianColors.AmberWarn),
-                                SegmentOption("strict", tr("apps_preset_strict"), Icons.Rounded.Bedtime, ObsidianColors.CyanNeon),
-                                SegmentOption("max", tr("apps_preset_max"), Icons.Rounded.NightsStay, ObsidianColors.VioletCyber)
-                            ),
-                            selected = selectedPreset,
-                            enabled = connected && !state.isBusy,
-                            compact = true,
-                            onSelect = { preset ->
-                                if (preset != selectedPreset) {
-                                    onApplyPreset(item, preset)
-                                }
-                            }
+                    }
+                }
+            } else {
+                if (highApps.isNotEmpty()) {
+                    item(key = "header_high_drainers") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(Icons.Rounded.Radar, contentDescription = null, tint = ObsidianColors.CoralDanger, modifier = Modifier.size(16.dp))
+                            Text(
+                                text = tr("apps_strict_section_high", highApps.size),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ObsidianColors.CoralDanger
+                            )
+                        }
+                    }
+                    items(highApps, key = { it.packageName }) { item ->
+                        ContainmentAppCard(
+                            item = item,
+                            isStrictTab = true,
+                            connected = connected,
+                            isBusy = state.isBusy,
+                            modifier = Modifier.animateItem(),
+                            onCustomize = { customizePkg = item.packageName },
+                            onApplyPreset = { preset -> onApplyPreset(item, preset) },
+                            onToggleIgnoreDrainer = { onToggleIgnoreDrainer(item) }
+                        )
+                    }
+                }
+                if (modApps.isNotEmpty()) {
+                    item(key = "header_mod_drainers") {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(Icons.Rounded.LocalFireDepartment, contentDescription = null, tint = ObsidianColors.AmberWarn, modifier = Modifier.size(16.dp))
+                            Text(
+                                text = tr("apps_strict_section_mod", modApps.size),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = ObsidianColors.AmberWarn
+                            )
+                        }
+                    }
+                    items(modApps, key = { it.packageName }) { item ->
+                        ContainmentAppCard(
+                            item = item,
+                            isStrictTab = true,
+                            connected = connected,
+                            isBusy = state.isBusy,
+                            modifier = Modifier.animateItem(),
+                            onCustomize = { customizePkg = item.packageName },
+                            onApplyPreset = { preset -> onApplyPreset(item, preset) },
+                            onToggleIgnoreDrainer = { onToggleIgnoreDrainer(item) }
                         )
                     }
                 }
             }
+        } else {
+            items(shown, key = { it.packageName }) { item ->
+                ContainmentAppCard(
+                    item = item,
+                    isStrictTab = false,
+                    connected = connected,
+                    isBusy = state.isBusy,
+                    modifier = Modifier.animateItem(),
+                    onCustomize = { customizePkg = item.packageName },
+                    onApplyPreset = { preset -> onApplyPreset(item, preset) },
+                    onToggleIgnoreDrainer = { onToggleIgnoreDrainer(item) }
+                )
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ContainmentAppCard(
+    item: AppContainmentItem,
+    isStrictTab: Boolean,
+    connected: Boolean,
+    isBusy: Boolean,
+    modifier: Modifier = Modifier,
+    onCustomize: () -> Unit,
+    onApplyPreset: (String) -> Unit,
+    onToggleIgnoreDrainer: () -> Unit
+) {
+    val currentLevel = resolveContainmentLevel(item)
+    val (statusLabel, statusIcon, statusColor) = when {
+        item.isProtectedCritical -> Triple(tr("apps_status_protected"), Icons.Rounded.VerifiedUser, ObsidianColors.EmeraldCool)
+        currentLevel == ContainmentLevel.HIBERNATED -> Triple(tr("apps_status_hibernated"), Icons.Rounded.NightsStay, ObsidianColors.VioletCyber)
+        currentLevel == ContainmentLevel.STRICT_RESTRICTED -> Triple(tr("apps_status_frozen"), Icons.Rounded.AcUnit, ObsidianColors.CyanNeon)
+        currentLevel == ContainmentLevel.ON_DEMAND_RARE -> Triple(tr("apps_status_sleeping"), Icons.Rounded.Bedtime, ObsidianColors.CobaltElectric)
+        else -> Triple(tr("apps_status_free"), Icons.Rounded.Bolt, ObsidianColors.AmberWarn)
+    }
+    val selectedPreset = when (currentLevel) {
+        ContainmentLevel.FREE -> "normal"
+        ContainmentLevel.ON_DEMAND_RARE -> "strict"
+        ContainmentLevel.STRICT_RESTRICTED, ContainmentLevel.HIBERNATED -> "max"
+    }
+
+    val borderColor = when {
+        item.isProtectedCritical -> ObsidianColors.EmeraldCool.copy(alpha = 0.45f)
+        isStrictTab && item.drainSeverity == DrainSeverity.HIGH -> ObsidianColors.CoralDanger.copy(alpha = 0.58f)
+        isStrictTab && item.drainSeverity == DrainSeverity.MODERATE -> ObsidianColors.AmberWarn.copy(alpha = 0.45f)
+        currentLevel != ContainmentLevel.FREE -> statusColor.copy(alpha = 0.42f)
+        else -> ObsidianColors.BorderSubtle.copy(alpha = 0.55f)
+    }
+
+    ObsidianGlassCard(
+        modifier = modifier,
+        accentBorder = borderColor
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            RealAppIcon(
+                packageName = item.packageName,
+                fallbackIcon = if (item.isGame) Icons.Rounded.SportsEsports else Icons.Rounded.Apps,
+                accent = statusColor,
+                size = 42.dp
+            )
+            Spacer(Modifier.width(10.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = item.label,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontSize = 14.5.sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(4.dp))
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    StatusPill(label = statusLabel, accent = statusColor, icon = statusIcon)
+                    if (item.drainSeverity != DrainSeverity.NONE) {
+                        val (causeLbl, causeClr) = when (item.drainCause) {
+                            DrainCause.BG_WAKER -> tr("apps_cause_waker") to ObsidianColors.AmberWarn
+                            DrainCause.INSISTENT_PROCESS -> tr("apps_cause_insistent") to ObsidianColors.VioletCyber
+                            else -> tr("apps_cause_hidden") to ObsidianColors.CoralDanger
+                        }
+                        StatusPill(label = causeLbl, accent = causeClr)
+                    }
+                    if (item.isTotalNetBlocked) CompactCodeBadge("R", ObsidianColors.CoralDanger)
+                    if (item.isSensorsIdle) CompactCodeBadge("S", ObsidianColors.AmberWarn)
+                    if (item.isPrivacyHardened) CompactCodeBadge("P", ObsidianColors.EmeraldCool)
+                    if (item.isForegroundServiceBlocked) CompactCodeBadge("1P", ObsidianColors.AmberWarn)
+                    if (item.pendingJobCount > 0) {
+                        StatusPill(
+                            label = "${item.pendingJobCount} jobs",
+                            accent = ObsidianColors.CyanNeon
+                        )
+                    }
+                }
+            }
+            IconButton(
+                onClick = onCustomize,
+                modifier = Modifier
+                    .size(38.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ObsidianColors.BgDeep.copy(alpha = 0.65f))
+                    .border(1.dp, ObsidianColors.BorderSubtle.copy(alpha = 0.55f), RoundedCornerShape(10.dp))
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Tune,
+                    contentDescription = tr("apps_customize_btn"),
+                    tint = ObsidianColors.CyanNeon,
+                    modifier = Modifier.size(19.dp)
+                )
+            }
+        }
+
+        if (item.drainSeverity != DrainSeverity.NONE) {
+            val s = LocalStrings.current
+            val metricBits = buildList {
+                add(s.str("apps_drain_fg_bg_fmt", item.fgMinutes.toInt(), item.bgMinutes.toInt()))
+                if (item.drainBgMah >= 0.5f) add("${"%.1f".format(item.drainBgMah)} mAh")
+                if (item.drainWakeups > 0) add("${item.drainWakeups} wake")
+                if (item.pendingJobCount > 0) add("${item.pendingJobCount} jobs")
+                if (item.drainActiveServices > 0) add("${item.drainActiveServices} svc")
+                if (item.drainRamMb > 0) add("${item.drainRamMb} MB")
+            }
+            Spacer(Modifier.height(7.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(9.dp))
+                    .background(ObsidianColors.BgDeep.copy(alpha = 0.5f))
+                    .padding(horizontal = 9.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = metricBits.joinToString(" · "),
+                    fontSize = 10.5.sp,
+                    color = ObsidianColors.TextSecondary,
+                    modifier = Modifier.weight(1f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+                if (isStrictTab) {
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        text = tr("apps_ignore_drainer_btn"),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = ObsidianColors.CyanNeon,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(7.dp))
+                            .background(ObsidianColors.CyanNeon.copy(alpha = 0.14f))
+                            .border(0.8.dp, ObsidianColors.CyanNeon.copy(alpha = 0.45f), RoundedCornerShape(7.dp))
+                            .clickable(onClick = onToggleIgnoreDrainer)
+                            .padding(horizontal = 7.dp, vertical = 3.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(Modifier.height(9.dp))
+
+        if (item.isProtectedCritical) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(ObsidianColors.EmeraldCool.copy(alpha = 0.1f))
+                    .border(1.dp, ObsidianColors.EmeraldCool.copy(alpha = 0.35f), RoundedCornerShape(10.dp))
+                    .clickable(onClick = onCustomize)
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = ObsidianColors.EmeraldCool, modifier = Modifier.size(15.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = tr("apps_protected_tap_gear"),
+                    fontSize = 11.5.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = ObsidianColors.EmeraldCool,
+                    modifier = Modifier.weight(1f)
+                )
+                Icon(Icons.Rounded.ChevronRight, contentDescription = null, tint = ObsidianColors.EmeraldCool, modifier = Modifier.size(16.dp))
+            }
+        } else {
+            ObsidianSegmentedBar(
+                options = listOf(
+                    SegmentOption("normal", tr("apps_preset_normal"), Icons.Rounded.Bolt, ObsidianColors.AmberWarn),
+                    SegmentOption("strict", tr("apps_preset_strict"), Icons.Rounded.Bedtime, ObsidianColors.CyanNeon),
+                    SegmentOption("max", tr("apps_preset_max"), Icons.Rounded.NightsStay, ObsidianColors.VioletCyber)
+                ),
+                selected = selectedPreset,
+                enabled = connected && !isBusy,
+                compact = true,
+                onSelect = { preset ->
+                    if (preset != selectedPreset) {
+                        onApplyPreset(preset)
+                    }
+                }
+            )
         }
     }
 }

@@ -51,7 +51,9 @@ data class DeviceTelemetry(
     val dataFreeGb: Float = 0f,
     val storageAppsGb: Float = 0f,
     val storageMediaGb: Float = 0f,
-    val storageOtherGb: Float = 0f
+    val storageOtherGb: Float = 0f,
+    val bootId: String = "",
+    val bootCount: Int = 0
 ) {
     val memUsedPercent: Int
         get() = if (memTotalMb > 0) (((memTotalMb - memAvailableMb) * 100f) / memTotalMb).toInt() else 0
@@ -126,3 +128,22 @@ data class DeviceCapabilities(
     val supports120Hz: Boolean get() = supportedRefreshRates.any { it >= 115 }
     val supportsApfV6Offloads: Boolean get() = apfVersion >= 6
 }
+
+data class DiagnosticSnapshot(
+    val memAvailableMb: Int = 0,
+    val pendingJobsCount: Int = 0,
+    val runningServicesCount: Int = 0,
+    val batteryTempC: Float = 0f,
+    val cpuTempC: Float = 0f,
+    val activeTweaksCount: Int = 0,
+    val totalTweaksCount: Int = 0,
+    val ufsLatencyMs: Int = -1,
+    val dataFreeGb: Float = 0f
+)
+
+data class BeforeAfterReport(
+    val actionTitle: String,
+    val before: DiagnosticSnapshot,
+    val after: DiagnosticSnapshot,
+    val timestampMs: Long = System.currentTimeMillis()
+)
