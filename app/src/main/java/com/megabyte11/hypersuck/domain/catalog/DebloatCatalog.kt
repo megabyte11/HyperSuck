@@ -1052,4 +1052,54 @@ object DebloatCatalog {
             ecosystemWarning = "RIESGO MEDIO/ALTO: Impide recalibrar giroscopio, proximidad o huella si falla un sensor."
         )
     )
+
+    val CRITICAL_BOOTLOOP_PACKAGES: Set<String> = (
+        entries.filter { it.tier == DebloatTier.PROTECTED_LOCKED }.map { it.packageName } +
+            listOf(
+                "android",
+                "com.android.systemui",
+                "com.android.settings",
+                "com.android.phone",
+                "com.android.providers.telephony",
+                "com.android.providers.settings",
+                "com.android.providers.contacts",
+                "com.android.providers.media",
+                "com.android.providers.media.module",
+                "com.android.packageinstaller",
+                "com.google.android.packageinstaller",
+                "com.miui.packageinstaller",
+                "com.android.permissioncontroller",
+                "com.google.android.permissioncontroller",
+                "com.android.keychain",
+                "com.android.se",
+                "com.android.rkpdapp",
+                "com.android.shell",
+                "com.android.webview",
+                "com.google.android.webview",
+                "com.google.android.gms",
+                "com.google.android.gsf",
+                "com.android.vending",
+                "com.mediatek.ims",
+                "com.miui.home",
+                "com.miui.core",
+                "com.miui.rom",
+                "com.miui.system",
+                "com.miui.securitycore",
+                "com.xiaomi.xmsf",
+                "com.xiaomi.trustservice",
+                "com.miui.screenrecorder",
+                "com.android.setupwizard",
+                "com.miui.cloudservice.sysbase",
+                "com.android.networkstack",
+                "com.google.android.networkstack",
+                "com.android.wifi.resources",
+                "com.android.bluetooth",
+                "com.google.android.bluetooth",
+                "com.android.privatespace",
+                "com.google.android.gms.supervision"
+            )
+        ).toSet()
+
+    fun findEntry(packageName: String): DebloatEntry? =
+        entries.firstOrNull { it.packageName == packageName }
 }

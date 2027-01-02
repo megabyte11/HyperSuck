@@ -1,0 +1,10 @@
+build/
+app/build/
+.gradle/
+.git/
+graphify-out/
+*.apk
+*.jar
+*.dex
+*.so
+*.p12

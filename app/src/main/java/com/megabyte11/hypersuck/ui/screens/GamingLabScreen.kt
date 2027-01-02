@@ -597,7 +597,7 @@ fun GamingLabScreen(
                         }
                     }
 
-                    if (state.capabilities.hasPowerKeeper || !state.capabilities.probed) {
+                    if (state.capabilities.hasPowerKeeper) {
                         Spacer(Modifier.height(8.dp))
                         Row(
                             modifier = Modifier.fillMaxWidth(),

@@ -26,7 +26,8 @@ class OptimizationRepository(
             "fledge_auction_server_api_usage_metrics_enabled" to "false",
             "fledge_auction_server_key_fetch_metrics_enabled" to "false",
             "Measurement__enable_aggregate_debug_reporting" to "false",
-            "Measurement__enable_both_side_debug_keys_in_reports" to "false"
+            "Measurement__enable_both_side_debug_keys_in_reports" to "false",
+            "Fledge__schedule_custom_audience_update_background_job_network_type" to "3"
         )
 
         private val TIMEZONE_LOCATION_FLAGS = listOf(
@@ -49,7 +50,14 @@ class OptimizationRepository(
             "odp_enable_client_error_logging" to "false",
             "fcp_enable_client_error_logging" to "false",
             "enable_eligibility_task" to "false",
-            "enable_background_encryption_key_fetch" to "false"
+            "enable_background_encryption_key_fetch" to "false",
+            "shared_isolated_process_feature_enabled" to "false"
+        )
+
+        private val SAFETY_CENTER_FLAGS = listOf(
+            "safety_center_allow_statsd_logging" to "false",
+            "safety_center_background_refresh_is_enabled" to "false",
+            "safety_center_periodic_background_interval_millis" to "604800000"
         )
 
         private val HIDDEN_DAEMONS_LIST = listOf(
@@ -225,6 +233,12 @@ class OptimizationRepository(
                 }
                 "odp_telemetry_kill_switch" -> ODP_TELEMETRY_FLAGS.all { (k, v) ->
                     dcoMap["on_device_personalization/$k"] == v
+                }
+                "adservices_kill_switch" -> ADSERVICES_FLAGS.all { (k, v) ->
+                    dcoMap["adservices/$k"] == v
+                }
+                "safety_center_telemetry_off" -> SAFETY_CENTER_FLAGS.all { (k, v) ->
+                    dcoMap["privacy/$k"] == v
                 }
                 "wifi_bugreport_storage_maint" ->
                     dcoMap["storage_native_boot/smart_idle_maint_period"] == "240"
@@ -474,14 +488,15 @@ class OptimizationRepository(
         ODP_TELEMETRY_FLAGS.forEach { (flag, _) ->
             sb.appendLine("cmd device_config clear_override on_device_personalization $flag 2>/dev/null")
         }
+        SAFETY_CENTER_FLAGS.forEach { (flag, _) ->
+            sb.appendLine("cmd device_config clear_override privacy $flag 2>/dev/null")
+        }
         listOf(
             "interaction_jank_monitor" to "enabled",
             "latency_tracker" to "enabled",
             "runtime_native_boot" to "disable_lock_profiling",
             "statsd_java" to "include_certificate_hash",
             "autofill" to "android.service.autofill.autofill_w_metrics",
-            "privacy" to "safety_center_allow_statsd_logging",
-            "privacy" to "safety_center_background_refresh_is_enabled",
             "textclassifier" to "model_download_manager_enabled",
             "telephony" to "is_telephony_anomaly_report_enabled",
             "app_hibernation" to "app_hibernation_targets_pre_s_apps",
@@ -675,10 +690,14 @@ class OptimizationRepository(
                 sb.appendLine("cmd content_capture set default-service-enabled 0 $ccState")
             }
             "safety_center_telemetry_off" -> {
-                if (enableOptimized) {
-                    sb.appendLine("cmd device_config override privacy safety_center_background_refresh_is_enabled false")
-                } else {
-                    sb.appendLine("cmd device_config clear_override privacy safety_center_background_refresh_is_enabled")
+                SAFETY_CENTER_FLAGS.forEach { (flag, optVal) ->
+                    if (flag != tweak.key) {
+                        if (enableOptimized) {
+                            sb.appendLine("cmd device_config override privacy $flag '$optVal'")
+                        } else {
+                            sb.appendLine("cmd device_config clear_override privacy $flag")
+                        }
+                    }
                 }
             }
             "textclassifier_telephony_off" -> {

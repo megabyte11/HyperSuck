@@ -52,7 +52,7 @@ class HyperSuckApp : Application() {
         snapshotManager = SnapshotManager(this)
         telemetryRepository = SystemTelemetryRepository(this, shizukuClient)
         optimizationRepository = OptimizationRepository(shizukuClient, snapshotManager)
-        debloatRepository = DebloatRepository(shizukuClient, shizukuPackageManager)
+        debloatRepository = DebloatRepository(this, shizukuClient, shizukuPackageManager, snapshotManager)
         containmentRepository = AppContainmentRepository(this, shizukuClient)
         gamingStorageRepository = GamingStorageRepository(this, shizukuClient)
         robloxExtrasRepository = RobloxExtrasRepository(this, shizukuClient)

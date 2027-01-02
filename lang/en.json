@@ -187,7 +187,7 @@
     "tweaks_hz_adaptive": "Adaptive",
     "tweaks_hz_info_title": "Native Hz Selector (includes 90 Hz)",
     "tweaks_hz_info_body": "Switch between Adaptive 60–120 Hz, hidden native 90 Hz, or battery-saving 60 Hz.",
-    "tweaks_hz_info_affects": "Requires a panel supporting native 90 Hz (verified on POCO X7 Pro: [120, 90, 60, 30]).",
+    "tweaks_hz_info_affects": "Requires a display panel supporting native 90 Hz (detected automatically by HyperSuck).",
     "tweaks_hz_info_revert": "Tap 'Adaptive' right here.",
     "tweaks_status_opt": "Optimized",
     "tweaks_status_stock": "Stock",
@@ -569,7 +569,7 @@
     "roblox_dynres_native": "Native",
     "roblox_dynres_1440": "1440 KP · Rec.",
     "roblox_dynres_921": "921 KP · Cool",
-    "roblox_dynres_info_title": "Dynamic Resolution (POCO X7 Pro)",
+    "roblox_dynres_info_title": "Dynamic Resolution (Adaptive)",
     "roblox_dynres_info_body": "Controls DFIntDebugDynamicRenderKiloPixels. 1440 KP (~1080p) is the sweet spot for the 1220×2712 Mali-G720 panel: near-native sharpness with lower GPU load and heat. 921 KP (~720p) maximizes FPS and battery.",
     "roblox_dynres_info_affects": "Slightly softens distant 3D rendering while keeping UI crisp.",
     "roblox_dynres_info_revert": "Pick Native or tap Stock.",
@@ -629,7 +629,40 @@
     "roblox_cache_title": "Fast RAM & Mesh Cache (512 MB)",
     "roblox_cache_sub": "256 MB mesh cache + animation/texture RAM cache (0% visual loss)",
     "roblox_hsr_title": "Smart HSR Occlusion & Lighting",
-    "roblox_hsr_sub": "Culls hidden geometry & 1st-person particles + dynamic shadow scaling"
+    "roblox_hsr_sub": "Culls hidden geometry & 1st-person particles + dynamic shadow scaling",
+    "debloat_select_mode": "Select",
+    "debloat_import_btn": "Import",
+    "debloat_export_btn": "Export",
+    "debloat_select_all": "All",
+    "debloat_select_none": "None",
+    "debloat_selected_count": "{0} selected",
+    "debloat_batch_remove_btn": "Remove ({0})",
+    "debloat_batch_restore_btn": "Restore ({0})",
+    "debloat_custom_badge": "Custom app",
+    "debloat_export_dialog_title": "Export app list",
+    "debloat_export_dialog_body": "{0} packages will be exported in a format ready to re-import into HyperSuck.",
+    "debloat_export_txt": "Save as .txt",
+    "debloat_export_json": "Save as .json",
+    "debloat_import_title": "Review imported list",
+    "debloat_import_mode_remove": "Remove",
+    "debloat_import_mode_restore": "Restore",
+    "debloat_import_summary": "{0} ready to apply · {1} not installed skipped",
+    "debloat_import_self_excluded": "HyperSuck was skipped automatically to prevent self-removal.",
+    "debloat_import_danger_banner": "DANGER: {0} critical app(s) detected. Removing them may cause bootloops or severe system errors.",
+    "debloat_import_deselect_danger": "Deselect dangerous ({0})",
+    "debloat_import_apply_btn": "Apply ({0})",
+    "debloat_import_confirm_title": "⚠️ Are you sure?",
+    "debloat_import_confirm_body": "You kept {0} critical app(s) selected. Removing them may cause crashes or bootloops:",
+    "debloat_danger_bootloop": "BOOTLOOP RISK · Critical system component",
+    "debloat_danger_product_data": "SEVERE RISK · /product/data-app package (may stall unlock)",
+    "debloat_danger_overlay": "HIGH RISK · System RRO overlay",
+    "vm_debloat_batch_progress": "Processing {0}/{1}: {2}...",
+    "vm_debloat_batch_remove_done": "Batch complete: {0}/{1} apps removed or frozen.",
+    "vm_debloat_batch_restore_done": "Batch restored: {0}/{1} apps re-enabled.",
+    "vm_debloat_import_scan": "Scanning imported packages...",
+    "vm_debloat_import_empty": "No actionable packages were found in this file.",
+    "vm_debloat_export_ok": "Exported {0} apps to {1}",
+    "vm_debloat_export_fail": "Could not read or save the file."
   },
   "tweaks": {
     "offline_find_broadcast": {
@@ -880,11 +913,11 @@
       "warningNote": ""
     },
     "safety_center_telemetry_off": {
-      "title": "Stop Safety Center 24h Telemetry",
-      "shortDesc": "Disables statsd logging and daily broadcast refresh storms.",
-      "detailedInfo": "Applies 2 sticky overrides: privacy/safety_center_allow_statsd_logging=false and safety_center_background_refresh_is_enabled=false.",
-      "impactNote": "Stops 24 h polling across GMS, Phone, HealthConnect, and PermissionController. Play Protect stays on.",
-      "revertNote": "Toggle off to clear both overrides.",
+      "title": "Stop Safety Center Telemetry & 24h Polling",
+      "shortDesc": "Turns off statsd logging, daily refresh, and stretches sweeps from 24 h to 7 days.",
+      "detailedInfo": "Applies 3 sticky overrides: privacy/safety_center_allow_statsd_logging=false, privacy/safety_center_background_refresh_is_enabled=false, and privacy/safety_center_periodic_background_interval_millis=604800000 (7 days). Live-verified in dumpsys safety_center.",
+      "impactNote": "Prevents daily 24h polling across GMS, Phone, HealthConnect, and PermissionController without disabling Play Protect or active alerts.",
+      "revertNote": "Disabling runs clear_override on all 3 flags.",
       "warningNote": ""
     },
     "textclassifier_telephony_off": {
@@ -969,10 +1002,10 @@
     },
     "adservices_kill_switch": {
       "title": "Disable Privacy Sandbox / AdServices",
-      "shortDesc": "Blocks 12 ad measurement, FLEDGE, AdID & Cobalt flags (Android 17).",
-      "detailedInfo": "Applies 12 sticky overrides via cmd device_config override adservices (global_kill_switch, adservice_enabled, adid_kill_switch, cobalt_logging, etc.). Survives reboots.",
-      "impactNote": "Zero impact on Play Store, payments, or notifications.",
-      "revertNote": "Toggle off to clear all 12 overrides.",
+      "shortDesc": "Blocks 13 ad-measurement, FLEDGE, AdID, and Cobalt flags (Android 17).",
+      "detailedInfo": "Applies 13 sticky overrides via 'cmd device_config override adservices ...' (global_kill_switch, adservice_enabled, adid_kill_switch, cobalt_logging, background_jobs_logging, FLEDGE metrics, Fledge__schedule_custom_audience_update_background_job_network_type=3, and Measurement debug reporting). Survives reboots without freezing security updates.",
+      "impactNote": "Zero impact on Play Store, payments, or notifications. Cuts silent ad-measurement and FLEDGE jobs.",
+      "revertNote": "Disabling runs clear_override on all 13 flags.",
       "warningNote": ""
     },
     "statsd_cert_hash_off": {
@@ -1251,11 +1284,11 @@
       "revertNote": "Toggle off to run clear_override media media_metrics_mode."
     },
     "odp_telemetry_kill_switch": {
-      "title": "Close Residual On-Device Personalization (6 Flags)",
-      "shortDesc": "Turns off remaining ODP/FCP eligibility tasks, key fetches, and error/job logging.",
-      "detailedInfo": "Applies 6 sticky false overrides on on_device_personalization: odp_background_jobs_logging_enabled, fcp_enable_background_jobs_logging, odp_enable_client_error_logging, fcp_enable_client_error_logging, enable_eligibility_task, and enable_background_encryption_key_fetch.",
-      "impactNote": "Removes auxiliary ad-personalization jobs and logging without affecting Play Services.",
-      "revertNote": "Toggle off to clear_override on all 6 flags."
+      "title": "Close Residual On-Device Personalization (7 Flags)",
+      "shortDesc": "Turns off eligibility tasks, shared isolated process, key fetches, and remaining ODP/FCP logging.",
+      "detailedInfo": "Applies 7 sticky false overrides under on_device_personalization: odp_background_jobs_logging_enabled, fcp_enable_background_jobs_logging, odp_enable_client_error_logging, fcp_enable_client_error_logging, enable_eligibility_task, enable_background_encryption_key_fetch, and shared_isolated_process_feature_enabled.",
+      "impactNote": "Stops ad personalization jobs, shared isolated process, and auxiliary logs without affecting Play Services.",
+      "revertNote": "Disabling runs clear_override on all 7 flags."
     },
     "wifi_bugreport_storage_maint": {
       "title": "Smart Idle Flash 4 h (UFS)",

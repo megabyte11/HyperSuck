@@ -25,6 +25,9 @@ data class MainUiState(
     val joyoseInfo: JoyoseLiveInfo = JoyoseLiveInfo(),
     val tweakStates: Map<String, Boolean> = emptyMap(),
     val debloatList: List<DebloatEntry> = emptyList(),
+    val isDebloatSelectionMode: Boolean = false,
+    val selectedDebloatPackages: Set<String> = emptySet(),
+    val debloatImportPreview: DebloatImportPreview? = null,
     val containmentApps: List<AppContainmentItem> = emptyList(),
     val gamesList: List<GameEntry> = emptyList(),
     val compiledApps: List<CompiledAppInfo> = emptyList(),
@@ -521,6 +524,170 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
         _state.update { it.copy(debloatList = updated) }
         silentRefreshTelemetryOnly()
         _snackbar.tryEmit("${entry.name}: $msg")
+    }
+
+    fun toggleDebloatSelectionMode(enable: Boolean? = null) {
+        _state.update { cur ->
+            val next = enable ?: !cur.isDebloatSelectionMode
+            cur.copy(
+                isDebloatSelectionMode = next,
+                selectedDebloatPackages = if (next) cur.selectedDebloatPackages else emptySet()
+            )
+        }
+    }
+
+    fun toggleDebloatPackageSelected(packageName: String) {
+        _state.update { cur ->
+            val next = if (packageName in cur.selectedDebloatPackages) {
+                cur.selectedDebloatPackages - packageName
+            } else {
+                cur.selectedDebloatPackages + packageName
+            }
+            cur.copy(selectedDebloatPackages = next)
+        }
+    }
+
+    fun selectAllDebloatPackages(packages: List<String>) {
+        _state.update { it.copy(selectedDebloatPackages = packages.toSet()) }
+    }
+
+    fun clearDebloatSelection() {
+        _state.update { it.copy(selectedDebloatPackages = emptySet()) }
+    }
+
+    fun removeSelectedDebloatBatch(entries: List<DebloatEntry>, allowProtectedOverride: Boolean) {
+        if (entries.isEmpty()) return
+        runBusy(s("vm_debloat_batch_progress", 1, entries.size, entries.first().name), celebrate = true) {
+            val (ok, total) = app.debloatRepository.removePackagesBatch(entries, allowProtectedOverride) { cur, tot, name ->
+                _state.update { it.copy(busyMessage = s("vm_debloat_batch_progress", cur, tot, name)) }
+            }
+            val updated = app.debloatRepository.loadCatalogStatus()
+            _state.update {
+                it.copy(
+                    debloatList = updated,
+                    isDebloatSelectionMode = false,
+                    selectedDebloatPackages = emptySet()
+                )
+            }
+            silentRefreshTelemetryOnly()
+            _snackbar.tryEmit(s("vm_debloat_batch_remove_done", ok, total))
+        }
+    }
+
+    fun restoreSelectedDebloatBatch(packages: List<String>) {
+        if (packages.isEmpty()) return
+        runBusy(s("vm_debloat_batch_progress", 1, packages.size, packages.first()), celebrate = true) {
+            val (ok, total) = app.debloatRepository.restorePackagesBatch(packages) { cur, tot, name ->
+                _state.update { it.copy(busyMessage = s("vm_debloat_batch_progress", cur, tot, name)) }
+            }
+            val updated = app.debloatRepository.loadCatalogStatus()
+            _state.update {
+                it.copy(
+                    debloatList = updated,
+                    isDebloatSelectionMode = false,
+                    selectedDebloatPackages = emptySet()
+                )
+            }
+            silentRefreshTelemetryOnly()
+            _snackbar.tryEmit(s("vm_debloat_batch_restore_done", ok, total))
+        }
+    }
+
+    fun previewImportDebloatFile(fileName: String, rawText: String) = runBusy(s("vm_debloat_import_scan")) {
+        val preview = app.debloatRepository.previewImport(fileName, rawText)
+        if (preview.removeCandidates.isEmpty() && preview.restoreCandidates.isEmpty()) {
+            _snackbar.tryEmit(s("vm_debloat_import_empty"))
+        } else {
+            _state.update { it.copy(debloatImportPreview = preview) }
+        }
+    }
+
+    fun setImportDebloatMode(mode: DebloatImportMode) {
+        _state.update { cur ->
+            val p = cur.debloatImportPreview ?: return@update cur
+            cur.copy(debloatImportPreview = p.copy(mode = mode))
+        }
+    }
+
+    fun toggleImportDebloatCandidate(packageName: String) {
+        _state.update { cur ->
+            val p = cur.debloatImportPreview ?: return@update cur
+            val updatedPreview = if (p.mode == DebloatImportMode.REMOVE) {
+                p.copy(
+                    removeCandidates = p.removeCandidates.map {
+                        if (it.packageName == packageName) it.copy(selected = !it.selected) else it
+                    }
+                )
+            } else {
+                p.copy(
+                    restoreCandidates = p.restoreCandidates.map {
+                        if (it.packageName == packageName) it.copy(selected = !it.selected) else it
+                    }
+                )
+            }
+            cur.copy(debloatImportPreview = updatedPreview)
+        }
+    }
+
+    fun deselectDangerousImportCandidates() {
+        _state.update { cur ->
+            val p = cur.debloatImportPreview ?: return@update cur
+            cur.copy(
+                debloatImportPreview = p.copy(
+                    removeCandidates = p.removeCandidates.map {
+                        if (it.isDangerous) it.copy(selected = false) else it
+                    }
+                )
+            )
+        }
+    }
+
+    fun dismissImportDebloatPreview() {
+        _state.update { it.copy(debloatImportPreview = null) }
+    }
+
+    fun confirmImportDebloatPreview() {
+        val preview = _state.value.debloatImportPreview ?: return
+        val selected = preview.activeCandidates.filter { it.selected }
+        if (selected.isEmpty()) {
+            _state.update { it.copy(debloatImportPreview = null) }
+            return
+        }
+        _state.update { it.copy(debloatImportPreview = null) }
+        if (preview.mode == DebloatImportMode.REMOVE) {
+            val entries = selected.map { cand ->
+                com.megabyte11.hypersuck.domain.catalog.DebloatCatalog.findEntry(cand.packageName)
+                    ?: DebloatEntry(
+                        packageName = cand.packageName,
+                        name = cand.displayName,
+                        tier = if (cand.isDangerous) DebloatTier.PROTECTED_LOCKED else DebloatTier.CAUTION_ECOSYSTEM,
+                        whatItDoes = cand.packageName,
+                        ecosystemWarning = cand.catalogWarning,
+                        isInstalled = true,
+                        isCustom = true
+                    )
+            }
+            removeSelectedDebloatBatch(entries, allowProtectedOverride = true)
+        } else {
+            restoreSelectedDebloatBatch(selected.map { it.packageName })
+        }
+    }
+
+    fun buildDebloatExportPayload(packages: List<String>, asJson: Boolean): String {
+        val tel = _state.value.telemetry
+        return app.debloatRepository.buildExportText(
+            packages = packages,
+            asJson = asJson,
+            deviceModel = tel.deviceModel,
+            osVersion = tel.osVersion
+        )
+    }
+
+    fun notifyDebloatExportResult(success: Boolean, count: Int, fileName: String) {
+        _snackbar.tryEmit(
+            if (success) s("vm_debloat_export_ok", count, fileName)
+            else s("vm_debloat_export_fail")
+        )
     }
 
     fun toggleAppProtection(item: AppContainmentItem) {

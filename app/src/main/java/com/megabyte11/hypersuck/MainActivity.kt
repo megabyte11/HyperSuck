@@ -177,6 +177,20 @@ class MainActivity : ComponentActivity() {
                                             viewModel.removeOrNeutralizeDebloat(entry, allowProtected)
                                         },
                                         onRestore = viewModel::restoreDebloat,
+                                        onToggleSelectionMode = viewModel::toggleDebloatSelectionMode,
+                                        onToggleSelectPackage = viewModel::toggleDebloatPackageSelected,
+                                        onSelectAllPackages = viewModel::selectAllDebloatPackages,
+                                        onClearSelection = viewModel::clearDebloatSelection,
+                                        onBatchRemove = viewModel::removeSelectedDebloatBatch,
+                                        onBatchRestore = viewModel::restoreSelectedDebloatBatch,
+                                        onImportFileContent = viewModel::previewImportDebloatFile,
+                                        onSetImportMode = viewModel::setImportDebloatMode,
+                                        onToggleImportCandidate = viewModel::toggleImportDebloatCandidate,
+                                        onDeselectDangerousImport = viewModel::deselectDangerousImportCandidates,
+                                        onConfirmImport = viewModel::confirmImportDebloatPreview,
+                                        onDismissImport = viewModel::dismissImportDebloatPreview,
+                                        onBuildExportContent = viewModel::buildDebloatExportPayload,
+                                        onExportResult = viewModel::notifyDebloatExportResult,
                                         onShowInfo = viewModel::showInfo
                                     )
 

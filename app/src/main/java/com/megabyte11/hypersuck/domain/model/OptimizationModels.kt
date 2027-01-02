@@ -63,8 +63,44 @@ data class DebloatEntry(
     val ecosystemWarning: String,
     val isInstalled: Boolean = false,
     val isSuspended: Boolean = false,
-    val isAppOpsNeutralized: Boolean = false
+    val isAppOpsNeutralized: Boolean = false,
+    val isCustom: Boolean = false
 )
+
+enum class DebloatImportMode { REMOVE, RESTORE }
+
+data class DebloatImportCandidate(
+    val packageName: String,
+    val displayName: String,
+    val isInstalled: Boolean,
+    val isCustom: Boolean,
+    val isDangerous: Boolean,
+    val dangerReasonKey: String = "",
+    val catalogWarning: String = "",
+    val selected: Boolean = true
+)
+
+data class DebloatImportPreview(
+    val fileName: String,
+    val mode: DebloatImportMode = DebloatImportMode.REMOVE,
+    val removeCandidates: List<DebloatImportCandidate> = emptyList(),
+    val restoreCandidates: List<DebloatImportCandidate> = emptyList(),
+    val notInstalledCount: Int = 0,
+    val alreadyActiveCount: Int = 0,
+    val selfExcluded: Boolean = false,
+    val invalidLineCount: Int = 0
+) {
+    val activeCandidates: List<DebloatImportCandidate>
+        get() = if (mode == DebloatImportMode.REMOVE) removeCandidates else restoreCandidates
+    val hasDangerous: Boolean
+        get() = mode == DebloatImportMode.REMOVE && removeCandidates.any { it.isDangerous }
+    val dangerousCount: Int
+        get() = if (mode == DebloatImportMode.REMOVE) removeCandidates.count { it.isDangerous } else 0
+    val selectedCount: Int
+        get() = activeCandidates.count { it.selected }
+    val selectedDangerous: List<DebloatImportCandidate>
+        get() = if (mode == DebloatImportMode.REMOVE) removeCandidates.filter { it.selected && it.isDangerous } else emptyList()
+}
 
 enum class ContainmentLevel(val label: String) {
     FREE("Libre"),
