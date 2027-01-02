@@ -55,6 +55,8 @@ data class MainUiState(
     val showApkInstallerSheet: Boolean = false,
     val selectedApkInfo: ApkSelectionInfo? = null,
     val lastApkInstallResult: ApkInstallResult? = null,
+    val apkUsbInstallEnabled: Boolean? = null,
+    val isCheckingApkUsbInstall: Boolean = false,
     val showMaterialYouSheet: Boolean = false,
     val materialYouState: MaterialYouState = MaterialYouState()
 )
@@ -1160,10 +1162,23 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
 
     fun openApkInstallerSheet() {
         _state.update { it.copy(showApkInstallerSheet = true) }
+        recheckApkUsbInstall()
     }
 
     fun closeApkInstallerSheet() {
         _state.update { it.copy(showApkInstallerSheet = false) }
+    }
+
+    fun recheckApkUsbInstall() {
+        if (_state.value.shizukuStatus != ShizukuStatus.CONNECTED) {
+            _state.update { it.copy(apkUsbInstallEnabled = null, isCheckingApkUsbInstall = false) }
+            return
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            _state.update { it.copy(isCheckingApkUsbInstall = true) }
+            val enabled = app.apkInstallerRepository.isUsbInstallEnabled()
+            _state.update { it.copy(apkUsbInstallEnabled = enabled, isCheckingApkUsbInstall = false) }
+        }
     }
 
     fun onApkUriSelected(uri: android.net.Uri) {
@@ -1180,6 +1195,9 @@ class MainViewModel(private val app: HyperSuckApp) : ViewModel() {
             _state.update { it.copy(busyMessage = s("apk_inst_stage", stage)) }
         }
         _state.update { it.copy(lastApkInstallResult = result) }
+        if (!result.success && result.rawOutput.contains("INSTALL_FAILED_USER_RESTRICTED", ignoreCase = true)) {
+            recheckApkUsbInstall()
+        }
         _snackbar.tryEmit(
             if (result.success) s("apk_inst_res_ok", result.fileName)
             else s("apk_inst_res_fail", result.fileName)

@@ -364,8 +364,11 @@ class MainActivity : ComponentActivity() {
                         ApkInstallerSheet(
                             selection = state.selectedApkInfo,
                             lastResult = state.lastApkInstallResult,
+                            usbInstallEnabled = state.apkUsbInstallEnabled,
+                            isCheckingUsbInstall = state.isCheckingApkUsbInstall,
                             connected = state.shizukuStatus == com.megabyte11.hypersuck.core.shizuku.ShizukuStatus.CONNECTED,
                             isBusy = state.isBusy,
+                            onRecheckUsbInstall = viewModel::recheckApkUsbInstall,
                             onPickUri = viewModel::onApkUriSelected,
                             onInstallConfirmed = viewModel::installSelectedApk,
                             onDismiss = viewModel::closeApkInstallerSheet

@@ -878,7 +878,13 @@
     "myou_apply_fail": "Não foi possível aplicar Material You: {0}",
     "myou_restore_busy": "Restaurando cor dinâmica do sistema…",
     "myou_restore_ok": "Cor dinâmica do sistema restaurada.",
-    "myou_restore_fail": "Não foi possível restaurar a cor do sistema."
+    "myou_restore_fail": "Não foi possível restaurar a cor do sistema.",
+    "apk_usb_checking": "Verificando se “Instalar via USB” está ativado…",
+    "apk_usb_mascot_label": "Instalar via USB desativado",
+    "apk_usb_off_title": "Ative “Instalar via USB”",
+    "apk_usb_off_body": "O HyperOS exige ativar “Instalar via USB” nas Opções do desenvolvedor para permitir instalações via Shizuku / ADB.",
+    "apk_usb_off_auto_hint": "Ao voltar para o HyperSuck vamos verificar novamente automaticamente.",
+    "apk_usb_open_settings_btn": "Abrir Ajustes"
   },
   "tweaks": {
     "offline_find_broadcast": {

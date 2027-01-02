@@ -30,6 +30,33 @@ class ApkInstallerRepository(
         private val ALLOWED_ABIS = setOf("arm64-v8a", "armeabi-v7a")
     }
 
+    /**
+     * Checks whether MIUI/HyperOS "Install via USB" (`persist.security.adbinstall`) is enabled.
+     * On non-Xiaomi ROMs without MIUI/HyperOS version props, returns `true`.
+     */
+    suspend fun isUsbInstallEnabled(): Boolean = withContext(Dispatchers.IO) {
+        val res = shell.exec(
+            "echo \"ADB_INST=\$(getprop persist.security.adbinstall)\"; " +
+                "echo \"MIUI=\$(getprop ro.mi.os.version.name)\$(getprop ro.miui.ui.version.name)\""
+        )
+        val map = res.stdout.lines()
+            .filter { it.contains("=") }
+            .associate {
+                val i = it.indexOf('=')
+                it.substring(0, i).trim() to it.substring(i + 1).trim()
+            }
+        val adbInst = map["ADB_INST"].orEmpty()
+        val miui = map["MIUI"].orEmpty()
+        val enabled = when {
+            adbInst == "1" -> true
+            adbInst == "0" -> false
+            miui.isNotBlank() -> false
+            else -> true
+        }
+        DebugLogger.info(TAG, "USB install check: persist.security.adbinstall='$adbInst' miui='$miui' -> enabled=$enabled")
+        enabled
+    }
+
     suspend fun inspectUri(uri: Uri): ApkSelectionInfo = withContext(Dispatchers.IO) {
         var displayName = uri.lastPathSegment?.substringAfterLast('/').orEmpty().ifBlank { "app.apk" }
         var sizeBytes = -1L

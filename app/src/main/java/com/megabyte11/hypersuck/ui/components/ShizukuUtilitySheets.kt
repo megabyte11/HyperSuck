@@ -1,7 +1,10 @@
 package com.megabyte11.hypersuck.ui.components
 
+import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
@@ -22,11 +25,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.megabyte11.hypersuck.R
 import com.megabyte11.hypersuck.core.i18n.tr
 import com.megabyte11.hypersuck.domain.model.ApkInstallOptions
 import com.megabyte11.hypersuck.domain.model.ApkInstallResult
@@ -76,12 +85,17 @@ private fun styleLabelKey(style: MaterialYouStyle): String = when (style) {
 fun ApkInstallerSheet(
     selection: ApkSelectionInfo?,
     lastResult: ApkInstallResult?,
+    usbInstallEnabled: Boolean?,
+    isCheckingUsbInstall: Boolean,
     connected: Boolean,
     isBusy: Boolean,
+    onRecheckUsbInstall: () -> Unit,
     onPickUri: (Uri) -> Unit,
     onInstallConfirmed: (ApkInstallOptions) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var bypassLowTarget by remember { mutableStateOf(Build.VERSION.SDK_INT >= 34) }
     var reinstall by remember { mutableStateOf(true) }
@@ -90,6 +104,43 @@ fun ApkInstallerSheet(
     var abiOverride by remember { mutableStateOf("") }
     var showDisclaimer by remember { mutableStateOf(false) }
     var acceptedRisk by remember { mutableStateOf(false) }
+
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                onRecheckUsbInstall()
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    val openUsbInstallSettings: () -> Unit = {
+        val deepLinkIntent = Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            putExtra(":settings:fragment_args_key", "adb_install")
+            putExtra(
+                ":settings:show_fragment_args",
+                Bundle().apply { putString(":settings:fragment_args_key", "adb_install") }
+            )
+        }
+        val openedDeep = runCatching { context.startActivity(deepLinkIntent); true }.getOrDefault(false)
+        if (!openedDeep) {
+            val openedDev = runCatching {
+                context.startActivity(
+                    Intent(Settings.ACTION_APPLICATION_DEVELOPMENT_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                )
+                true
+            }.getOrDefault(false)
+            if (!openedDev) {
+                runCatching {
+                    context.startActivity(
+                        Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    )
+                }
+            }
+        }
+    }
 
     val pickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -132,6 +183,94 @@ fun ApkInstallerSheet(
                     )
                 }
             }
+
+            if (connected && usbInstallEnabled == null && isCheckingUsbInstall) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    CircularProgressIndicator(
+                        color = ObsidianColors.AmberWarn,
+                        strokeWidth = 2.5.dp,
+                        modifier = Modifier.size(30.dp)
+                    )
+                    Text(
+                        text = tr("apk_usb_checking"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ObsidianColors.TextSecondary
+                    )
+                }
+            } else if (connected && usbInstallEnabled == false) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(ObsidianColors.BgDeep.copy(alpha = 0.78f))
+                        .border(1.dp, ObsidianColors.AmberWarn.copy(alpha = 0.55f), RoundedCornerShape(16.dp))
+                        .padding(horizontal = 16.dp, vertical = 20.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    MascotSlot(
+                        drawableRes = R.drawable.mascot_shizuku_idle,
+                        slotLabel = tr("apk_usb_mascot_label"),
+                        size = 96.dp,
+                        accent = ObsidianColors.AmberWarn
+                    )
+                    Text(
+                        text = tr("apk_usb_off_title"),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = ObsidianColors.AmberWarn,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        text = tr("apk_usb_off_body"),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = ObsidianColors.TextPrimary,
+                        textAlign = TextAlign.Center,
+                        lineHeight = 18.sp
+                    )
+                    Text(
+                        text = tr("apk_usb_off_auto_hint"),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontSize = 11.sp,
+                        color = ObsidianColors.TextSecondary,
+                        textAlign = TextAlign.Center
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onDismiss,
+                            modifier = Modifier.tactilePressScale().weight(1f),
+                            border = BorderStroke(1.dp, ObsidianColors.BorderSubtle),
+                            colors = ButtonDefaults.outlinedButtonColors(contentColor = ObsidianColors.TextSecondary),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(tr("cancel"), maxLines = 1)
+                        }
+                        Button(
+                            onClick = openUsbInstallSettings,
+                            modifier = Modifier.tactilePressScale().weight(1.45f),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = ObsidianColors.AmberWarn,
+                                contentColor = ObsidianColors.BgDeep
+                            ),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(tr("apk_usb_open_settings_btn"), fontWeight = FontWeight.Bold, maxLines = 1)
+                        }
+                    }
+                }
+            } else {
 
             // File selection card
             Column(
@@ -333,6 +472,7 @@ fun ApkInstallerSheet(
                     Spacer(Modifier.width(6.dp))
                     Text(tr("apk_inst_go_btn"), fontWeight = FontWeight.Bold, maxLines = 1)
                 }
+            }
             }
         }
     }
